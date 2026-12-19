@@ -1,0 +1,324 @@
+//! Exports PDF (via Microsoft Edge) et Excel (.xlsx écrit directement), comme dans la v3.
+use crate::{analyse, api::Media, catalog::{self, Catalog}, md5, names, present, settings::Settings};
+use std::{collections::{HashMap, HashSet}, fs, path::{Path, PathBuf}, sync::atomic::{AtomicBool, Ordering}};
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Source { Shown, Checked, All, Folder, Orphans }
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Filter { All, Present, Todo }
+
+#[derive(Clone)]
+pub struct Entry {
+    pub title: String,
+    /// Catégorie, ou sous-dossier pour les exports du dossier.
+    pub group: String,
+    pub duration: String,
+    pub published: String,
+    pub file: String,
+    pub size: u64,
+    pub status: &'static str,
+    pub subs: &'static str,
+    pub url: String,
+}
+
+fn date(iso: &str) -> String {
+    match (iso.get(0..4), iso.get(5..7), iso.get(8..10)) { (Some(y), Some(m), Some(d)) => format!("{d}/{m}/{y}"), _ => String::new() }
+}
+
+fn clock(d: f64) -> String { if d > 0.0 { let d = d as u64; format!("{:02}:{:02}:{:02}", d / 3600, d / 60 % 60, d % 60) } else { String::new() } }
+
+fn subs_state(video: Option<&Path>, available: bool) -> &'static str {
+    if video.map_or(false, |p| ["srt", "vtt"].iter().any(|x| p.with_extension(x).exists())) { "Téléchargés" }
+    else if available { "Disponibles" } else { "Aucun" }
+}
+
+/// Entrées à partir de vidéos de jw.org (dans l'ordre reçu).
+pub fn from_media(s: &Settings, videos: &[(Media, Vec<String>)], filter: Filter) -> Vec<Entry> {
+    let index = present::scan(&s.dossier);
+    videos.iter().filter_map(|(m, path)| {
+        let f = m.pick(&s.qualite, s.sous_titres)?;
+        let found = present::find(&index, &f.url, f.filesize);
+        if (filter == Filter::Present && found.is_none()) || (filter == Filter::Todo && found.is_some()) { return None; }
+        let available = f.subtitles.as_ref().map_or(false, |x| !x.url.is_empty());
+        Some(Entry {
+            title: m.title.clone(), group: path.join(", "), duration: clock(m.duration), published: date(&m.published),
+            file: names::target_name(m, f, &s.regles), size: f.filesize,
+            status: if found.is_some() { "Présente" } else { "À télécharger" },
+            subs: subs_state(found, available), url: f.url.clone(),
+        })
+    }).collect()
+}
+
+/// Une ligne par fichier vidéo du dossier racine, triées par sous-dossier puis ordre de jw.org.
+pub fn from_folder(s: &Settings, c: &Catalog, cancel: &AtomicBool, status: &dyn Fn(String)) -> Result<Vec<Entry>, String> {
+    let root = PathBuf::from(s.dossier.trim());
+    if !root.is_dir() { return Err("le dossier racine n'existe pas".into()); }
+    // Ici les dossiers « _Retirées » et « _Non reconnues » comptent aussi.
+    let mut videos = analyse::videos(&root).0;
+    for special in ["_Retirées de jw.org", "_Non reconnues"] { videos.extend(analyse::videos(&root.join(special)).0); }
+
+    let mut order: HashMap<&str, (usize, usize)> = HashMap::new();
+    for (g, (_, keys)) in c.groups.iter().enumerate() {
+        for (i, k) in keys.iter().enumerate() { order.entry(k).or_insert((g, i)); }
+    }
+    let mut by_code = HashMap::new();
+    let mut by_size: HashMap<u64, Vec<_>> = HashMap::new();
+    for m in c.media.values() {
+        for f in &m.files {
+            by_code.insert(catalog::orig_code(&f.url), (m, f));
+            by_size.entry(f.filesize).or_default().push((m, f));
+        }
+    }
+    let memory = catalog::memory(&s.langue);
+    let total = videos.len();
+    let mut out = Vec::new();
+    for (i, (file, size)) in videos.into_iter().enumerate() {
+        if cancel.load(Ordering::Relaxed) { return Err("interrompu".into()); }
+        status(format!("Lecture du dossier {}/{total}…", i + 1));
+        let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+        let codes = analyse::codes(&stem);
+        let mut hit = codes.iter().find_map(|x| by_code.get(&x.to_lowercase())).copied();
+        if hit.is_none() {
+            if let Some(c) = by_size.get(&size) {
+                let sum = fs::File::open(&file).and_then(md5::hex).unwrap_or_default();
+                hit = c.iter().find(|x| x.1.checksum.eq_ignore_ascii_case(&sum)).copied();
+            }
+        }
+        let rel = file.parent().and_then(|p| p.strip_prefix(&root).ok()).map(|p| p.display().to_string()).unwrap_or_default();
+        let group = if rel.is_empty() { "(dossier racine)".to_string() } else { rel };
+        let name = file.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        let entry = match hit {
+            Some((m, f)) => Entry {
+                title: m.title.clone(), group, duration: clock(m.duration), published: date(&m.published), file: name, size,
+                status: if f.filesize > 0 && f.filesize != size { "Différente" } else { "Présente" },
+                subs: subs_state(Some(&file), f.subtitles.as_ref().map_or(false, |x| !x.url.is_empty())), url: f.url.clone(),
+            },
+            None => {
+                let seen = codes.iter().find_map(|x| memory.get(&x.to_lowercase()));
+                Entry {
+                    title: seen.map_or(stem.clone(), |x| x.title.clone()), group, duration: String::new(), published: String::new(),
+                    file: name, size, status: if codes.is_empty() { "Non reconnue" } else { "Retirée de jw.org" },
+                    subs: subs_state(Some(&file), false), url: String::new(),
+                }
+            }
+        };
+        let pos = hit.and_then(|h| order.get(h.0.key.as_str())).copied().unwrap_or((usize::MAX, usize::MAX));
+        out.push((pos, entry));
+    }
+    out.sort_by_cached_key(|(pos, e)| (e.group != "(dossier racine)", crate::api::natural_key(&e.group), *pos, crate::api::natural_key(&e.title)));
+    Ok(out.into_iter().map(|x| x.1).collect())
+}
+
+fn mb(b: u64) -> f64 { b as f64 / 1048576.0 }
+
+fn size_text(b: u64) -> String {
+    let t = if b >= 1 << 30 { format!("{:.1} Go", b as f64 / (1u64 << 30) as f64) } else { format!("{:.1} Mo", mb(b)) };
+    t.replace('.', ",")
+}
+
+fn esc(t: &str) -> String {
+    t.chars().filter(|c| !c.is_control()).collect::<String>().replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+}
+
+/// Groupes dans l'ordre d'apparition.
+fn groups(entries: &[Entry], group: bool) -> Vec<(String, Vec<&Entry>)> {
+    let mut out: Vec<(String, Vec<&Entry>)> = Vec::new();
+    let mut seen = HashMap::new();
+    for e in entries {
+        let k = if group { e.group.clone() } else { String::new() };
+        let i = *seen.entry(k.clone()).or_insert_with(|| { out.push((k, Vec::new())); out.len() - 1 });
+        out[i].1.push(e);
+    }
+    out
+}
+
+fn html(entries: &[Entry], s: &Settings, description: &str, now: &str) -> String {
+    let title = if s.pdf_titre_texte.is_empty() { "Liste des vidéos jw.org" } else { &s.pdf_titre_texte };
+    let groups = groups(entries, s.export_groupe);
+    let mut h = format!("<!DOCTYPE html><html lang=\"fr\"><head><meta charset=\"utf-8\"><title>{}</title><style>\
+@page{{size:A4 landscape;margin:12mm}}body{{font-family:'Segoe UI',Arial,sans-serif;font-size:9pt;color:#222}}h1{{font-size:18pt;color:#1f3a5f;margin:0 0 6px}}\
+.meta{{color:#555}}.box{{border:1px solid #cfd8e3;background:#f5f8fb;padding:8px 12px;margin:10px 0}}.toc{{columns:2}}\
+h2{{font-size:11pt;background:#e8eef5;color:#1f3a5f;padding:4px 8px;page-break-after:avoid}}table{{width:100%;border-collapse:collapse}}\
+th,td{{text-align:left;padding:2px 6px;border-bottom:1px solid #ddd;vertical-align:top}}th{{background:#f4f4f4}}tr{{page-break-inside:avoid}}\
+.ok{{color:#008000}}.todo{{color:#8b0000}}</style></head><body>", esc(title));
+    if s.pdf_titre { h.push_str(&format!("<h1>{}</h1>", esc(title))); }
+    let mut meta = Vec::new();
+    if s.pdf_date { meta.push(format!("Exportée le {now}")); }
+    meta.push(format!("Contenu : {}", esc(description)));
+    meta.push(format!("Langue : {} · Qualité : {}", esc(&s.langue), esc(&s.qualite)));
+    if s.pdf_racine { meta.push(format!("Dossier racine : {}", esc(&s.dossier))); }
+    h.push_str(&format!("<div class=\"meta\">{}</div>", meta.join("<br>")));
+    if s.pdf_resume {
+        let total: u64 = entries.iter().map(|e| e.size).sum();
+        h.push_str(&format!("<div class=\"box\"><b>{}</b> vidéo(s) · <b>{}</b>", entries.len(), size_text(total)));
+        for st in ["Présente", "À télécharger", "Différente", "Retirée de jw.org", "Non reconnue"] {
+            let n = entries.iter().filter(|e| e.status == st).count();
+            if n > 0 { h.push_str(&format!(" &nbsp; {st} : <b>{n}</b>")); }
+        }
+        h.push_str("</div>");
+    }
+    if s.pdf_sommaire && s.export_groupe && groups.len() > 1 {
+        h.push_str("<b>Sommaire</b><ol class=\"toc\">");
+        for (i, (name, items)) in groups.iter().enumerate() { h.push_str(&format!("<li><a href=\"#g{i}\">{}</a> ({})</li>", esc(name), items.len())); }
+        h.push_str("</ol>");
+    }
+    for (i, (name, items)) in groups.iter().enumerate() {
+        if s.export_groupe { h.push_str(&format!("<h2 id=\"g{i}\">{} ({})</h2>", esc(name), items.len())); }
+        h.push_str("<table><tr><th>Titre</th>");
+        if !s.export_groupe { h.push_str("<th>Catégorie</th>"); }
+        h.push_str("<th>Durée</th><th>Publiée le</th><th>Fichier</th><th>Taille</th><th>État</th><th>Sous-titres</th></tr>");
+        for e in items {
+            h.push_str(&format!("<tr><td>{}</td>", esc(&e.title)));
+            if !s.export_groupe { h.push_str(&format!("<td>{}</td>", esc(&e.group))); }
+            let class = if e.status == "Présente" { "ok" } else { "todo" };
+            h.push_str(&format!("<td>{}</td><td>{}</td><td>{}</td><td>{}</td><td class=\"{class}\">{}</td><td>{}</td></tr>",
+                e.duration, e.published, esc(&e.file), size_text(e.size), e.status, e.subs));
+        }
+        h.push_str("</table>");
+    }
+    h + "</body></html>"
+}
+
+fn crc32(data: &[u8]) -> u32 {
+    !data.iter().fold(!0u32, |mut c, &b| {
+        c ^= b as u32;
+        for _ in 0..8 { c = if c & 1 != 0 { (c >> 1) ^ 0xEDB8_8320 } else { c >> 1 }; }
+        c
+    })
+}
+
+/// Archive ZIP sans compression (suffisant pour un classeur).
+fn zip(files: &[(&str, String)]) -> Vec<u8> {
+    let (mut out, mut dir) = (Vec::new(), Vec::new());
+    for (name, text) in files {
+        let data = text.as_bytes();
+        let offset = out.len() as u32;
+        let mut common = Vec::new();
+        common.extend(20u16.to_le_bytes());
+        common.extend(0x800u16.to_le_bytes()); // noms en UTF-8
+        common.extend([0u8; 2]); // sans compression
+        common.extend([0, 0, 0x21, 0]); // date fixe
+        common.extend(crc32(data).to_le_bytes());
+        common.extend((data.len() as u32).to_le_bytes());
+        common.extend((data.len() as u32).to_le_bytes());
+        common.extend((name.len() as u16).to_le_bytes());
+        common.extend([0u8; 2]);
+        out.extend(0x04034b50u32.to_le_bytes());
+        out.extend(&common);
+        out.extend(name.as_bytes());
+        out.extend(data);
+        dir.extend(0x02014b50u32.to_le_bytes());
+        dir.extend(20u16.to_le_bytes());
+        dir.extend(&common);
+        dir.extend([0u8; 10]);
+        dir.extend(offset.to_le_bytes());
+        dir.extend(name.as_bytes());
+    }
+    let start = out.len() as u32;
+    out.extend(&dir);
+    out.extend(0x06054b50u32.to_le_bytes());
+    out.extend([0u8; 4]);
+    out.extend((files.len() as u16).to_le_bytes());
+    out.extend((files.len() as u16).to_le_bytes());
+    out.extend((dir.len() as u32).to_le_bytes());
+    out.extend(start.to_le_bytes());
+    out.extend([0u8; 2]);
+    out
+}
+
+fn xlsx(entries: &[Entry], s: &Settings) -> Vec<u8> {
+    const HEAD: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>";
+    let cell = |r: String, v: &str, style: u8| format!("<c r=\"{r}\" t=\"inlineStr\" s=\"{style}\"><is><t xml:space=\"preserve\">{}</t></is></c>", esc(v));
+    let cols = ["Catégorie", "Titre", "Durée", "Publiée le", "Fichier", "Taille (Mo)", "État", "Sous-titres", "Lien de téléchargement"];
+    let letter = |i: usize| (b'A' + i as u8) as char;
+    let mut rows = String::from("<row r=\"1\">");
+    for (i, c) in cols.iter().enumerate() { rows.push_str(&cell(format!("{}1", letter(i)), c, 1)); }
+    rows.push_str("</row>");
+    let mut r = 1;
+    for (_, items) in groups(entries, s.export_groupe) {
+        for e in items {
+            r += 1;
+            rows.push_str(&format!("<row r=\"{r}\">"));
+            for (i, v) in [&e.group, &e.title, &e.duration, &e.published, &e.file].iter().enumerate() { rows.push_str(&cell(format!("{}{r}", letter(i)), v, 0)); }
+            rows.push_str(&format!("<c r=\"F{r}\" s=\"2\"><v>{:.1}</v></c>", mb(e.size)));
+            for (i, v) in [e.status, e.subs, e.url.as_str()].iter().enumerate() { rows.push_str(&cell(format!("{}{r}", letter(i + 6)), v, 0)); }
+            rows.push_str("</row>");
+        }
+    }
+    let widths: String = [38, 60, 12, 12, 70, 12, 16, 14, 80].iter().enumerate()
+        .map(|(i, w)| format!("<col min=\"{n}\" max=\"{n}\" width=\"{w}\" customWidth=\"1\"/>", n = i + 1)).collect();
+    let sheet = format!("{HEAD}<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetViews><sheetView workbookViewId=\"0\">\
+<pane ySplit=\"1\" topLeftCell=\"A2\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews><cols>{widths}</cols><sheetData>{rows}</sheetData><autoFilter ref=\"A1:I{r}\"/></worksheet>");
+    let styles = format!("{HEAD}<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">\
+<fonts count=\"2\"><font><sz val=\"10\"/><name val=\"Segoe UI\"/></font><font><b/><sz val=\"10\"/><name val=\"Segoe UI\"/></font></fonts>\
+<fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills>\
+<borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count=\"1\"><xf/></cellStyleXfs>\
+<cellXfs count=\"3\"><xf xfId=\"0\"/><xf fontId=\"1\" xfId=\"0\" applyFont=\"1\"/><xf numFmtId=\"4\" xfId=\"0\" applyNumberFormat=\"1\"/></cellXfs></styleSheet>");
+    const REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    let types = format!("{HEAD}<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/>\
+<Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>\
+<Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>\
+<Override PartName=\"/xl/styles.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml\"/></Types>");
+    let rels = |body: String| format!("{HEAD}<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">{body}</Relationships>");
+    zip(&[
+        ("[Content_Types].xml", types),
+        ("_rels/.rels", rels(format!("<Relationship Id=\"rId1\" Type=\"{REL}/officeDocument\" Target=\"xl/workbook.xml\"/>"))),
+        ("xl/workbook.xml", format!("{HEAD}<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"{REL}\"><sheets><sheet name=\"Vidéos\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>")),
+        ("xl/_rels/workbook.xml.rels", rels(format!("<Relationship Id=\"rId1\" Type=\"{REL}/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"{REL}/styles\" Target=\"styles.xml\"/>"))),
+        ("xl/worksheets/sheet1.xml", sheet),
+        ("xl/styles.xml", styles),
+    ])
+}
+
+/// PDF avec Edge sans fenêtre ; à défaut, la page HTML est gardée.
+fn pdf(page: &str, dest: &Path) -> Result<PathBuf, String> {
+    let tmp = std::env::temp_dir().join("JW-Video-Downloader");
+    fs::create_dir_all(&tmp).map_err(|e| e.to_string())?;
+    let source = tmp.join("liste.html");
+    fs::write(&source, format!("\u{feff}{page}")).map_err(|e| e.to_string())?;
+    let edge = ["ProgramFiles(x86)", "ProgramFiles"].iter().filter_map(|v| std::env::var_os(v))
+        .map(|p| PathBuf::from(p).join("Microsoft\\Edge\\Application\\msedge.exe")).find(|p| p.exists());
+    if let Some(edge) = edge {
+        let url = format!("file:///{}", source.to_string_lossy().replace('\\', "/").replace(' ', "%20").replace('#', "%23"));
+        let _ = std::process::Command::new(edge)
+            .args(["--headless", "--disable-gpu", "--no-first-run", "--no-pdf-header-footer"])
+            .arg(format!("--user-data-dir={}", tmp.join("edge-profil").display()))
+            .arg(format!("--print-to-pdf={}", dest.display())).arg(url).status();
+        for _ in 0..40 {
+            if dest.exists() { return Ok(dest.to_path_buf()); }
+            std::thread::sleep(std::time::Duration::from_millis(500));
+        }
+    }
+    let fallback = dest.with_extension("html");
+    fs::copy(&source, &fallback).map_err(|e| e.to_string())?;
+    Ok(fallback)
+}
+
+pub fn write(entries: &[Entry], s: &Settings, description: &str, now: &str) -> Result<PathBuf, String> {
+    let dir = PathBuf::from(if s.export_dossier.trim().is_empty() { s.dossier.trim() } else { s.export_dossier.trim() });
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let title = if s.pdf_titre_texte.is_empty() { "Liste des vidéos jw.org" } else { &s.pdf_titre_texte };
+    // « 2026-12-20 08:30:00 » -> « 2026-12-20 08h30 » (et les secondes, pour ne rien écraser)
+    let stamp = now.replacen(':', "h", 1).replace(':', "m");
+    let base = dir.join(format!("{} - {stamp}", names::safe_name(title, &s.regles)));
+    let ext = if s.export_format == "xlsx" { "xlsx" } else { "pdf" };
+    let dest = PathBuf::from(format!("{}.{ext}", base.display()));
+    if ext == "xlsx" { fs::write(&dest, xlsx(entries, s)).map_err(|e| e.to_string())?; return Ok(dest); }
+    pdf(&html(entries, s, description, now), &dest)
+}
+
+/// Chemins uniques d'une liste cochée, remis dans l'ordre de jw.org.
+pub fn in_jw_order(c: &Catalog, videos: Vec<(Media, Vec<String>)>) -> Vec<(Media, Vec<String>)> {
+    let wanted: HashSet<String> = videos.iter().map(|v| v.0.key.clone()).collect();
+    let mut out = c.ordered(|m| wanted.contains(&m.key));
+    let known: HashSet<String> = out.iter().map(|v| v.0.key.clone()).collect();
+    out.extend(videos.into_iter().filter(|v| !known.contains(&v.0.key)));
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn crc() { assert_eq!(super::crc32(b"123456789"), 0xCBF4_3926); }
+}
