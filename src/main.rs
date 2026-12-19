@@ -1,11 +1,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod api;
+mod download;
+mod names;
 mod present;
 mod settings;
+mod subs;
 use api::{Language, Media};
 use eframe::egui::{self, Color32, RichText};
 use settings::Settings;
-use std::{collections::HashMap, sync::mpsc, thread};
+use std::{collections::HashMap, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, mpsc, Arc}, thread};
 
 pub const APP_NAME: &str = "JW Video Downloader";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -25,6 +28,7 @@ enum Msg {
     Languages(Result<Vec<Language>, String>),
     Children(String, Result<Vec<api::SubCat>, String>),
     Media(String, Result<Vec<Media>, String>),
+    Download(download::Event),
 }
 
 struct Row { m: Media, checked: bool, present: bool, size: u64 }
@@ -38,7 +42,10 @@ struct App {
     status: String,
     sort: Option<(u8, bool)>,
     media_cache: HashMap<String, Vec<Media>>,
-    index: HashMap<String, Vec<u64>>,
+    index: present::Index,
+    rows_key: String,
+    busy: Option<Arc<AtomicBool>>, // téléchargement en cours (drapeau d'arrêt)
+    progress: (f32, String),
     tx: mpsc::Sender<Msg>,
     rx: mpsc::Receiver<Msg>,
     ctx: egui::Context,
@@ -52,6 +59,18 @@ fn find<'a>(nodes: &'a mut [Node], key: &str) -> Option<&'a mut Node> {
     None
 }
 
+/// Noms des catégories menant à `key`.
+fn names_of(nodes: &[Node], key: &str) -> Vec<String> {
+    for n in nodes {
+        if n.key == key { return vec![n.name.clone()]; }
+        if let Some(c) = &n.children {
+            let mut p = names_of(c, key);
+            if !p.is_empty() { p.insert(0, n.name.clone()); return p; }
+        }
+    }
+    vec![]
+}
+
 fn set_checked(n: &mut Node, v: bool) {
     n.checked = v;
     if let Some(c) = n.children.as_mut() { for x in c { set_checked(x, v); } }
@@ -63,7 +82,7 @@ impl App {
         let mut a = App {
             s: Settings::load(), langs: vec![], roots: vec![], rows: vec![], current: String::new(),
             status: "Lecture de jw.org…".into(), sort: None, media_cache: HashMap::new(),
-            index: HashMap::new(), tx, rx, ctx,
+            index: HashMap::new(), rows_key: String::new(), busy: None, progress: (0.0, String::new()), tx, rx, ctx,
         };
         a.index = present::scan(&a.s.dossier);
         let (tx, c) = (a.tx.clone(), a.ctx.clone());
@@ -89,16 +108,54 @@ impl App {
     }
 
     fn show(&mut self, media: Vec<Media>) {
-        let q = self.s.qualite.clone();
-        self.rows = media.into_iter().map(|m| {
-            let (present, size) = match m.pick(&q) {
-                Some(f) => (present::is_present(&self.index, &f.url, f.filesize), f.filesize),
-                None => (false, 0),
-            };
-            Row { m, checked: false, present, size }
-        }).collect();
+        self.rows = media.into_iter().map(|m| Row { m, checked: false, present: false, size: 0 }).collect();
+        self.rows_key = self.current.clone();
+        self.refresh();
         self.sort = None;
         self.status = format!("{} vidéo(s).", self.rows.len());
+    }
+
+    /// Recalcule « Présente / À télécharger » sans toucher aux cases cochées.
+    fn refresh(&mut self) {
+        for r in &mut self.rows {
+            let f = r.m.pick(&self.s.qualite, self.s.sous_titres);
+            r.present = f.map_or(false, |f| present::find(&self.index, &f.url, f.filesize).is_some());
+            r.size = f.map_or(0, |f| f.filesize);
+        }
+    }
+
+    fn start_download(&mut self) {
+        let root = PathBuf::from(self.s.dossier.trim());
+        if let Err(e) = std::fs::create_dir_all(&root) { self.status = format!("Dossier inaccessible : {e}"); return; }
+        self.index = present::scan(&self.s.dossier);
+        self.refresh();
+        let path = names_of(&self.roots, &self.rows_key);
+        let mode = if self.s.sous_dossier { self.s.rangement.as_str() } else { "racine" };
+        let dir = root.join(names::target_dir(&path, mode, &self.s.regles));
+        let mut jobs = Vec::new();
+        for r in self.rows.iter().filter(|r| r.checked) {
+            let Some(f) = r.m.pick(&self.s.qualite, self.s.sous_titres) else { continue };
+            let sub_url = f.subtitles.as_ref().map(|s| s.url.clone())
+                .filter(|u| self.s.sous_titres_fichier && !u.is_empty());
+            let found = present::find(&self.index, &f.url, f.filesize);
+            let subs_only = found.is_some();
+            let target = found.map(Path::to_path_buf)
+                .unwrap_or_else(|| dir.join(names::target_name(&r.m, f, &self.s.regles)));
+            if subs_only && (sub_url.is_none() || target.with_extension(&self.s.format_sous_titres).exists()) { continue; }
+            jobs.push(download::Job {
+                title: r.m.title.clone(), category: path.join(", "), url: f.url.clone(), size: f.filesize,
+                target, sub_url, subs_only,
+            });
+        }
+        if jobs.is_empty() { self.status = "Rien à télécharger : aucune vidéo cochée, ou elles sont déjà présentes.".into(); return; }
+        let o = download::Options {
+            root, lang: self.s.langue.clone(), sub_format: self.s.format_sous_titres.clone(),
+            limit: if self.s.limite_vitesse { self.s.vitesse_max as u64 * 1048576 } else { 0 },
+        };
+        let cancel = Arc::new(AtomicBool::new(false));
+        self.busy = Some(cancel.clone());
+        let (tx, c) = (self.tx.clone(), self.ctx.clone());
+        thread::spawn(move || download::run(jobs, o, &cancel, &|e| { let _ = tx.send(Msg::Download(e)); c.request_repaint(); }));
     }
 
     fn reset_language(&mut self) {
@@ -130,6 +187,18 @@ impl App {
                     }
                     Err(e) => self.status = format!("Erreur de chargement : {e}"),
                 },
+                Msg::Download(download::Event::Progress(i, n, title, got, total)) => {
+                    let part = if total > 0 { got as f32 / total as f32 } else { 0.0 };
+                    let mo = |b: u64| b as f64 / 1048576.0;
+                    self.progress = (part, format!("{:.0} / {:.0} Mo", mo(got), mo(total)));
+                    self.status = format!("[{i}/{n}] {title}");
+                }
+                Msg::Download(download::Event::Finished(msg)) => {
+                    self.busy = None;
+                    self.index = present::scan(&self.s.dossier);
+                    self.refresh();
+                    self.status = msg;
+                }
             }
         }
     }
@@ -182,8 +251,41 @@ impl eframe::App for App {
                     }
                 });
             });
+            let mut changed = false;
+            ui.add_enabled_ui(self.busy.is_none(), |ui| {
+                ui.horizontal(|ui| {
+                    ui.label("Qualité :");
+                    egui::ComboBox::from_id_salt("quality").selected_text(self.s.qualite.clone()).show_ui(ui, |ui| {
+                        for q in ["240p", "360p", "480p", "720p"] {
+                            changed |= ui.selectable_value(&mut self.s.qualite, q.to_string(), q).changed();
+                        }
+                    });
+                    ui.checkbox(&mut self.s.sous_titres_fichier, "Sous-titres en fichier séparé");
+                    for f in ["srt", "vtt"] {
+                        ui.radio_value(&mut self.s.format_sous_titres, f.to_string(), format!(".{f}"));
+                    }
+                    ui.separator();
+                    ui.checkbox(&mut self.s.limite_vitesse, "Limiter la vitesse à");
+                    ui.add(egui::DragValue::new(&mut self.s.vitesse_max).range(1..=1000).suffix(" Mo/s"));
+                });
+            });
+            if changed { self.refresh(); }
         });
         egui::TopBottomPanel::bottom("bottom").show(ctx, |ui| {
+            ui.horizontal(|ui| {
+                match &self.busy {
+                    Some(c) => if ui.button("Arrêter").clicked() { c.store(true, Ordering::Relaxed); },
+                    None => if ui.button("Télécharger les vidéos cochées").clicked() { self.start_download(); },
+                }
+                if ui.button("Journal").clicked() {
+                    let p = download::log_path(Path::new(self.s.dossier.trim()));
+                    if p.exists() { let _ = std::process::Command::new("explorer").arg(p).spawn(); }
+                    else { self.status = "Le journal est vide pour l'instant.".into(); }
+                }
+                if self.busy.is_some() {
+                    ui.add(egui::ProgressBar::new(self.progress.0).text(self.progress.1.clone()));
+                }
+            });
             let sel = self.rows.iter().filter(|r| r.checked).count();
             ui.label(format!("{}   |   Cochées : {sel}   |   Dossier : {}", self.status, self.s.dossier));
         });
@@ -200,8 +302,7 @@ impl eframe::App for App {
                 if ui.button("Cocher à télécharger").clicked() { for r in &mut self.rows { r.checked = !r.present && r.size > 0; } }
                 if ui.button("Relire le dossier").clicked() {
                     self.index = present::scan(&self.s.dossier);
-                    let m: Vec<Media> = self.rows.iter().map(|r| r.m.clone()).collect();
-                    self.show(m);
+                    self.refresh();
                 }
             });
             ui.separator();

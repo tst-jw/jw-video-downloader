@@ -30,7 +30,12 @@ pub struct VFile {
     #[serde(default)] pub label: String,
     #[serde(default)] pub mimetype: String,
     #[serde(default)] pub checksum: String,
+    #[serde(default)] pub subtitled: bool,
+    #[serde(default)] pub subtitles: Option<Subtitles>,
 }
+
+#[derive(Deserialize, Clone, Debug)]
+pub struct Subtitles { #[serde(default)] pub url: String }
 
 #[derive(Deserialize, Clone, Debug)]
 pub struct Media {
@@ -44,10 +49,12 @@ pub struct Media {
 
 impl Media {
     /// Fichier mp4 le plus proche de la qualité demandée (la plus haute ≤ demandée, sinon la plus basse).
-    pub fn pick(&self, quality: &str) -> Option<&VFile> {
+    /// `subtitled` : préférer la version avec sous-titres incrustés.
+    pub fn pick(&self, quality: &str, subtitled: bool) -> Option<&VFile> {
         let want = height(quality);
         let mut v: Vec<(u32, &VFile)> = self.files.iter()
-            .filter(|f| f.mimetype == "video/mp4").map(|f| (height(&f.label), f)).collect();
+            .filter(|f| f.mimetype == "video/mp4" && !f.url.is_empty()).map(|f| (height(&f.label), f)).collect();
+        if v.iter().any(|x| x.1.subtitled == subtitled) { v.retain(|x| x.1.subtitled == subtitled); }
         v.sort_by_key(|x| x.0);
         v.iter().rev().find(|x| x.0 <= want).or(v.first()).map(|x| x.1)
     }
@@ -143,6 +150,6 @@ mod tests {
         assert!(c.iter().any(|s| s.key == "VODAudioDescriptions"));
         assert!(!subcategories("F", "VideoOnDemand", false).unwrap().iter().any(|s| s.key == "VODAudioDescriptions"));
         let m = category_media("F", "ChildrenSongs").unwrap();
-        assert!(m.len() > 80 && m[0].pick("720p").is_some());
+        assert!(m.len() > 80 && m[0].pick("720p", false).is_some());
     }
 }
