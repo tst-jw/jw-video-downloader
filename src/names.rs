@@ -1,5 +1,5 @@
 //! Noms de fichiers et de dossiers, règles de la v3.
-use crate::api::{Media, VFile};
+use crate::{api::{Media, VFile}, settings::Settings};
 use std::{collections::BTreeMap, path::PathBuf};
 
 fn rule(rules: &BTreeMap<String, bool>, key: &str) -> bool {
@@ -58,14 +58,22 @@ pub fn target_name(m: &Media, f: &VFile, rules: &BTreeMap<String, bool>) -> Stri
 }
 
 /// Sous-dossier selon le rangement choisi ; `path` = [Catégorie, Sous-catégorie].
-pub fn target_dir(path: &[String], mode: &str, rules: &BTreeMap<String, bool>) -> PathBuf {
+pub fn target_dir(path: &[String], s: &Settings, published: &str) -> PathBuf {
+    let mode = if s.sous_dossier { s.rangement.as_str() } else { "racine" };
     let segs: Vec<String> = match mode {
         "racine" => vec![],
         "categorie" => path.first().cloned().into_iter().collect(),
         "imbrique" => path.to_vec(),
-        _ => vec![path.join(", ")], // « virgule » (le modèle personnalisé viendra à l'étape 4)
+        "modele" if !path.is_empty() => {
+            let cat = path.first().cloned().unwrap_or_default();
+            let sub = path.get(1).cloned().unwrap_or_default();
+            let year: String = published.chars().take(4).collect();
+            s.modele_dossier.split(['\\', '/']).map(|x| x.replace("{Catégorie}", &cat).replace("{Sous-catégorie}", &sub)
+                .replace("{Année}", &year).replace("{Langue}", &s.langue).replace("{Chemin}", &path.join(", "))).collect()
+        }
+        _ => vec![path.join(", ")],
     };
-    segs.iter().map(|s| safe_name(s, rules)).filter(|s| !s.is_empty()).collect()
+    segs.iter().map(|x| safe_name(x, &s.regles)).filter(|x| !x.is_empty()).collect()
 }
 
 #[cfg(test)]

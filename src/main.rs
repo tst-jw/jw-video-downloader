@@ -1,17 +1,21 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod analyse;
 mod api;
+mod catalog;
 mod download;
+mod export;
+mod extras;
 mod md5;
 mod names;
 mod plan;
 mod present;
 mod settings;
 mod subs;
+mod verify;
 use api::{Language, Media};
 use eframe::egui::{self, Color32, RichText};
 use settings::Settings;
-use std::{collections::{BTreeMap, HashMap, HashSet}, path::Path, sync::{atomic::{AtomicBool, Ordering}, mpsc, Arc, Mutex}, thread};
+use std::{collections::{BTreeMap, HashMap, HashSet}, path::Path, sync::{atomic::{AtomicBool, Ordering}, mpsc, Arc}, thread};
 
 pub const APP_NAME: &str = "JW Video Downloader";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -33,10 +37,14 @@ enum Msg {
     Media(String, Result<Vec<Media>, String>),
     Download(download::Event),
     Status(String),
+    Planned(Vec<download::Job>),
+    Failed(String),
+    Found(extras::Videos, String, bool),
+    News(extras::Videos, Option<analyse::Report>),
     Analysis(Result<analyse::Report, String>),
 }
 
-struct Row { m: Media, checked: bool, present: bool, size: u64 }
+struct Row { m: Media, path: Vec<String>, checked: bool, present: bool, size: u64 }
 
 struct App {
     s: Settings,
@@ -52,6 +60,7 @@ struct App {
     chosen: BTreeMap<String, (Media, Vec<String>)>, // cochées une à une, toutes catégories
     excluded: HashSet<String>, // décochées dans une catégorie cochée
     report: Option<analyse::Report>,
+    ui: extras::Panels,
     busy: Option<Arc<AtomicBool>>, // téléchargement en cours (drapeau d'arrêt)
     progress: (f32, String),
     tx: mpsc::Sender<Msg>,
@@ -102,12 +111,13 @@ impl App {
         let mut a = App {
             s: Settings::load(), langs: vec![], roots: vec![], rows: vec![], current: String::new(),
             status: "Lecture de jw.org…".into(), sort: None, media_cache: HashMap::new(),
-            index: HashMap::new(), rows_key: String::new(), chosen: BTreeMap::new(), excluded: HashSet::new(), report: None, busy: None, progress: (0.0, String::new()), tx, rx, ctx,
+            index: HashMap::new(), rows_key: String::new(), chosen: BTreeMap::new(), excluded: HashSet::new(), report: None, ui: extras::Panels::default(), busy: None, progress: (0.0, String::new()), tx, rx, ctx,
         };
         a.index = present::scan(&a.s.dossier);
         let (tx, c) = (a.tx.clone(), a.ctx.clone());
         thread::spawn(move || { let _ = tx.send(Msg::Languages(api::languages())); c.request_repaint(); });
         a.load_children("VideoOnDemand");
+        match a.s.scan_demarrage.as_str() { "toujours" => a.start_news(), "demander" => a.ui.ask_news = true, _ => {} }
         a
     }
 
@@ -128,11 +138,16 @@ impl App {
     }
 
     fn show(&mut self, media: Vec<Media>) {
-        self.rows = media.into_iter().map(|m| Row { m, checked: false, present: false, size: 0 }).collect();
+        let path = self.path_of_current();
+        self.set_rows(media.into_iter().map(|m| (m, path.clone())).collect());
         self.rows_key = self.current.clone();
+        self.status = format!("{} vidéo(s).", self.rows.len());
+    }
+
+    fn set_rows(&mut self, list: extras::Videos) {
+        self.rows = list.into_iter().map(|(m, path)| Row { m, path, checked: false, present: false, size: 0 }).collect();
         self.refresh();
         self.sort = None;
-        self.status = format!("{} vidéo(s).", self.rows.len());
     }
 
     /// Recalcule « Présente / À télécharger » sans toucher aux cases cochées.
@@ -146,7 +161,7 @@ impl App {
 
     /// Cases de la liste d'après la sélection et l'arbre.
     fn sync_rows(&mut self) {
-        let whole = find(&mut self.roots, &self.rows_key).map_or(false, |n| n.checked);
+        let whole = self.whole_checked();
         for r in &mut self.rows {
             r.checked = self.chosen.contains_key(&r.m.key) || (whole && !self.excluded.contains(&r.m.key));
         }
@@ -154,101 +169,16 @@ impl App {
 
     /// Reporte les cases de la liste dans la sélection.
     fn keep_rows(&mut self) {
-        let whole = find(&mut self.roots, &self.rows_key).map_or(false, |n| n.checked);
-        let path = plan::two(&names_of(&self.roots, &self.rows_key));
+        let whole = self.whole_checked();
         for r in &self.rows {
             if r.checked {
                 self.excluded.remove(&r.m.key);
-                if !whole { self.chosen.entry(r.m.key.clone()).or_insert_with(|| (r.m.clone(), path.clone())); }
+                if !whole { self.chosen.entry(r.m.key.clone()).or_insert_with(|| (r.m.clone(), r.path.clone())); }
             } else {
                 self.chosen.remove(&r.m.key);
                 if whole { self.excluded.insert(r.m.key.clone()); }
             }
         }
-    }
-
-    fn start_download(&mut self) {
-        let root = Path::new(self.s.dossier.trim()).to_path_buf();
-        if let Err(e) = std::fs::create_dir_all(&root) { self.status = format!("Dossier inaccessible : {e}"); return; }
-        let mut picks = Vec::new();
-        picks_of(&self.roots, &[], &mut picks);
-        if picks.is_empty() && self.chosen.is_empty() { self.status = "Aucune vidéo ni catégorie cochée.".into(); return; }
-        let o = download::Options {
-            root, lang: self.s.langue.clone(), sub_format: self.s.format_sous_titres.clone(),
-            limit: if self.s.limite_vitesse { self.s.vitesse_max as u64 * 1048576 } else { 0 },
-            parallel: self.s.simultanes as usize,
-        };
-        let (s, chosen, excluded) = (self.s.clone(), self.chosen.values().cloned().collect::<Vec<_>>(), self.excluded.clone());
-        let cancel = Arc::new(AtomicBool::new(false));
-        self.busy = Some(cancel.clone());
-        self.progress = (0.0, String::new());
-        self.status = "Préparation…".into();
-        let (tx, c) = (self.tx.clone(), self.ctx.clone());
-        thread::spawn(move || {
-            let send = |m: Msg| { let _ = tx.send(m); c.request_repaint(); };
-            let end = |m: String| send(Msg::Download(download::Event::Finished(m)));
-            match plan::collect(&s, picks, chosen, &excluded, &cancel, &|t| send(Msg::Status(t))) {
-                Err(e) => end(format!("Téléchargement non lancé : {e}")),
-                Ok(videos) => {
-                    let jobs = plan::jobs(&s, videos);
-                    if jobs.is_empty() { return end("Rien à télécharger : les vidéos cochées sont déjà présentes.".into()); }
-                    // Sender n'est partagé entre les fils qu'à travers un Mutex.
-                    let shared = Mutex::new(tx.clone());
-                    download::run(jobs, o, &cancel, &|e| {
-                        if let Ok(t) = shared.lock() { let _ = t.send(Msg::Download(e)); }
-                        c.request_repaint();
-                    });
-                }
-            }
-        });
-    }
-
-    fn start_analysis(&mut self) {
-        let s = self.s.clone();
-        let cancel = Arc::new(AtomicBool::new(false));
-        self.busy = Some(cancel.clone());
-        self.progress = (0.0, String::new());
-        self.report = None;
-        let (tx, c) = (self.tx.clone(), self.ctx.clone());
-        thread::spawn(move || {
-            let send = |m: Msg| { let _ = tx.send(m); c.request_repaint(); };
-            let r = analyse::analyse(&s, &cancel, &|t| send(Msg::Status(t)));
-            send(Msg::Analysis(r));
-        });
-    }
-
-    fn show_report(&mut self, ctx: &egui::Context) {
-        let Some(report) = self.report.as_mut() else { return };
-        let (mut apply, mut close) = (false, false);
-        let busy = self.busy.is_some();
-        egui::Window::new("Analyse du dossier : propositions").default_size([950.0, 500.0]).collapsible(false).show(ctx, |ui| {
-            ui.label(&report.summary);
-            ui.label("Seules les lignes cochées seront appliquées. Survolez une ligne pour l'explication. Rien n'est supprimé.");
-            ui.horizontal(|ui| {
-                apply = ui.add_enabled(!busy, egui::Button::new("Appliquer les lignes cochées")).clicked();
-                close = ui.button("Fermer").clicked();
-            });
-            ui.separator();
-            egui::ScrollArea::both().show(ui, |ui| {
-                egui::Grid::new("report").striped(true).num_columns(4).spacing([14.0, 4.0]).show(ui, |ui| {
-                    let root = &report.root;
-                    let short = |p: &Path| p.strip_prefix(root).unwrap_or(p).display().to_string();
-                    for r in &mut report.rows {
-                        ui.add_enabled(r.actionable, egui::Checkbox::new(&mut r.checked, ""));
-                        ui.label(r.kind).on_hover_text(&r.why);
-                        ui.label(short(&r.src)).on_hover_text(&r.why);
-                        ui.label(if r.dest.as_os_str().is_empty() { String::new() } else { format!("→ {}", short(&r.dest)) }).on_hover_text(&r.why);
-                        ui.end_row();
-                    }
-                });
-            });
-        });
-        if apply {
-            self.status = analyse::apply(report, &self.s.langue);
-            self.index = present::scan(&self.s.dossier);
-            self.refresh();
-        }
-        if apply || close { self.report = None; }
     }
 
     fn reset_language(&mut self) {
@@ -281,6 +211,10 @@ impl App {
                     Err(e) => self.status = format!("Erreur de chargement : {e}"),
                 },
                 Msg::Status(t) => self.status = t,
+                Msg::Planned(jobs) => { self.busy = None; self.planned(jobs); }
+                Msg::Failed(m) => { self.busy = None; self.status = m; }
+                Msg::Found(list, m, check) => { self.busy = None; self.show_list(list, m, check); }
+                Msg::News(list, updated) => { self.busy = None; self.news(list, updated); }
                 Msg::Analysis(r) => {
                     self.busy = None;
                     match r {
@@ -389,6 +323,7 @@ impl eframe::App for App {
                     if p.exists() { let _ = std::process::Command::new("explorer").arg(p).spawn(); }
                     else { self.status = "Le journal est vide pour l'instant.".into(); }
                 }
+                self.extra_buttons(ui);
                 if self.busy.is_some() && !self.progress.1.is_empty() {
                     ui.add(egui::ProgressBar::new(self.progress.0).text(self.progress.1.clone()));
                 }
@@ -407,9 +342,10 @@ impl eframe::App for App {
         self.sync_rows();
         egui::CentralPanel::default().show(ctx, |ui| {
             ui.horizontal(|ui| {
-                if ui.button("Tout cocher").clicked() { for r in &mut self.rows { r.checked = true; } }
-                if ui.button("Tout décocher").clicked() { for r in &mut self.rows { r.checked = false; } }
-                if ui.button("Cocher à télécharger").clicked() { for r in &mut self.rows { r.checked = !r.present && r.size > 0; } }
+                let f = self.ui.filter.clone();
+                if ui.button("Tout cocher").clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = true; } }
+                if ui.button("Tout décocher").clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = false; } }
+                if ui.button("Cocher à télécharger").clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = !r.present && r.size > 0; } }
                 if ui.button("Vider la sélection").clicked() {
                     self.chosen.clear(); self.excluded.clear();
                     for n in &mut self.roots { set_checked(n, false); }
@@ -421,6 +357,7 @@ impl eframe::App for App {
                 }
             });
             ui.separator();
+            self.filter_bar(ui);
             let mut clicked: Option<u8> = None;
             ui.horizontal(|ui| {
                 ui.add_space(30.0);
@@ -441,7 +378,8 @@ impl eframe::App for App {
             }
             egui::ScrollArea::vertical().show(ui, |ui| {
                 egui::Grid::new("rows").striped(true).num_columns(4).spacing([16.0, 4.0]).show(ui, |ui| {
-                    for r in &mut self.rows {
+                    let f = self.ui.filter.clone();
+                    for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) {
                         ui.checkbox(&mut r.checked, "");
                         ui.label(&r.m.title);
                         ui.label(format!("{}:{:02}", r.m.duration as u64 / 60, r.m.duration as u64 % 60));
@@ -455,7 +393,7 @@ impl eframe::App for App {
         });
 
         self.keep_rows();
-        self.show_report(ctx);
+        self.windows(ctx);
         for a in acts {
             match a { Act::Open(k) => self.load_children(&k), Act::Media(k) => self.load_media(&k), Act::Checked => self.excluded.clear() }
         }

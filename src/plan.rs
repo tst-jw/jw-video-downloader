@@ -40,7 +40,6 @@ pub fn collect(s: &Settings, picks: Vec<Pick>, chosen: Vec<(Media, Vec<String>)>
 pub fn jobs(s: &Settings, videos: Vec<(Media, Vec<String>)>) -> Vec<Job> {
     let root = PathBuf::from(s.dossier.trim());
     let index = present::scan(&s.dossier);
-    let mode = if s.sous_dossier { s.rangement.as_str() } else { "racine" };
     let mut seen = HashSet::new();
     let mut jobs = Vec::new();
     for (m, path) in videos {
@@ -50,9 +49,9 @@ pub fn jobs(s: &Settings, videos: Vec<(Media, Vec<String>)>) -> Vec<Job> {
         let found = present::find(&index, &f.url, f.filesize);
         let subs_only = found.is_some();
         let target = found.map(Path::to_path_buf).unwrap_or_else(||
-            root.join(names::target_dir(&path, mode, &s.regles)).join(names::target_name(&m, f, &s.regles)));
+            root.join(names::target_dir(&path, s, &m.published)).join(names::target_name(&m, f, &s.regles)));
         if subs_only && (sub_url.is_none() || target.with_extension(&s.format_sous_titres).exists()) { continue; }
-        jobs.push(Job { title: m.title.clone(), category: path.join(", "), url: f.url.clone(), size: f.filesize, target, sub_url, subs_only });
+        jobs.push(Job { title: m.title.clone(), category: path.join(", "), url: f.url.clone(), size: f.filesize, target, sub_url, subs_only, replace: false });
     }
     jobs
 }
