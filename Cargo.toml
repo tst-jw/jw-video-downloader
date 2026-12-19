@@ -1,0 +1,16 @@
+[package]
+name = "jw-video-downloader"
+version = "4.0.0-dev"
+edition = "2021"
+description = "Téléchargeur de vidéos jw.org (réécriture en Rust)"
+
+[dependencies]
+eframe = "0.29"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+dirs = "5"
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
