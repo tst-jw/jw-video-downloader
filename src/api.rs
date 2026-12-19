@@ -137,6 +137,16 @@ pub fn category_media(lang: &str, key: &str) -> Result<Vec<Media>, String> {
     Ok(all)
 }
 
+/// Une vidéo par sa clé ; Ok(None) si jw.org ne la connaît plus.
+pub fn media_item(lang: &str, key: &str) -> Result<Option<Media>, String> {
+    #[derive(Deserialize)] struct R { #[serde(default)] media: Vec<Media> }
+    match fetch(&format!("{API}/media-items/{lang}/{key}?clientType=www")) {
+        Ok(t) => Ok(parse::<R>(&t)?.media.into_iter().next()),
+        Err(e) if e.contains("status code 404") => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
