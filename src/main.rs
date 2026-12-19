@@ -36,7 +36,7 @@ struct App {
     rows: Vec<Row>,
     current: String,
     status: String,
-    sort_title: Option<bool>,
+    sort: Option<(u8, bool)>,
     media_cache: HashMap<String, Vec<Media>>,
     index: HashMap<String, Vec<u64>>,
     tx: mpsc::Sender<Msg>,
@@ -62,7 +62,7 @@ impl App {
         let (tx, rx) = mpsc::channel();
         let mut a = App {
             s: Settings::load(), langs: vec![], roots: vec![], rows: vec![], current: String::new(),
-            status: "Lecture de jw.org…".into(), sort_title: None, media_cache: HashMap::new(),
+            status: "Lecture de jw.org…".into(), sort: None, media_cache: HashMap::new(),
             index: HashMap::new(), tx, rx, ctx,
         };
         a.index = present::scan(&a.s.dossier);
@@ -97,7 +97,7 @@ impl App {
             };
             Row { m, checked: false, present, size }
         }).collect();
-        self.sort_title = None;
+        self.sort = None;
         self.status = format!("{} vidéo(s).", self.rows.len());
     }
 
@@ -187,7 +187,7 @@ impl eframe::App for App {
             let sel = self.rows.iter().filter(|r| r.checked).count();
             ui.label(format!("{}   |   Cochées : {sel}   |   Dossier : {}", self.status, self.s.dossier));
         });
-        egui::SidePanel::left("tree").default_width(380.0).show(ctx, |ui| {
+        egui::SidePanel::left("tree").default_width(520.0).min_width(250.0).resizable(true).show(ctx, |ui| {
             egui::ScrollArea::both().show(ui, |ui| {
                 let cur = self.current.clone();
                 for n in self.roots.iter_mut() { draw(ui, n, &mut acts, &cur); }
@@ -205,16 +205,24 @@ impl eframe::App for App {
                 }
             });
             ui.separator();
-            let title = match self.sort_title { None => "Titre", Some(true) => "Titre ▲", Some(false) => "Titre ▼" };
+            let mut clicked: Option<u8> = None;
             ui.horizontal(|ui| {
                 ui.add_space(30.0);
-                if ui.button(title).clicked() {
-                    let asc = self.sort_title.map_or(true, |a| !a);
-                    self.sort_title = Some(asc);
-                    self.rows.sort_by_key(|r| api::natural_key(&r.m.title));
-                    if !asc { self.rows.reverse(); }
+                for (i, name) in ["Titre", "Durée", "Statut"].iter().enumerate() {
+                    let arrow = match self.sort { Some((c, a)) if c as usize == i => if a { " ▲" } else { " ▼" }, _ => "" };
+                    if ui.button(format!("{name}{arrow}")).clicked() { clicked = Some(i as u8); }
                 }
             });
+            if let Some(c) = clicked {
+                let asc = match self.sort { Some((o, a)) if o == c => !a, _ => true };
+                self.sort = Some((c, asc));
+                match c {
+                    0 => self.rows.sort_by_key(|r| api::natural_key(&r.m.title)),
+                    1 => self.rows.sort_by(|x, y| x.m.duration.total_cmp(&y.m.duration)),
+                    _ => self.rows.sort_by_key(|r| (r.size == 0, !r.present)),
+                }
+                if !asc { self.rows.reverse(); }
+            }
             egui::ScrollArea::vertical().show(ui, |ui| {
                 egui::Grid::new("rows").striped(true).num_columns(4).spacing([16.0, 4.0]).show(ui, |ui| {
                     for r in &mut self.rows {

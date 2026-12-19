@@ -1,6 +1,6 @@
 [package]
 name = "jw-video-downloader"
-version = "4.0.0-dev.2"
+version = "4.0.0-dev.3"
 edition = "2021"
 description = "Téléchargeur de vidéos jw.org (réécriture en Rust)"
 
@@ -15,3 +15,6 @@ ureq = "2"
 opt-level = "z"
 lto = true
 strip = true
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
