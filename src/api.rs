@@ -1,0 +1,148 @@
+//! API mediator de jw.org + cache disque de 24 h (%APPDATA%\JW-Video-Downloader\cache).
+use serde::Deserialize;
+use std::{fs, path::PathBuf, time::{Duration, SystemTime}};
+
+const API: &str = "https://b.jw-cdn.org/apis/mediator/v1";
+const TTL: u64 = 24 * 3600;
+
+#[derive(Deserialize, Clone, Debug)]
+pub struct Language { pub code: String, pub name: String, #[serde(default)] pub vernacular: String }
+impl Language {
+    pub fn label(&self) -> String {
+        if !self.vernacular.is_empty() && self.vernacular != self.name {
+            format!("{} - {} [{}]", self.name, self.vernacular, self.code)
+        } else { format!("{} [{}]", self.name, self.code) }
+    }
+}
+
+#[derive(Deserialize, Clone, Debug)]
+pub struct SubCat {
+    pub key: String,
+    #[serde(default, rename = "type")] pub kind: String,
+    #[serde(default)] pub name: String,
+    #[serde(default)] pub tags: Vec<String>,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+pub struct VFile {
+    #[serde(default, rename = "progressiveDownloadURL")] pub url: String,
+    #[serde(default)] pub filesize: u64,
+    #[serde(default)] pub label: String,
+    #[serde(default)] pub mimetype: String,
+    #[serde(default)] pub checksum: String,
+}
+
+#[derive(Deserialize, Clone, Debug)]
+pub struct Media {
+    #[serde(default)] pub guid: String,
+    #[serde(default, rename = "languageAgnosticNaturalKey")] pub key: String,
+    #[serde(default)] pub title: String,
+    #[serde(default)] pub duration: f64,
+    #[serde(default, rename = "firstPublished")] pub published: String,
+    #[serde(default)] pub files: Vec<VFile>,
+}
+
+impl Media {
+    /// Fichier mp4 le plus proche de la qualité demandée (la plus haute ≤ demandée, sinon la plus basse).
+    pub fn pick(&self, quality: &str) -> Option<&VFile> {
+        let want = height(quality);
+        let mut v: Vec<(u32, &VFile)> = self.files.iter()
+            .filter(|f| f.mimetype == "video/mp4").map(|f| (height(&f.label), f)).collect();
+        v.sort_by_key(|x| x.0);
+        v.iter().rev().find(|x| x.0 <= want).or(v.first()).map(|x| x.1)
+    }
+}
+
+pub fn height(label: &str) -> u32 {
+    label.chars().filter(|c| c.is_ascii_digit()).collect::<String>().parse().unwrap_or(0)
+}
+
+/// Tri naturel : « Leçon 2 » avant « Leçon 10 ».
+pub fn natural_key(t: &str) -> String {
+    let mut out = String::new();
+    let mut num = String::new();
+    for c in t.to_lowercase().chars().chain(std::iter::once('\0')) {
+        if c.is_ascii_digit() { num.push(c); continue; }
+        if !num.is_empty() {
+            let n = num.trim_start_matches('0');
+            out.push_str(&format!("{:0>12}", n));
+            num.clear();
+        }
+        if c != '\0' { out.push(c); }
+    }
+    out
+}
+
+fn cache_dir() -> PathBuf {
+    dirs::config_dir().unwrap_or_default().join("JW-Video-Downloader").join("cache")
+}
+
+fn fetch(url: &str) -> Result<String, String> {
+    let name: String = url.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
+    let path = cache_dir().join(format!("{}.json", &name[name.len().saturating_sub(150)..]));
+    if let Ok(md) = fs::metadata(&path) {
+        let fresh = md.modified().ok().and_then(|m| SystemTime::now().duration_since(m).ok())
+            .map_or(false, |d| d < Duration::from_secs(TTL));
+        if fresh { if let Ok(t) = fs::read_to_string(&path) { return Ok(t); } }
+    }
+    let text = ureq::get(url).set("User-Agent", "JW-Video-Downloader/4.0")
+        .call().map_err(|e| e.to_string())?.into_string().map_err(|e| e.to_string())?;
+    let _ = fs::create_dir_all(cache_dir());
+    let _ = fs::write(&path, &text);
+    Ok(text)
+}
+
+fn parse<T: for<'a> Deserialize<'a>>(t: &str) -> Result<T, String> {
+    serde_json::from_str(t.trim_start_matches('\u{feff}')).map_err(|e| e.to_string())
+}
+
+pub fn languages() -> Result<Vec<Language>, String> {
+    #[derive(Deserialize)] struct R { languages: Vec<Language> }
+    let r: R = parse(&fetch(&format!("{API}/languages/F/web?clientType=www"))?)?;
+    let mut l = r.languages;
+    l.sort_by_key(|x| natural_key(&x.name));
+    Ok(l)
+}
+
+/// Sous-catégories (mediaLimit=0 : sinon l'API en cache certaines).
+pub fn subcategories(lang: &str, key: &str, audiodescription: bool) -> Result<Vec<SubCat>, String> {
+    #[derive(Deserialize)] struct C { #[serde(default)] subcategories: Vec<SubCat> }
+    #[derive(Deserialize)] struct R { category: C }
+    let r: R = parse(&fetch(&format!("{API}/categories/{lang}/{key}?detailed=0&clientType=www&mediaLimit=0"))?)?;
+    Ok(r.category.subcategories.into_iter()
+        .filter(|s| !s.tags.iter().any(|t| t == "WebFeatured"))
+        .filter(|s| audiodescription || s.key != "VODAudioDescriptions")
+        .collect())
+}
+
+/// Toutes les vidéos d'une sous-catégorie (pages de 100), dans l'ordre de jw.org.
+pub fn category_media(lang: &str, key: &str) -> Result<Vec<Media>, String> {
+    #[derive(Deserialize)] struct C { #[serde(default)] media: Vec<Media> }
+    #[derive(Deserialize)] struct P { #[serde(default, rename = "totalCount")] total: usize }
+    #[derive(Deserialize)] struct R { category: C, pagination: Option<P> }
+    let (mut all, mut offset) = (Vec::new(), 0usize);
+    loop {
+        let r: R = parse(&fetch(&format!("{API}/categories/{lang}/{key}?detailed=1&clientType=www&limit=100&offset={offset}"))?)?;
+        all.extend(r.category.media);
+        offset += 100;
+        if offset >= r.pagination.map_or(0, |p| p.total) { break; }
+    }
+    Ok(all)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn natural() { assert!(natural_key("Leçon 2") < natural_key("Leçon 10")); }
+    #[test]
+    #[ignore = "réseau"]
+    fn live() {
+        assert!(languages().unwrap().len() > 100);
+        let c = subcategories("F", "VideoOnDemand", true).unwrap();
+        assert!(c.iter().any(|s| s.key == "VODAudioDescriptions"));
+        assert!(!subcategories("F", "VideoOnDemand", false).unwrap().iter().any(|s| s.key == "VODAudioDescriptions"));
+        let m = category_media("F", "ChildrenSongs").unwrap();
+        assert!(m.len() > 80 && m[0].pick("720p").is_some());
+    }
+}
