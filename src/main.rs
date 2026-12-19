@@ -1,14 +1,17 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod analyse;
 mod api;
 mod download;
+mod md5;
 mod names;
+mod plan;
 mod present;
 mod settings;
 mod subs;
 use api::{Language, Media};
 use eframe::egui::{self, Color32, RichText};
 use settings::Settings;
-use std::{collections::HashMap, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, mpsc, Arc}, thread};
+use std::{collections::{BTreeMap, HashMap, HashSet}, path::Path, sync::{atomic::{AtomicBool, Ordering}, mpsc, Arc, Mutex}, thread};
 
 pub const APP_NAME: &str = "JW Video Downloader";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -29,6 +32,8 @@ enum Msg {
     Children(String, Result<Vec<api::SubCat>, String>),
     Media(String, Result<Vec<Media>, String>),
     Download(download::Event),
+    Status(String),
+    Analysis(Result<analyse::Report, String>),
 }
 
 struct Row { m: Media, checked: bool, present: bool, size: u64 }
@@ -44,6 +49,9 @@ struct App {
     media_cache: HashMap<String, Vec<Media>>,
     index: present::Index,
     rows_key: String,
+    chosen: BTreeMap<String, (Media, Vec<String>)>, // cochées une à une, toutes catégories
+    excluded: HashSet<String>, // décochées dans une catégorie cochée
+    report: Option<analyse::Report>,
     busy: Option<Arc<AtomicBool>>, // téléchargement en cours (drapeau d'arrêt)
     progress: (f32, String),
     tx: mpsc::Sender<Msg>,
@@ -71,6 +79,18 @@ fn names_of(nodes: &[Node], key: &str) -> Vec<String> {
     vec![]
 }
 
+/// Branches cochées : un nœud déjà lu est parcouru, sinon pris en entier.
+fn picks_of(nodes: &[Node], path: &[String], out: &mut Vec<plan::Pick>) {
+    for n in nodes {
+        let mut p = path.to_vec();
+        p.push(n.name.clone());
+        match &n.children {
+            Some(c) => picks_of(c, &p, out),
+            None => if n.checked { out.push(plan::Pick { key: n.key.clone(), path: p, container: n.container }); },
+        }
+    }
+}
+
 fn set_checked(n: &mut Node, v: bool) {
     n.checked = v;
     if let Some(c) = n.children.as_mut() { for x in c { set_checked(x, v); } }
@@ -82,7 +102,7 @@ impl App {
         let mut a = App {
             s: Settings::load(), langs: vec![], roots: vec![], rows: vec![], current: String::new(),
             status: "Lecture de jw.org…".into(), sort: None, media_cache: HashMap::new(),
-            index: HashMap::new(), rows_key: String::new(), busy: None, progress: (0.0, String::new()), tx, rx, ctx,
+            index: HashMap::new(), rows_key: String::new(), chosen: BTreeMap::new(), excluded: HashSet::new(), report: None, busy: None, progress: (0.0, String::new()), tx, rx, ctx,
         };
         a.index = present::scan(&a.s.dossier);
         let (tx, c) = (a.tx.clone(), a.ctx.clone());
@@ -124,42 +144,115 @@ impl App {
         }
     }
 
-    fn start_download(&mut self) {
-        let root = PathBuf::from(self.s.dossier.trim());
-        if let Err(e) = std::fs::create_dir_all(&root) { self.status = format!("Dossier inaccessible : {e}"); return; }
-        self.index = present::scan(&self.s.dossier);
-        self.refresh();
-        let path = names_of(&self.roots, &self.rows_key);
-        let mode = if self.s.sous_dossier { self.s.rangement.as_str() } else { "racine" };
-        let dir = root.join(names::target_dir(&path, mode, &self.s.regles));
-        let mut jobs = Vec::new();
-        for r in self.rows.iter().filter(|r| r.checked) {
-            let Some(f) = r.m.pick(&self.s.qualite, self.s.sous_titres) else { continue };
-            let sub_url = f.subtitles.as_ref().map(|s| s.url.clone())
-                .filter(|u| self.s.sous_titres_fichier && !u.is_empty());
-            let found = present::find(&self.index, &f.url, f.filesize);
-            let subs_only = found.is_some();
-            let target = found.map(Path::to_path_buf)
-                .unwrap_or_else(|| dir.join(names::target_name(&r.m, f, &self.s.regles)));
-            if subs_only && (sub_url.is_none() || target.with_extension(&self.s.format_sous_titres).exists()) { continue; }
-            jobs.push(download::Job {
-                title: r.m.title.clone(), category: path.join(", "), url: f.url.clone(), size: f.filesize,
-                target, sub_url, subs_only,
-            });
+    /// Cases de la liste d'après la sélection et l'arbre.
+    fn sync_rows(&mut self) {
+        let whole = find(&mut self.roots, &self.rows_key).map_or(false, |n| n.checked);
+        for r in &mut self.rows {
+            r.checked = self.chosen.contains_key(&r.m.key) || (whole && !self.excluded.contains(&r.m.key));
         }
-        if jobs.is_empty() { self.status = "Rien à télécharger : aucune vidéo cochée, ou elles sont déjà présentes.".into(); return; }
+    }
+
+    /// Reporte les cases de la liste dans la sélection.
+    fn keep_rows(&mut self) {
+        let whole = find(&mut self.roots, &self.rows_key).map_or(false, |n| n.checked);
+        let path = plan::two(&names_of(&self.roots, &self.rows_key));
+        for r in &self.rows {
+            if r.checked {
+                self.excluded.remove(&r.m.key);
+                if !whole { self.chosen.entry(r.m.key.clone()).or_insert_with(|| (r.m.clone(), path.clone())); }
+            } else {
+                self.chosen.remove(&r.m.key);
+                if whole { self.excluded.insert(r.m.key.clone()); }
+            }
+        }
+    }
+
+    fn start_download(&mut self) {
+        let root = Path::new(self.s.dossier.trim()).to_path_buf();
+        if let Err(e) = std::fs::create_dir_all(&root) { self.status = format!("Dossier inaccessible : {e}"); return; }
+        let mut picks = Vec::new();
+        picks_of(&self.roots, &[], &mut picks);
+        if picks.is_empty() && self.chosen.is_empty() { self.status = "Aucune vidéo ni catégorie cochée.".into(); return; }
         let o = download::Options {
             root, lang: self.s.langue.clone(), sub_format: self.s.format_sous_titres.clone(),
             limit: if self.s.limite_vitesse { self.s.vitesse_max as u64 * 1048576 } else { 0 },
+            parallel: self.s.simultanes as usize,
         };
+        let (s, chosen, excluded) = (self.s.clone(), self.chosen.values().cloned().collect::<Vec<_>>(), self.excluded.clone());
         let cancel = Arc::new(AtomicBool::new(false));
         self.busy = Some(cancel.clone());
+        self.progress = (0.0, String::new());
+        self.status = "Préparation…".into();
         let (tx, c) = (self.tx.clone(), self.ctx.clone());
-        thread::spawn(move || download::run(jobs, o, &cancel, &|e| { let _ = tx.send(Msg::Download(e)); c.request_repaint(); }));
+        thread::spawn(move || {
+            let send = |m: Msg| { let _ = tx.send(m); c.request_repaint(); };
+            let end = |m: String| send(Msg::Download(download::Event::Finished(m)));
+            match plan::collect(&s, picks, chosen, &excluded, &cancel, &|t| send(Msg::Status(t))) {
+                Err(e) => end(format!("Téléchargement non lancé : {e}")),
+                Ok(videos) => {
+                    let jobs = plan::jobs(&s, videos);
+                    if jobs.is_empty() { return end("Rien à télécharger : les vidéos cochées sont déjà présentes.".into()); }
+                    // Sender n'est partagé entre les fils qu'à travers un Mutex.
+                    let shared = Mutex::new(tx.clone());
+                    download::run(jobs, o, &cancel, &|e| {
+                        if let Ok(t) = shared.lock() { let _ = t.send(Msg::Download(e)); }
+                        c.request_repaint();
+                    });
+                }
+            }
+        });
+    }
+
+    fn start_analysis(&mut self) {
+        let s = self.s.clone();
+        let cancel = Arc::new(AtomicBool::new(false));
+        self.busy = Some(cancel.clone());
+        self.progress = (0.0, String::new());
+        self.report = None;
+        let (tx, c) = (self.tx.clone(), self.ctx.clone());
+        thread::spawn(move || {
+            let send = |m: Msg| { let _ = tx.send(m); c.request_repaint(); };
+            let r = analyse::analyse(&s, &cancel, &|t| send(Msg::Status(t)));
+            send(Msg::Analysis(r));
+        });
+    }
+
+    fn show_report(&mut self, ctx: &egui::Context) {
+        let Some(report) = self.report.as_mut() else { return };
+        let (mut apply, mut close) = (false, false);
+        let busy = self.busy.is_some();
+        egui::Window::new("Analyse du dossier : propositions").default_size([950.0, 500.0]).collapsible(false).show(ctx, |ui| {
+            ui.label(&report.summary);
+            ui.label("Seules les lignes cochées seront appliquées. Survolez une ligne pour l'explication. Rien n'est supprimé.");
+            ui.horizontal(|ui| {
+                apply = ui.add_enabled(!busy, egui::Button::new("Appliquer les lignes cochées")).clicked();
+                close = ui.button("Fermer").clicked();
+            });
+            ui.separator();
+            egui::ScrollArea::both().show(ui, |ui| {
+                egui::Grid::new("report").striped(true).num_columns(4).spacing([14.0, 4.0]).show(ui, |ui| {
+                    let root = &report.root;
+                    let short = |p: &Path| p.strip_prefix(root).unwrap_or(p).display().to_string();
+                    for r in &mut report.rows {
+                        ui.add_enabled(r.actionable, egui::Checkbox::new(&mut r.checked, ""));
+                        ui.label(r.kind).on_hover_text(&r.why);
+                        ui.label(short(&r.src)).on_hover_text(&r.why);
+                        ui.label(if r.dest.as_os_str().is_empty() { String::new() } else { format!("→ {}", short(&r.dest)) }).on_hover_text(&r.why);
+                        ui.end_row();
+                    }
+                });
+            });
+        });
+        if apply {
+            self.status = analyse::apply(report, &self.s.langue);
+            self.index = present::scan(&self.s.dossier);
+            self.refresh();
+        }
+        if apply || close { self.report = None; }
     }
 
     fn reset_language(&mut self) {
-        self.roots.clear(); self.rows.clear(); self.media_cache.clear(); self.current.clear();
+        self.roots.clear(); self.rows.clear(); self.media_cache.clear(); self.current.clear(); self.chosen.clear(); self.excluded.clear();
         self.load_children("VideoOnDemand");
     }
 
@@ -187,6 +280,14 @@ impl App {
                     }
                     Err(e) => self.status = format!("Erreur de chargement : {e}"),
                 },
+                Msg::Status(t) => self.status = t,
+                Msg::Analysis(r) => {
+                    self.busy = None;
+                    match r {
+                        Ok(r) => { self.status = r.summary.clone(); self.report = Some(r); }
+                        Err(e) => self.status = format!("Analyse arrêtée : {e}"),
+                    }
+                }
                 Msg::Download(download::Event::Progress(i, n, title, got, total)) => {
                     let part = if total > 0 { got as f32 / total as f32 } else { 0.0 };
                     let mo = |b: u64| b as f64 / 1048576.0;
@@ -204,7 +305,7 @@ impl App {
     }
 }
 
-enum Act { Open(String), Media(String) }
+enum Act { Open(String), Media(String), Checked }
 
 fn draw(ui: &mut egui::Ui, n: &mut Node, acts: &mut Vec<Act>, selected: &str) {
     if n.container {
@@ -213,7 +314,7 @@ fn draw(ui: &mut egui::Ui, n: &mut Node, acts: &mut Vec<Act>, selected: &str) {
             .show_header(ui, |ui| {
                 let was = n.checked;
                 ui.checkbox(&mut n.checked, "");
-                if was != n.checked { let v = n.checked; set_checked(n, v); }
+                if was != n.checked { let v = n.checked; set_checked(n, v); acts.push(Act::Checked); }
                 ui.label(&n.name);
             })
             .body(|ui| {
@@ -226,7 +327,7 @@ fn draw(ui: &mut egui::Ui, n: &mut Node, acts: &mut Vec<Act>, selected: &str) {
     } else {
         ui.horizontal(|ui| {
             ui.add_space(18.0);
-            ui.checkbox(&mut n.checked, "");
+            if ui.checkbox(&mut n.checked, "").changed() { acts.push(Act::Checked); }
             if ui.selectable_label(selected == n.key, &n.name).clicked() { acts.push(Act::Media(n.key.clone())); }
         });
     }
@@ -267,6 +368,9 @@ impl eframe::App for App {
                     ui.separator();
                     ui.checkbox(&mut self.s.limite_vitesse, "Limiter la vitesse à");
                     ui.add(egui::DragValue::new(&mut self.s.vitesse_max).range(1..=1000).suffix(" Mo/s"));
+                    ui.separator();
+                    ui.label("En parallèle :");
+                    ui.add(egui::DragValue::new(&mut self.s.simultanes).range(1..=3));
                 });
             });
             if changed { self.refresh(); }
@@ -275,19 +379,24 @@ impl eframe::App for App {
             ui.horizontal(|ui| {
                 match &self.busy {
                     Some(c) => if ui.button("Arrêter").clicked() { c.store(true, Ordering::Relaxed); },
-                    None => if ui.button("Télécharger les vidéos cochées").clicked() { self.start_download(); },
+                    None => {
+                        if ui.button("Télécharger la sélection").clicked() { self.start_download(); }
+                        if ui.button("Analyser le dossier racine").clicked() { self.start_analysis(); }
+                    }
                 }
                 if ui.button("Journal").clicked() {
                     let p = download::log_path(Path::new(self.s.dossier.trim()));
                     if p.exists() { let _ = std::process::Command::new("explorer").arg(p).spawn(); }
                     else { self.status = "Le journal est vide pour l'instant.".into(); }
                 }
-                if self.busy.is_some() {
+                if self.busy.is_some() && !self.progress.1.is_empty() {
                     ui.add(egui::ProgressBar::new(self.progress.0).text(self.progress.1.clone()));
                 }
             });
-            let sel = self.rows.iter().filter(|r| r.checked).count();
-            ui.label(format!("{}   |   Cochées : {sel}   |   Dossier : {}", self.status, self.s.dossier));
+            let mut picks = Vec::new();
+            picks_of(&self.roots, &[], &mut picks);
+            let (sel, cats) = (self.chosen.len(), picks.len());
+            ui.label(format!("{}   |   Cochées : {sel} vidéo(s), {cats} catégorie(s)   |   Dossier : {}", self.status, self.s.dossier));
         });
         egui::SidePanel::left("tree").default_width(520.0).min_width(250.0).resizable(true).show(ctx, |ui| {
             egui::ScrollArea::both().show(ui, |ui| {
@@ -295,11 +404,17 @@ impl eframe::App for App {
                 for n in self.roots.iter_mut() { draw(ui, n, &mut acts, &cur); }
             });
         });
+        self.sync_rows();
         egui::CentralPanel::default().show(ctx, |ui| {
             ui.horizontal(|ui| {
                 if ui.button("Tout cocher").clicked() { for r in &mut self.rows { r.checked = true; } }
                 if ui.button("Tout décocher").clicked() { for r in &mut self.rows { r.checked = false; } }
                 if ui.button("Cocher à télécharger").clicked() { for r in &mut self.rows { r.checked = !r.present && r.size > 0; } }
+                if ui.button("Vider la sélection").clicked() {
+                    self.chosen.clear(); self.excluded.clear();
+                    for n in &mut self.roots { set_checked(n, false); }
+                    for r in &mut self.rows { r.checked = false; }
+                }
                 if ui.button("Relire le dossier").clicked() {
                     self.index = present::scan(&self.s.dossier);
                     self.refresh();
@@ -339,8 +454,10 @@ impl eframe::App for App {
             });
         });
 
+        self.keep_rows();
+        self.show_report(ctx);
         for a in acts {
-            match a { Act::Open(k) => self.load_children(&k), Act::Media(k) => self.load_media(&k) }
+            match a { Act::Open(k) => self.load_children(&k), Act::Media(k) => self.load_media(&k), Act::Checked => self.excluded.clear() }
         }
         if lang_changed { self.reset_language(); }
     }

@@ -3,7 +3,7 @@ use std::{
     fs::{self, File, OpenOptions},
     io::{Read, Write},
     path::{Path, PathBuf},
-    sync::atomic::{AtomicBool, Ordering},
+    sync::{atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering}, Mutex},
     thread,
     time::{Duration, Instant},
 };
@@ -22,7 +22,7 @@ pub struct Job {
     pub subs_only: bool,
 }
 
-pub struct Options { pub root: PathBuf, pub lang: String, pub sub_format: String, pub limit: u64 }
+pub struct Options { pub root: PathBuf, pub lang: String, pub sub_format: String, pub limit: u64, pub parallel: usize }
 
 pub enum Event {
     /// (numéro, total, titre, octets reçus au total, octets à recevoir au total)
@@ -46,16 +46,24 @@ fn now() -> String {
 #[cfg(not(windows))]
 fn now() -> String { String::new() }
 
+static LOG_LOCK: Mutex<()> = Mutex::new(());
+
 /// Une ligne du journal CSV, même format que la v3.
-fn log(o: &Options, job: &Job, state: &str, file: &str, detail: &str) {
-    let p = log_path(&o.root);
+#[allow(clippy::too_many_arguments)]
+pub fn log_line(root: &Path, lang: &str, state: &str, category: &str, title: &str, file: &str, size: u64, detail: &str, url: &str) {
+    let _lock = LOG_LOCK.lock();
+    let p = log_path(root);
     let new = !p.exists();
     let Ok(mut f) = OpenOptions::new().create(true).append(true).open(p) else { return };
     if new { let _ = f.write_all("\u{feff}Date;Statut;Catégorie;Titre;Fichier;Taille (Mo);Langue;Détail;Lien\r\n".as_bytes()); }
-    let mb = format!("{:.1}", job.size as f64 / 1048576.0).replace('.', ",");
-    let line = [&now(), state, &job.category, &job.title, file, &mb, &o.lang, detail, &job.url]
+    let mb = if size > 0 { format!("{:.1}", size as f64 / 1048576.0).replace('.', ",") } else { String::new() };
+    let line = [&now(), state, category, title, file, &mb, lang, detail, url]
         .iter().map(|c| format!("\"{}\"", c.replace('"', "\"\""))).collect::<Vec<_>>().join(";");
     let _ = f.write_all(format!("{line}\r\n").as_bytes());
+}
+
+fn log(o: &Options, job: &Job, state: &str, file: &str, detail: &str) {
+    log_line(&o.root, &o.lang, state, &job.category, &job.title, file, job.size, detail, &job.url);
 }
 
 fn file_name(p: &Path) -> String { p.file_name().unwrap_or_default().to_string_lossy().into_owned() }
@@ -139,36 +147,47 @@ fn subtitle(job: &Job, o: &Options) {
     }
 }
 
-pub fn run(jobs: Vec<Job>, o: Options, cancel: &AtomicBool, send: &dyn Fn(Event)) {
+/// Jusqu'à `parallel` téléchargements à la fois ; la limite de vitesse est partagée.
+pub fn run(jobs: Vec<Job>, o: Options, cancel: &AtomicBool, send: &(dyn Fn(Event) + Sync)) {
     let total: u64 = jobs.iter().filter(|j| !j.subs_only).map(|j| j.size).sum();
     let count = jobs.len();
-    let (mut before, mut done, mut errors) = (0u64, 0, 0);
-    for (i, job) in jobs.iter().enumerate() {
-        if cancel.load(Ordering::Relaxed) { break; }
-        send(Event::Progress(i + 1, count, job.title.clone(), before, total));
-        if job.subs_only { subtitle(job, &o); continue; }
-        let mut last = Instant::now();
-        let mut progress = |n: u64| {
-            if last.elapsed() >= Duration::from_millis(200) {
-                last = Instant::now();
-                send(Event::Progress(i + 1, count, job.title.clone(), before + n, total));
-            }
-        };
-        let name = file_name(&job.target);
-        match video(job, o.limit, cancel, &mut progress) {
-            Ok(Some(resumed)) => {
-                done += 1;
-                let state = if resumed { "Téléchargée (reprise)" } else { "Téléchargée" };
-                log(&o, job, state, &name, &job.target.to_string_lossy());
-                subtitle(job, &o);
-            }
-            Ok(None) => log(&o, job, "Interrompue", &name, "Partie conservée, reprise au prochain lancement"),
-            Err(e) => { errors += 1; log(&o, job, "Erreur", &name, &e); }
+    let workers = o.parallel.clamp(1, 3).min(count.max(1));
+    let limit = o.limit / workers as u64;
+    let next = AtomicUsize::new(0);
+    let (received, done, errors) = (AtomicU64::new(0), AtomicUsize::new(0), AtomicUsize::new(0));
+    thread::scope(|scope| {
+        for _ in 0..workers {
+            scope.spawn(|| loop {
+                if cancel.load(Ordering::Relaxed) { break; }
+                let i = next.fetch_add(1, Ordering::Relaxed);
+                let Some(job) = jobs.get(i) else { break };
+                let report = || send(Event::Progress(i + 1, count, job.title.clone(), received.load(Ordering::Relaxed), total));
+                report();
+                if job.subs_only { subtitle(job, &o); continue; }
+                let (mut counted, mut last) = (0u64, Instant::now());
+                let mut progress = |n: u64| {
+                    if n >= counted { received.fetch_add(n - counted, Ordering::Relaxed); }
+                    else { received.fetch_sub(counted - n, Ordering::Relaxed); }
+                    counted = n;
+                    if last.elapsed() >= Duration::from_millis(200) { last = Instant::now(); report(); }
+                };
+                let name = file_name(&job.target);
+                match video(job, limit, cancel, &mut progress) {
+                    Ok(Some(resumed)) => {
+                        done.fetch_add(1, Ordering::Relaxed);
+                        let state = if resumed { "Téléchargée (reprise)" } else { "Téléchargée" };
+                        log(&o, job, state, &name, &job.target.to_string_lossy());
+                        subtitle(job, &o);
+                    }
+                    Ok(None) => log(&o, job, "Interrompue", &name, "Partie conservée, reprise au prochain lancement"),
+                    Err(e) => { errors.fetch_add(1, Ordering::Relaxed); log(&o, job, "Erreur", &name, &e); }
+                }
+            });
         }
-        before += job.size;
-    }
-    let mut msg = format!("Terminé : {done} vidéo(s) téléchargée(s)");
+    });
+    let mut msg = format!("Terminé : {} vidéo(s) téléchargée(s)", done.into_inner());
+    let errors = errors.into_inner();
     if errors > 0 { msg.push_str(&format!(", {errors} erreur(s) (voir le journal)")); }
-    if cancel.load(Ordering::Relaxed) { msg = format!("Arrêté. {msg}. La vidéo interrompue reprendra la prochaine fois"); }
+    if cancel.load(Ordering::Relaxed) { msg = format!("Arrêté. {msg}. Les téléchargements interrompus reprendront la prochaine fois"); }
     send(Event::Finished(msg + "."));
 }
