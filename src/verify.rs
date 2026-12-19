@@ -1,0 +1,71 @@
+//! Vérification du dossier sur jw.org : vidéos abîmées, mises à jour ou retirées.
+use crate::{analyse::{self, Proposal, Report}, api, catalog::{self, Catalog}, download::Job, md5, settings::Settings};
+use std::{collections::HashMap, fs, path::{Path, PathBuf}, sync::atomic::{AtomicBool, Ordering}, time::UNIX_EPOCH};
+
+/// L'empreinte d'un fichier inchangé (même taille, même date) n'est calculée qu'une fois.
+struct Cache { map: HashMap<String, (u64, u64, String)>, file: PathBuf }
+
+impl Cache {
+    fn load() -> Self {
+        let file = catalog::data_dir().join("empreintes-v4.tsv");
+        let map = fs::read_to_string(&file).unwrap_or_default().lines().filter_map(|l| {
+            let c: Vec<&str> = l.split('\t').collect();
+            Some((c.first()?.to_string(), (c.get(1)?.parse().ok()?, c.get(2)?.parse().ok()?, c.get(3)?.to_string())))
+        }).collect();
+        Cache { map, file }
+    }
+    fn md5(&mut self, p: &Path) -> Option<String> {
+        let md = fs::metadata(p).ok()?;
+        let time = md.modified().ok()?.duration_since(UNIX_EPOCH).ok()?.as_secs();
+        let key = p.to_string_lossy().to_lowercase();
+        if let Some((len, t, sum)) = self.map.get(&key) { if *len == md.len() && *t == time { return Some(sum.clone()); } }
+        let sum = md5::hex(fs::File::open(p).ok()?).ok()?;
+        self.map.insert(key, (md.len(), time, sum.clone()));
+        Some(sum)
+    }
+    fn save(&self) {
+        let text: String = self.map.iter().map(|(k, v)| format!("{k}\t{}\t{}\t{}\r\n", v.0, v.1, v.2)).collect();
+        let _ = fs::write(&self.file, text);
+    }
+}
+
+/// `full` : compare aussi les empreintes MD5 et cherche les vidéos retirées ; sinon les tailles seulement.
+pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status: &dyn Fn(String)) -> Result<Report, String> {
+    let root = PathBuf::from(s.dossier.trim());
+    if s.dossier.trim().is_empty() || !root.is_dir() { return Err(format!("Le dossier racine n'existe pas : {}", s.dossier)); }
+    let videos = analyse::videos(&root).0;
+    let by_code: HashMap<String, (&api::Media, &api::VFile)> = c.media.values()
+        .flat_map(|m| m.files.iter().map(move |f| (catalog::orig_code(&f.url), (m, f)))).collect();
+    let mut cache = Cache::load();
+    let mut rows = Vec::new();
+    let (mut ok, total) = (0, videos.len());
+    for (i, (file, size)) in videos.into_iter().enumerate() {
+        if cancel.load(Ordering::Relaxed) { break; }
+        if full { status(format!("Vérification {}/{total}…", i + 1)); }
+        let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+        let codes = analyse::codes(&stem);
+        let Some((m, f)) = codes.iter().find_map(|x| by_code.get(&x.to_lowercase())).copied() else {
+            if !full { continue; }
+            let Some((lang, key)) = codes.iter().find_map(|x| analyse::key_from_code(x)) else { continue };
+            if lang == s.langue.to_uppercase() && api::media_item(&s.langue, &key)?.is_none() {
+                rows.push(Proposal::info("Retirée de jw.org", file, "Elle n'est plus sur jw.org. Le fichier est gardé tel quel.".into()));
+            }
+            continue;
+        };
+        let (kind, why) = if f.filesize > 0 && f.filesize != size {
+            ("Mise à jour", format!("« {} » : taille différente de jw.org ({size} au lieu de {} octets).", m.title, f.filesize))
+        } else if full && !f.checksum.is_empty() && cache.md5(&file).map_or(false, |x| !x.eq_ignore_ascii_case(&f.checksum)) {
+            ("Abîmée", format!("« {} » : l'empreinte MD5 du fichier est différente de celle de jw.org.", m.title))
+        } else {
+            ok += 1;
+            continue;
+        };
+        let job = Job { title: m.title.clone(), category: String::new(), url: f.url.clone(), size: f.filesize,
+            target: file.clone(), sub_url: None, subs_only: false, replace: true };
+        rows.push(Proposal { kind, src: file.clone(), dest: file, actionable: true, checked: true,
+            why: why + " Cocher pour la retélécharger ; l'ancien fichier sera gardé dans « _Remplacées ».", job: Some(job), orphan: None });
+    }
+    cache.save();
+    let summary = format!("{total} vidéo(s) dans le dossier, {ok} identique(s) à jw.org, {} à signaler.", rows.len());
+    Ok(Report { title: "Vérification sur jw.org", root, rows, summary })
+}

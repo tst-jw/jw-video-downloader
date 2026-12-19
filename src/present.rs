@@ -14,7 +14,7 @@ fn walk(dir: &Path, m: &mut Index, depth: u32) {
     for e in rd.flatten() {
         let p = e.path();
         if p.is_dir() {
-            if depth < 8 && e.file_name() != "_Doublons" { walk(&p, m, depth + 1); }
+            if depth < 8 && e.file_name() != "_Doublons" && e.file_name() != "_Remplacées" { walk(&p, m, depth + 1); }
         } else if p.extension().map_or(false, |x| x.eq_ignore_ascii_case("mp4")) {
             if let (Some(s), Ok(md)) = (p.file_stem(), e.metadata()) {
                 m.entry(s.to_string_lossy().to_lowercase()).or_default().push((md.len(), p.clone()));

@@ -11,6 +11,7 @@ use std::{
 const UA: &str = "JW-Video-Downloader/4.0";
 const LOG_NAME: &str = "JW Video Downloader - journal.csv";
 
+#[derive(Clone)]
 pub struct Job {
     pub title: String,
     pub category: String,
@@ -20,6 +21,8 @@ pub struct Job {
     pub sub_url: Option<String>,
     /// La vidéo est déjà là (à `target`) : seuls les sous-titres manquent.
     pub subs_only: bool,
+    /// Remplace le fichier existant ; l'ancien est gardé dans « _Remplacées ».
+    pub replace: bool,
 }
 
 pub struct Options { pub root: PathBuf, pub lang: String, pub sub_format: String, pub limit: u64, pub parallel: usize }
@@ -33,7 +36,7 @@ pub enum Event {
 pub fn log_path(root: &Path) -> PathBuf { root.join(LOG_NAME) }
 
 #[cfg(windows)]
-fn now() -> String {
+pub fn now() -> String {
     #[repr(C)]
     #[derive(Default)]
     struct T { y: u16, m: u16, dow: u16, d: u16, h: u16, mi: u16, s: u16, ms: u16 }
@@ -44,7 +47,7 @@ fn now() -> String {
     format!("{:04}-{:02}-{:02} {:02}:{:02}:{:02}", t.y, t.m, t.d, t.h, t.mi, t.s)
 }
 #[cfg(not(windows))]
-fn now() -> String { String::new() }
+pub fn now() -> String { String::new() }
 
 static LOG_LOCK: Mutex<()> = Mutex::new(());
 
@@ -106,8 +109,19 @@ fn fetch_part(job: &Job, part: &Path, limit: u64, cancel: &AtomicBool, progress:
     Ok(resumed)
 }
 
+/// Déplace un fichier dans « _Remplacées » sans rien écraser.
+fn set_aside(root: &Path, file: &Path) -> Result<(), String> {
+    let dir = root.join(crate::analyse::REPLACED);
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let name = file_name(file);
+    let mut dest = dir.join(&name);
+    let mut n = 2;
+    while dest.exists() { dest = dir.join(format!("{n} - {name}")); n += 1; }
+    fs::rename(file, dest).map_err(|e| e.to_string())
+}
+
 /// Ok(None) : interrompu. Ok(Some(reprise)) : vidéo complète.
-fn video(job: &Job, limit: u64, cancel: &AtomicBool, progress: &mut dyn FnMut(u64)) -> Result<Option<bool>, String> {
+fn video(job: &Job, root: &Path, limit: u64, cancel: &AtomicBool, progress: &mut dyn FnMut(u64)) -> Result<Option<bool>, String> {
     let dir = job.target.parent().ok_or("dossier invalide")?;
     fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let part = part_path(&job.target);
@@ -123,6 +137,7 @@ fn video(job: &Job, limit: u64, cancel: &AtomicBool, progress: &mut dyn FnMut(u6
         if cancel.load(Ordering::Relaxed) { return Ok(None); }
         let len = part_len(&part);
         if job.size == 0 || len == job.size {
+            if job.replace && job.target.exists() { set_aside(root, &job.target)?; }
             fs::rename(&part, &job.target).map_err(|e| e.to_string())?;
             return Ok(Some(resumed));
         }
@@ -172,7 +187,7 @@ pub fn run(jobs: Vec<Job>, o: Options, cancel: &AtomicBool, send: &(dyn Fn(Event
                     if last.elapsed() >= Duration::from_millis(200) { last = Instant::now(); report(); }
                 };
                 let name = file_name(&job.target);
-                match video(job, limit, cancel, &mut progress) {
+                match video(job, &o.root, limit, cancel, &mut progress) {
                     Ok(Some(resumed)) => {
                         done.fetch_add(1, Ordering::Relaxed);
                         let state = if resumed { "Téléchargée (reprise)" } else { "Téléchargée" };
