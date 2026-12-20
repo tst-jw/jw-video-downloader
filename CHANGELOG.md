@@ -1,7 +1,19 @@
 # Historique
 
 ## Prochaine version
-- Moins de risques de fausse alerte de Windows Defender : la corbeille, la copie du fichier et l'ouverture des liens et des vidéos passent directement par Windows, sans PowerShell, rundll32 ni explorer.
+- Moins de risques de fausse alerte de Windows Defender : la corbeille, la copie du fichier, l'ouverture des liens et des vidéos et le PDF des sous-titres par Word passent directement par Windows, sans PowerShell, rundll32 ni explorer.
+
+## 4.8.1
+- Corbeille : plus de dossier « JW - corbeille » ; les fichiers passent par un dossier local temporaire.
+
+## 4.8.0
+- Suppression de plusieurs vidéos et sous-titres cochés en une fois.
+
+## 4.7.2
+- Le lien « Téléchargés » des sous-titres est bleu, comme le lien de la vidéo.
+
+## 4.7.1
+- Conversion des sous-titres : pied de page et traits comme dans le modèle ; PDF produit par Word.
 
 ## 4.7.0
 - Mise à jour automatique depuis les versions publiées sur GitHub.

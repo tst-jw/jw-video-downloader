@@ -49,10 +49,15 @@ mod sys {
     }
 
     /// Corbeille de Windows, sans confirmation (déjà demandée par l'application).
-    pub fn to_bin(f: &Path) -> bool {
-        let full = std::path::absolute(f).unwrap_or_else(|_| f.to_path_buf());
-        // Liste terminée par deux zéros.
-        let from: Vec<u16> = full.as_os_str().encode_wide().chain([0, 0]).collect();
+    pub fn to_bin(files: &[std::path::PathBuf]) -> bool {
+        if files.is_empty() { return true; }
+        // Chemins complets séparés par un zéro, liste terminée par deux zéros.
+        let mut from: Vec<u16> = Vec::new();
+        for f in files {
+            let full = std::path::absolute(f).unwrap_or_else(|_| f.to_path_buf());
+            from.extend(full.as_os_str().encode_wide().chain(Some(0)));
+        }
+        from.push(0);
         const FO_DELETE: u32 = 3;
         const FOF_SILENT: u16 = 0x4;
         const FOF_NOCONFIRMATION: u16 = 0x10;
@@ -93,6 +98,64 @@ mod sys {
     }
 }
 
+/// Fait produire le PDF par Microsoft Word (COM), sans fenêtre et sans PowerShell.
+/// Faux si Word est absent ou a échoué.
+pub fn word_pdf(source: &Path, dest: &Path) -> bool {
+    #[cfg(windows)]
+    {
+        let (source, dest) = (source.to_path_buf(), dest.to_path_buf());
+        // Fil à part : COM y est initialisé à notre façon, sans gêner la fenêtre.
+        return std::thread::spawn(move || word::pdf(&source, &dest).is_ok()).join().unwrap_or(false);
+    }
+    #[cfg(not(windows))]
+    { let _ = (source, dest); false }
+}
+
+#[cfg(windows)]
+mod word {
+    use std::path::Path;
+    use windows::core::{BSTR, GUID, HSTRING, PCWSTR, VARIANT};
+    use windows::Win32::System::Com::*;
+
+    const LOCALE: u32 = 0x0400;
+
+    fn call(obj: &IDispatch, name: &str, flags: DISPATCH_FLAGS, args: &[VARIANT]) -> windows::core::Result<VARIANT> {
+        let wide = HSTRING::from(name);
+        let names = [PCWSTR(wide.as_ptr())];
+        let mut id = 0;
+        unsafe { obj.GetIDsOfNames(&GUID::zeroed(), names.as_ptr(), 1, LOCALE, &mut id)? };
+        // COM attend les arguments dans l'ordre inverse.
+        let mut args: Vec<VARIANT> = args.iter().rev().cloned().collect();
+        let params = DISPPARAMS { rgvarg: args.as_mut_ptr(), cArgs: args.len() as u32, ..Default::default() };
+        let mut result = VARIANT::default();
+        unsafe { obj.Invoke(id, &GUID::zeroed(), LOCALE, flags, &params, Some(&mut result), None, None)? };
+        Ok(result)
+    }
+
+    fn object(v: &VARIANT) -> windows::core::Result<IDispatch> { IDispatch::try_from(v) }
+
+    pub fn pdf(source: &Path, dest: &Path) -> windows::core::Result<()> {
+        unsafe { let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED); }
+        let clsid = unsafe { CLSIDFromProgID(windows::core::w!("Word.Application"))? };
+        let word: IDispatch = unsafe { CoCreateInstance(&clsid, None, CLSCTX_LOCAL_SERVER)? };
+        let done = (|| {
+            let documents = object(&call(&word, "Documents", DISPATCH_PROPERTYGET, &[])?)?;
+            let source = VARIANT::from(BSTR::from(source.display().to_string()));
+            // Open(FileName, ConfirmConversions = faux, ReadOnly = vrai)
+            let doc = object(&call(&documents, "Open", DISPATCH_METHOD, &[source, VARIANT::from(false), VARIANT::from(true)])?)?;
+            // 17 = wdExportFormatPDF
+            let out = VARIANT::from(BSTR::from(dest.display().to_string()));
+            let r = call(&doc, "ExportAsFixedFormat", DISPATCH_METHOD, &[out, VARIANT::from(17i32)]);
+            let _ = call(&doc, "Close", DISPATCH_METHOD, &[VARIANT::from(false)]);
+            r.map(|_| ())
+        })();
+        let _ = call(&word, "Quit", DISPATCH_METHOD, &[]);
+        drop(word);
+        unsafe { CoUninitialize(); }
+        done
+    }
+}
+
 /// Ouvre un fichier ou un dossier avec le programme choisi dans Windows.
 pub fn open(p: &Path) {
     #[cfg(windows)]
@@ -109,12 +172,12 @@ pub fn open_url(url: &str) {
     let _ = url;
 }
 
-/// Met le fichier à la corbeille. Faux si Windows a refusé.
-pub fn to_bin(f: &Path) -> bool {
+/// Met les fichiers à la corbeille, en une seule opération. Faux si Windows a refusé.
+pub fn to_bin(files: &[std::path::PathBuf]) -> bool {
     #[cfg(windows)]
-    return sys::to_bin(f);
+    return sys::to_bin(files);
     #[cfg(not(windows))]
-    { let _ = f; false }
+    { let _ = files; false }
 }
 
 /// Copie le fichier dans le presse-papiers (à coller dans un mail ou une messagerie).

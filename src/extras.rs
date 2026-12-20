@@ -20,6 +20,8 @@ pub struct Panels {
     manual: bool,
     submenu: u32,
     about: bool,
+    /// Suppression groupée : (vidéos, 0 tout / 1 vidéos / 2 sous-titres)
+    many: Option<(Vec<PathBuf>, u8)>,
     pub(crate) update: Option<update::Release>,
     /// (amélioration plutôt que bug, message)
     feedback: Option<(bool, String)>,
@@ -560,6 +562,7 @@ impl App {
         self.subtitle_windows(ctx);
         self.feedback_window(ctx);
         self.update_window(ctx);
+        self.many_window(ctx);
         if self.ui.history {
             let mut close = false;
             egui::Window::new(t("Historique des versions")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).open(&mut self.ui.history).collapsible(false).resizable(false).show(ctx, |ui| {
@@ -695,7 +698,7 @@ impl App {
         if !(bin || forever || no || !open) { return; }
         ctx.data_mut(|d| { d.remove::<PathBuf>(actions::delete_id()); d.remove::<bool>(id); });
         if !(bin || forever) { return; }
-        self.status = if actions::delete(&path, has_subtitles && subtitles, forever) {
+        self.status = if actions::delete(std::slice::from_ref(&path), true, has_subtitles && subtitles, forever) == 0 {
             self.flagged.retain(|x| x.1 != path);
             tf(if forever { "Vidéo supprimée : {0}" } else { "Vidéo mise à la corbeille : {0}" }, &[&path.display()])
         } else { tf("Suppression impossible : {0}", &[&path.display()]) };
@@ -746,6 +749,46 @@ impl App {
         });
         if mail || github { actions::feedback(*idea, text, mail); }
         if mail || github || close || !open_flag { self.ui.feedback = None; }
+    }
+
+    fn many_window(&mut self, ctx: &egui::Context) {
+        if ctx.data(|d| d.get_temp::<bool>(actions::many_id())).is_some() {
+            ctx.data_mut(|d| d.remove::<bool>(actions::many_id()));
+            // Seulement les lignes cochées, affichées et présentes sur le disque.
+            let files: Vec<PathBuf> = self.rows.iter().filter(|r| r.checked && matches(&r.m.title, &self.ui.filter))
+                .filter_map(|r| r.found.clone()).collect();
+            if files.is_empty() { self.status = t("Aucune vidéo cochée n'est présente sur le disque.").into(); }
+            else { self.ui.many = Some((files, 0)); }
+        }
+        let Some((files, mode)) = self.ui.many.as_mut() else { return };
+        let (mut bin, mut forever, mut no, mut open_flag) = (false, false, false, true);
+        egui::Window::new(t("Supprimer les fichiers cochés")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).open(&mut open_flag).collapsible(false).resizable(false).show(ctx, |ui| {
+            ui.radio_value(mode, 0, t("Vidéos et sous-titres"));
+            ui.radio_value(mode, 1, t("Vidéos seules (garder les sous-titres)"));
+            ui.radio_value(mode, 2, t("Sous-titres seuls (garder les vidéos)"));
+            let mut list = Vec::new();
+            for p in files.iter() {
+                if *mode != 2 { list.push(p.clone()); }
+                if *mode != 1 { list.extend(["srt", "vtt"].iter().map(|x| p.with_extension(x)).filter(|x| x.is_file())); }
+            }
+            let size: u64 = list.iter().filter_map(|p| p.metadata().ok()).map(|m| m.len()).sum();
+            ui.strong(tf("{0} fichier(s), {1} Mo", &[&list.len(), &format!("{:.1}", size as f64 / 1048576.0)]));
+            egui::ScrollArea::vertical().max_height(300.0).min_scrolled_height(300.0).show(ui, |ui| {
+                for p in &list { ui.label(p.file_name().unwrap_or_default().to_string_lossy()); }
+            });
+            ui.horizontal(|ui| {
+                let ready = self.busy.is_none() && !list.is_empty();
+                bin = big(ui, ready, ic("🗑", "Mettre à la corbeille"));
+                forever = big(ui, ready, ic("✖", "Supprimer définitivement"));
+                no = cancel_button(ui);
+            });
+        });
+        if !(bin || forever || no || !open_flag) { return; }
+        let Some((files, mode)) = self.ui.many.take() else { return };
+        if !(bin || forever) { return; }
+        let left = actions::delete(&files, mode != 2, mode != 1, forever);
+        self.status = if left == 0 { t("Fichiers supprimés.").into() } else { tf("{0} fichier(s) n'ont pas pu être supprimés.", &[&left]) };
+        self.reread();
     }
 
     /// Ouverture des sous-titres et outil de conversion.

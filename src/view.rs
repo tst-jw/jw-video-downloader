@@ -282,7 +282,7 @@ impl App {
                         let text = RichText::new(t(r.subs)).color(tone(ui, subs_color(r.subs)));
                         match file {
                             Some(f) => {
-                                let link = egui::Label::new(text.underline()).sense(egui::Sense::click());
+                                let link = egui::Label::new(text.color(LINK_BLUE).underline()).sense(egui::Sense::click());
                                 if ui.add(link).on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(t("Ouvrir les sous-titres")).clicked() { convert::edit(s, &f); }
                             }
                             None => { ui.label(text); }
@@ -357,12 +357,13 @@ impl eframe::App for App {
         self.sync_rows();
         egui::CentralPanel::default().frame(theme::center(ctx)).show(ctx, |ui| {
             if let Some(name) = self.aside_view { self.aside_table(ui, name); return; }
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 let f = self.ui.filter.clone();
                 if ui.button(ic("☑", "Cocher les vidéos")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = true; } }
                 if ui.button(ic("☐", "Décocher les vidéos")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = false; } }
                 if ui.button(ic("⬇", "Cocher à télécharger")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = r.found.is_none() && r.size > 0; } }
                 if ui.button(ic("✖", "Vider la sélection")).clicked() { self.clear_selection(); }
+                if ui.button(ic("🗑", "Supprimer les fichiers cochés…")).clicked() { ui.ctx().data_mut(|d| d.insert_temp(actions::many_id(), true)); }
                 if ui.button(ic("🔄", "Relire le dossier")).clicked() {
                     self.index = present::scan(&self.s.dossier);
                     self.refresh();
