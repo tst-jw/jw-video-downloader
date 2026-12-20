@@ -1,5 +1,8 @@
 # Historique
 
+## 4.8.0
+- Suppression de plusieurs vidéos et sous-titres cochés en une fois.
+
 ## 4.7.2
 - Le lien « Téléchargés » des sous-titres est bleu, comme le lien de la vidéo.
 

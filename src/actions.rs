@@ -59,6 +59,7 @@ pub fn video_menu(ui: &mut egui::Ui, lang: &str, m: &Media, file: Option<&Path>)
     if entry(ui, "🔗", "Copier le lien jw.org") { ui.output_mut(|o| o.copied_text = url.clone()); }
     ui.separator();
     if entry(ui, "✉", "Envoyer le lien par e-mail") { launch(&format!("mailto:?subject={}&body={}", encode(&m.title), encode(&library))); }
+    if entry(ui, "🗑", "Supprimer les fichiers cochés…") { ui.ctx().data_mut(|d| d.insert_temp(many_id(), true)); }
     ui.separator();
     match file {
         Some(p) => file_menu(ui, p),
@@ -89,6 +90,7 @@ pub fn file_menu(ui: &mut egui::Ui, p: &Path) {
 
 /// Demande de suppression faite depuis un menu.
 pub fn delete_id() -> egui::Id { egui::Id::new("delete_request") }
+pub fn many_id() -> egui::Id { egui::Id::new("delete_many_request") }
 pub fn edit_id() -> egui::Id { egui::Id::new("edit_request") }
 pub fn convert_id() -> egui::Id { egui::Id::new("convert_request") }
 
@@ -98,33 +100,40 @@ fn synced(p: &Path) -> bool {
     p.starts_with("\\\\") || ["\\box\\", "onedrive", "dropbox", "google drive", "mon drive"].iter().any(|x| p.contains(x))
 }
 
-/// Met un fichier à la corbeille de Windows. D'un dossier synchronisé, il passe d'abord par
-/// « Vidéos\JW - corbeille » : c'est là que « Restaurer » le remettra.
-fn to_bin(f: &Path) {
-    let mut f = f.to_path_buf();
-    if synced(&f) {
-        if let (Some(dir), Some(name)) = (dirs::video_dir().map(|d| d.join("JW - corbeille")), f.file_name()) {
+/// Met des fichiers à la corbeille de Windows. D'un dossier synchronisé, ils passent d'abord par
+/// « Vidéos\JW - corbeille » : c'est là que « Restaurer » les remettra.
+fn to_bin(files: &[std::path::PathBuf]) {
+    let stage = dirs::video_dir().map(|d| d.join("JW - corbeille"));
+    let files: Vec<String> = files.iter().map(|f| {
+        if let (true, Some(dir), Some(name)) = (synced(f), stage.as_ref(), f.file_name()) {
             let staged = dir.join(name);
-            let moved = std::fs::create_dir_all(&dir).is_ok() && !staged.exists()
-                && (std::fs::rename(&f, &staged).is_ok() || (std::fs::copy(&f, &staged).is_ok() && std::fs::remove_file(&f).is_ok()));
-            if moved { f = staged; }
+            let moved = std::fs::create_dir_all(dir).is_ok() && !staged.exists()
+                && (std::fs::rename(f, &staged).is_ok() || (std::fs::copy(f, &staged).is_ok() && std::fs::remove_file(f).is_ok()));
+            if moved { return staged.display().to_string(); }
         }
+        f.display().to_string()
+    }).collect();
+    // Par paquets : une variable d'environnement a une taille limitée.
+    for group in files.chunks(40) {
+        let mut c = Command::new("powershell");
+        c.args(["-NoProfile", "-Command", "Add-Type -AssemblyName Microsoft.VisualBasic; $env:JW_FILES -split '\|' | ForEach-Object { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($_,'OnlyErrorDialogs','SendToRecycleBin') }"]).env("JW_FILES", group.join("|"));
+        #[cfg(windows)]
+        { use std::os::windows::process::CommandExt; c.creation_flags(0x0800_0000); }
+        let _ = c.status();
     }
-    let mut c = Command::new("powershell");
-    c.args(["-NoProfile", "-Command", "Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($env:JW_FILE,'OnlyErrorDialogs','SendToRecycleBin')"]).env("JW_FILE", &f);
-    #[cfg(windows)]
-    { use std::os::windows::process::CommandExt; c.creation_flags(0x0800_0000); }
-    let _ = c.status();
 }
 
-/// Supprime la vidéo, avec ou sans ses sous-titres : à la corbeille ou définitivement.
-pub fn delete(p: &Path, subtitles: bool, forever: bool) -> bool {
-    let mut files = vec![p.to_path_buf()];
-    if subtitles { files.extend(["srt", "vtt"].iter().map(|x| p.with_extension(x))); }
-    for f in files.iter().filter(|f| f.is_file()) {
-        if forever { let _ = std::fs::remove_file(f); } else { to_bin(f); }
+/// Supprime les vidéos, leurs sous-titres, ou les deux : à la corbeille ou définitivement.
+/// Rend le nombre de fichiers restés en place.
+pub fn delete(videos: &[std::path::PathBuf], video: bool, subtitles: bool, forever: bool) -> usize {
+    let mut files = Vec::new();
+    for p in videos {
+        if video { files.push(p.clone()); }
+        if subtitles { files.extend(["srt", "vtt"].iter().map(|x| p.with_extension(x))); }
     }
-    !p.exists()
+    files.retain(|f| f.is_file());
+    if forever { for f in &files { let _ = std::fs::remove_file(f); } } else { to_bin(&files); }
+    files.iter().filter(|f| f.is_file()).count()
 }
 
 /// Contenu des dossiers « _ » de la racine.
