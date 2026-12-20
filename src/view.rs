@@ -147,14 +147,18 @@ impl App {
     fn aside_section(&mut self, ui: &mut egui::Ui) {
         let groups = self.aside_groups();
         if groups.is_empty() { return; }
-        egui::TopBottomPanel::bottom("aside").resizable(false).show_inside(ui, |ui| {
+        let max = (ui.available_height() - 80.0).max(120.0);
+        // Le bord du haut se fait glisser pour agrandir ou réduire la partie.
+        egui::TopBottomPanel::bottom("aside").resizable(true).default_height(150.0).height_range(60.0..=max).show_inside(ui, |ui| {
             ui.label(RichText::new(t("Vidéos à part")).size(15.0).strong().color(ui.visuals().hyperlink_color));
-            for (name, files) in groups {
-                let chosen = self.aside_view == Some(name);
-                if ui.selectable_label(chosen, format!("{} ({})", t(name), files.len())).clicked() {
-                    self.aside_view = if chosen { None } else { Some(name) };
+            egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                for (name, files) in groups {
+                    let chosen = self.aside_view == Some(name);
+                    if ui.selectable_label(chosen, format!("{} ({})", t(name), files.len())).clicked() {
+                        self.aside_view = if chosen { None } else { Some(name) };
+                    }
                 }
-            }
+            });
         });
     }
 
