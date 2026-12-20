@@ -114,26 +114,65 @@ impl App {
         if !asc { self.rows.reverse(); }
     }
 
-    /// Section « À part » en bas du panneau de gauche.
+    /// Dossiers « _ » et vidéos signalées : (nom en français, fichiers).
+    fn aside_groups(&self) -> Vec<(&'static str, Vec<std::path::PathBuf>)> {
+        let mut groups = self.aside.clone();
+        for (kind, name) in [("Mise à jour", "Mises à jour sur jw.org"), ("Retirée de jw.org", "Retirées, pas encore rangées"),
+                             ("Abîmée", "Abîmées"), ("Incomplète", "Incomplètes")] {
+            let files: Vec<_> = self.flagged.iter().filter(|x| x.0 == kind).map(|x| x.1.clone()).collect();
+            if !files.is_empty() { groups.push((name, files)); }
+        }
+        groups
+    }
+
+    /// Entrées « À part » en bas du panneau de gauche ; la liste s'affiche dans la fenêtre.
     fn aside_section(&mut self, ui: &mut egui::Ui) {
-        if self.aside.is_empty() && self.flagged.is_empty() { return; }
-        egui::TopBottomPanel::bottom("aside").resizable(true).default_height(180.0).show_inside(ui, |ui| {
+        let groups = self.aside_groups();
+        if groups.is_empty() { return; }
+        egui::TopBottomPanel::bottom("aside").resizable(false).show_inside(ui, |ui| {
             ui.label(RichText::new(t("Vidéos à part")).size(15.0).strong().color(ui.visuals().hyperlink_color));
-            egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
-                let mut groups = self.aside.clone();
-                for (kind, name) in [("Mise à jour", "Mises à jour sur jw.org"), ("Retirée de jw.org", "Retirées, pas encore rangées"),
-                                     ("Abîmée", "Abîmées"), ("Incomplète", "Incomplètes")] {
-                    let files: Vec<_> = self.flagged.iter().filter(|x| x.0 == kind).map(|x| x.1.clone()).collect();
-                    if !files.is_empty() { groups.push((name, files)); }
+            for (name, files) in groups {
+                let chosen = self.aside_view == Some(name);
+                if ui.selectable_label(chosen, format!("{} ({})", t(name), files.len())).clicked() {
+                    self.aside_view = if chosen { None } else { Some(name) };
                 }
-                for (name, files) in groups {
-                    ui.collapsing(format!("{} ({})", t(name), files.len()), |ui| {
-                        for p in files {
-                            let file = p.file_name().unwrap_or_default().to_string_lossy().into_owned();
-                            if ui.selectable_label(false, file).on_hover_text(t("Ouvrir la vidéo")).clicked() { extras::open(&p); }
-                        }
+            }
+        });
+    }
+
+    fn aside_table(&mut self, ui: &mut egui::Ui, name: &'static str) {
+        let files = self.aside_groups().into_iter().find(|g| g.0 == name).map(|g| g.1).unwrap_or_default();
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(format!("{} ({})", t(name), files.len())).size(16.0).strong());
+            if ui.button(t("Retour à la liste des vidéos")).clicked() { self.aside_view = None; }
+        });
+        ui.separator();
+        let root = std::path::PathBuf::from(self.s.dossier.trim());
+        egui::ScrollArea::horizontal().show(ui, |ui| {
+            ui.style_mut().interaction.selectable_labels = false;
+            let mut table = TableBuilder::new(ui).striped(true).resizable(true).sense(egui::Sense::click())
+                .cell_layout(egui::Layout::left_to_right(egui::Align::Center));
+            for width in [360.0, 320.0, 90.0, 360.0] { table = table.column(Column::initial(width).at_least(60.0).clip(true)); }
+            table.header(24.0, |mut header| {
+                for column in ["Titre", "Dossier", "Taille", "Fichier"] { header.col(|ui| { ui.strong(t(column)); }); }
+            })
+            .body(|body| {
+                body.rows(20.0, files.len(), |mut line| {
+                    let p = &files[line.index()];
+                    let file = p.file_name().unwrap_or_default().to_string_lossy().into_owned();
+                    let stem = p.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+                    let title = stem.rsplit_once(" (").map_or(stem.clone(), |x| x.0.to_string());
+                    line.col(|ui| {
+                        let link = egui::Label::new(RichText::new(title).color(LINK_BLUE).underline()).sense(egui::Sense::click());
+                        let response = ui.add(link).on_hover_cursor(egui::CursorIcon::PointingHand);
+                        if response.clicked() { extras::open(p); }
+                        response.context_menu(|ui| actions::file_menu(ui, p));
                     });
-                }
+                    line.col(|ui| { ui.label(p.parent().and_then(|d| d.strip_prefix(&root).ok()).map_or(String::new(), |d| d.display().to_string())); });
+                    line.col(|ui| { if let Ok(md) = p.metadata() { ui.label(format!("{:.1} Mo", md.len() as f64 / 1048576.0)); } });
+                    line.col(|ui| { ui.label(file); });
+                    line.response().context_menu(|ui| actions::file_menu(ui, p));
+                });
             });
         });
     }
@@ -265,6 +304,7 @@ impl eframe::App for App {
         if acts.iter().any(|a| matches!(a, Act::Checked)) { self.excluded.clear(); }
         self.sync_rows();
         egui::CentralPanel::default().frame(theme::center(ctx)).show(ctx, |ui| {
+            if let Some(name) = self.aside_view { self.aside_table(ui, name); return; }
             ui.horizontal(|ui| {
                 let f = self.ui.filter.clone();
                 if ui.button(t("Cocher les vidéos")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = true; } }
@@ -286,7 +326,7 @@ impl eframe::App for App {
         for a in acts {
             match a {
                 Act::Open(k) => self.load_children(&k),
-                Act::Media(k) => self.load_media(&k),
+                Act::Media(k) => { self.aside_view = None; self.load_media(&k); }
                 Act::Checked => {}
             }
         }

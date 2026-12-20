@@ -56,6 +56,15 @@ pub fn video_menu(ui: &mut egui::Ui, lang: &str, m: &Media, file: Option<&Path>)
     });
 }
 
+/// Clic droit sur une vidéo « à part ».
+pub fn file_menu(ui: &mut egui::Ui, p: &Path) {
+    ui.set_min_width(280.0);
+    ui.spacing_mut().button_padding = egui::vec2(12.0, 7.0);
+    if ui.button(t("Ouvrir la vidéo")).clicked() { extras::open(p); ui.close_menu(); }
+    if ui.button(t("Copier le fichier (pour l'envoyer)")).clicked() { copy_file(p); ui.close_menu(); }
+    if ui.button(t("Afficher le fichier dans le dossier")).clicked() { show_file(p); ui.close_menu(); }
+}
+
 /// Contenu des dossiers « _ » de la racine.
 pub fn aside(s: &Settings) -> Vec<(&'static str, Vec<PathBuf>)> {
     let root = PathBuf::from(s.dossier.trim());

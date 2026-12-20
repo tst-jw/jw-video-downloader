@@ -1,6 +1,7 @@
 # Historique
 
 ## 4.5.0
+- Les vidéos à part s'affichent en liste à colonnes dans la fenêtre.
 - Clic droit : lien JW Library (copier, ouvrir).
 - Interface en anglais, espagnol, portugais, allemand, italien et néerlandais (menu Paramètres).
 

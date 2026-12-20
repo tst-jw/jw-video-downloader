@@ -257,3 +257,5 @@ Terminé : {0} vidéo(s) téléchargée(s)¦Done: {0} video(s) downloaded¦Termi
 Arrêté. {0}. Les téléchargements interrompus reprendront la prochaine fois¦Stopped. {0}. Interrupted downloads will resume next time¦Detenido. {0}. Las descargas se reanudarán la próxima vez¦Parado. {0}. Os downloads serão retomados na próxima vez¦Angehalten. {0}. Unterbrochene Downloads werden fortgesetzt¦Fermato. {0}. I download riprenderanno la prossima volta¦Gestopt. {0}. Onderbroken downloads worden later hervat
 Copier le lien JW Library¦Copy JW Library link¦Copiar enlace de JW Library¦Copiar link do JW Library¦JW-Library-Link kopieren¦Copia link JW Library¦JW Library-link kopiëren
 Ouvrir dans JW Library¦Open in JW Library¦Abrir en JW Library¦Abrir no JW Library¦In JW Library öffnen¦Apri in JW Library¦Openen in JW Library
+Dossier¦Folder¦Carpeta¦Pasta¦Ordner¦Cartella¦Map
+Retour à la liste des vidéos¦Back to the video list¦Volver a la lista¦Voltar à lista¦Zurück zur Videoliste¦Torna all'elenco¦Terug naar de lijst
