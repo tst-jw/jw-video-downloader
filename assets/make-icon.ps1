@@ -1,4 +1,4 @@
-# Dessine l'icône (A : flèche, avec « JW ») : icon.ico, icon.rgba (fenêtre) et logo.png.
+# Dessine l'icône (D : rond, « JW » et flèche) : icon.ico, icon.rgba (fenêtre) et logo.png.
 Add-Type -AssemblyName System.Drawing
 $dir = $PSScriptRoot
 
@@ -7,29 +7,22 @@ function New-Icon([int]$n) {
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     $g.SmoothingMode = 'AntiAlias'
     $g.ScaleTransform($n / 160.0, $n / 160.0)
-    $back = New-Object System.Drawing.Drawing2D.GraphicsPath
-    $d = 72
-    $back.AddArc(0, 0, $d, $d, 180, 90); $back.AddArc(160 - $d, 0, $d, $d, 270, 90)
-    $back.AddArc(160 - $d, 160 - $d, $d, $d, 0, 90); $back.AddArc(0, 160 - $d, $d, $d, 90, 90); $back.CloseFigure()
-    $g.FillPath((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(31, 58, 95))), $back)
+    $g.FillEllipse((New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(31, 58, 95))), 0, 0, 160, 160)
 
     # Lettres « JW », ajustées à leur cadre
     $text = New-Object System.Drawing.Drawing2D.GraphicsPath
     $text.AddString('JW', (New-Object System.Drawing.FontFamily('Segoe UI')), 1, 100, (New-Object System.Drawing.PointF(0, 0)), [System.Drawing.StringFormat]::GenericTypographic)
     $r = $text.GetBounds()
-    $k = 56.0 / $r.Height
+    $k = 48.0 / $r.Height
     $m = New-Object System.Drawing.Drawing2D.Matrix
-    $m.Translate(80 - $r.Width * $k / 2, 18); $m.Scale($k, $k); $m.Translate(-$r.X, -$r.Y)
+    $m.Translate(80 - $r.Width * $k / 2, 28); $m.Scale($k, $k); $m.Translate(-$r.X, -$r.Y)
     $text.Transform($m)
     $g.FillPath([System.Drawing.Brushes]::White, $text)
 
-    $pen = New-Object System.Drawing.Pen([System.Drawing.Color]::White, 12)
+    $pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(127, 209, 255), 12)
     $pen.StartCap = 'Round'; $pen.EndCap = 'Round'; $pen.LineJoin = 'Round'
-    $g.DrawLine($pen, 80, 86, 80, 118)
-    $g.DrawLines($pen, [System.Drawing.PointF[]]@((New-Object System.Drawing.PointF(60, 101)), (New-Object System.Drawing.PointF(80, 121)), (New-Object System.Drawing.PointF(100, 101))))
-    $line = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(127, 209, 255), 12)
-    $line.StartCap = 'Round'; $line.EndCap = 'Round'
-    $g.DrawLine($line, 46, 140, 114, 140)
+    $g.DrawLine($pen, 80, 90, 80, 128)
+    $g.DrawLines($pen, [System.Drawing.PointF[]]@((New-Object System.Drawing.PointF(61, 110)), (New-Object System.Drawing.PointF(80, 129)), (New-Object System.Drawing.PointF(99, 110))))
     $g.Dispose()
     return $bmp
 }
