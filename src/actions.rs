@@ -100,16 +100,49 @@ fn synced(p: &Path) -> bool {
     p.starts_with("\\\\") || ["\\box\\", "onedrive", "dropbox", "google drive", "mon drive"].iter().any(|x| p.contains(x))
 }
 
-/// Met des fichiers à la corbeille de Windows. D'un dossier synchronisé, ils passent d'abord par un
-/// dossier local, effacé aussitôt après : « Restaurer » le recrée et y remet les fichiers.
-fn to_bin(files: &[std::path::PathBuf]) {
-    let stage = dirs::home_dir().map(|d| d.join("JW - fichiers supprimés"));
+/// Les fichiers d'un dossier synchronisé ne vont pas dans la corbeille de Windows : ils passent par
+/// ce dossier local (un par langue). « Restaurer » les y remet, et `restored` les rapporte.
+fn stage_dir() -> Option<std::path::PathBuf> { dirs::data_local_dir().map(|d| d.join("JW-Video-Downloader").join("Restauration")) }
+
+/// Déplace, même d'un disque à l'autre.
+fn move_file(from: &Path, to: &Path) -> bool {
+    std::fs::rename(from, to).is_ok() || (std::fs::copy(from, to).is_ok() && std::fs::remove_file(from).is_ok())
+}
+
+/// Rapporte les fichiers restaurés depuis la corbeille dans « _Restaurés après suppression »
+/// du dossier de leur langue, sans rien écraser.
+pub fn restored(root: &str) -> usize {
+    let root = std::path::PathBuf::from(root.trim());
+    let Some(stage) = stage_dir() else { return 0 };
+    if !root.is_dir() { return 0; }
+    let mut count = 0;
+    for lang in std::fs::read_dir(&stage).into_iter().flatten().flatten() {
+        for file in std::fs::read_dir(lang.path()).into_iter().flatten().flatten() {
+            let mut base = root.clone();
+            if lang.file_name() != "_" { base.push(lang.file_name()); }
+            let dir = base.join(analyse::RESTORED);
+            if std::fs::create_dir_all(&dir).is_err() { continue; }
+            let name = file.file_name().to_string_lossy().into_owned();
+            let (mut dest, mut n) = (dir.join(&name), 2);
+            while dest.exists() { dest = dir.join(format!("{n} - {name}")); n += 1; }
+            if move_file(&file.path(), &dest) { count += 1; }
+        }
+        let _ = std::fs::remove_dir(lang.path());
+    }
+    count
+}
+
+/// Met des fichiers à la corbeille de Windows.
+fn to_bin(files: &[std::path::PathBuf], root: &Path) {
+    let stage = stage_dir();
     let files: Vec<String> = files.iter().map(|f| {
-        if let (true, Some(dir), Some(name)) = (synced(f), stage.as_ref(), f.file_name()) {
+        if let (true, Some(stage), Some(name)) = (synced(f), stage.as_ref(), f.file_name()) {
+            // Le premier dossier sous la racine est celui de la langue.
+            let mut parts = f.strip_prefix(root).unwrap_or(Path::new("")).components();
+            let lang = match (parts.next(), parts.next()) { (Some(l), Some(_)) => l.as_os_str().to_owned(), _ => "_".into() };
+            let dir = stage.join(lang);
             let staged = dir.join(name);
-            let moved = std::fs::create_dir_all(dir).is_ok() && !staged.exists()
-                && (std::fs::rename(f, &staged).is_ok() || (std::fs::copy(f, &staged).is_ok() && std::fs::remove_file(f).is_ok()));
-            if moved { return staged.display().to_string(); }
+            if std::fs::create_dir_all(&dir).is_ok() && !staged.exists() && move_file(f, &staged) { return staged.display().to_string(); }
         }
         f.display().to_string()
     }).collect();
@@ -121,20 +154,20 @@ fn to_bin(files: &[std::path::PathBuf]) {
         { use std::os::windows::process::CommandExt; c.creation_flags(0x0800_0000); }
         let _ = c.status();
     }
-    // Ne réussit que si le dossier est vide.
-    if let Some(dir) = stage { let _ = std::fs::remove_dir(dir); }
+    // Ne réussit que pour les dossiers vides.
+    for d in stage.iter().flat_map(|s| std::fs::read_dir(s).into_iter().flatten().flatten()) { let _ = std::fs::remove_dir(d.path()); }
 }
 
 /// Supprime les vidéos, leurs sous-titres, ou les deux : à la corbeille ou définitivement.
 /// Rend le nombre de fichiers restés en place.
-pub fn delete(videos: &[std::path::PathBuf], video: bool, subtitles: bool, forever: bool) -> usize {
+pub fn delete(videos: &[std::path::PathBuf], video: bool, subtitles: bool, forever: bool, root: &str) -> usize {
     let mut files = Vec::new();
     for p in videos {
         if video { files.push(p.clone()); }
         if subtitles { files.extend(["srt", "vtt"].iter().map(|x| p.with_extension(x))); }
     }
     files.retain(|f| f.is_file());
-    if forever { for f in &files { let _ = std::fs::remove_file(f); } } else { to_bin(&files); }
+    if forever { for f in &files { let _ = std::fs::remove_file(f); } } else { to_bin(&files, Path::new(root.trim())); }
     files.iter().filter(|f| f.is_file()).count()
 }
 

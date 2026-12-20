@@ -1,5 +1,8 @@
 # Historique
 
+## 4.8.2
+- Fichiers restaurés depuis la corbeille : rangés dans « _Restaurés après suppression » du dossier de leur langue.
+
 ## 4.8.1
 - Corbeille : plus de dossier « JW - corbeille » ; les fichiers passent par un dossier local temporaire.
 
