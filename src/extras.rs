@@ -803,7 +803,7 @@ impl App {
             ui.horizontal(|ui| {
                 if ui.button(t("Règles par défaut")).clicked() { s.regles.clear(); }
                 ui.add_space(30.0);
-                save = ui.button(t("Enregistrer")).clicked();
+                save = ui.button(format!("💾  {}", t("Enregistrer"))).clicked();
                 cancel = cancel_button(ui);
             });
         });
