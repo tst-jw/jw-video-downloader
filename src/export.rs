@@ -171,16 +171,18 @@ th,td{{text-align:left;padding:2px 6px;border-bottom:1px solid #ddd;vertical-ali
         let th = |name: &'static str| format!("<th>{}</th>", t(name));
         if s.export_groupe { h.push_str(&format!("<tr><th class=\"sec\" colspan=\"8\" id=\"g{i}\">{} ({})</th></tr>", esc(name), items.len())); }
         h.push_str(&format!("<tr>{}", th("Titre")));
+        for name in ["Durée", "Taille", "Publiée le", "État", "Sous-titres"] { h.push_str(&th(name)); }
         if !s.export_groupe { h.push_str(&th("Catégorie")); }
-        for name in ["Durée", "Publiée le", "Fichier", "Taille", "État", "Sous-titres"] { h.push_str(&th(name)); }
+        h.push_str(&th("Nom de fichier"));
         h.push_str("</tr>");
         for (n, e) in items.iter().enumerate() {
             if n == 1 { h.push_str("</tbody><tbody>"); }
             h.push_str(&format!("<tr><td>{}</td>", esc(&e.title)));
-            if !s.export_groupe { h.push_str(&format!("<td>{}</td>", esc(&e.group))); }
             let class = if e.status == "Présente" { "ok" } else { "todo" };
-            h.push_str(&format!("<td>{}</td><td>{}</td><td>{}</td><td>{}</td><td class=\"{class}\">{}</td><td>{}</td></tr>",
-                e.duration, e.published, esc(&e.file), size_text(e.size), t(e.status), t(e.subs)));
+            h.push_str(&format!("<td>{}</td><td>{}</td><td>{}</td><td class=\"{class}\">{}</td><td>{}</td>",
+                e.duration, size_text(e.size), e.published, t(e.status), t(e.subs)));
+            if !s.export_groupe { h.push_str(&format!("<td>{}</td>", esc(&e.group))); }
+            h.push_str(&format!("<td>{}</td></tr>", esc(&e.file)));
         }
         h.push_str("</tbody></table>");
     }
@@ -237,7 +239,7 @@ fn zip(files: &[(&str, String)]) -> Vec<u8> {
 fn xlsx(entries: &[Entry], s: &Settings) -> Vec<u8> {
     const HEAD: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>";
     let cell = |r: String, v: &str, style: u8| format!("<c r=\"{r}\" t=\"inlineStr\" s=\"{style}\"><is><t xml:space=\"preserve\">{}</t></is></c>", esc(v));
-    let cols = [t("Catégorie"), t("Titre"), t("Durée"), t("Publiée le"), t("Fichier"), t("Taille (Mo)"), t("État"), t("Sous-titres"), t("Lien de téléchargement")];
+    let cols = [t("Titre"), t("Durée"), t("Taille (Mo)"), t("Publiée le"), t("État"), t("Sous-titres"), t("Catégorie"), t("Nom de fichier"), t("Lien de téléchargement")];
     let letter = |i: usize| (b'A' + i as u8) as char;
     let mut rows = String::from("<row r=\"1\">");
     for (i, c) in cols.iter().enumerate() { rows.push_str(&cell(format!("{}1", letter(i)), c, 1)); }
@@ -247,13 +249,13 @@ fn xlsx(entries: &[Entry], s: &Settings) -> Vec<u8> {
         for e in items {
             r += 1;
             rows.push_str(&format!("<row r=\"{r}\">"));
-            for (i, v) in [&e.group, &e.title, &e.duration, &e.published, &e.file].iter().enumerate() { rows.push_str(&cell(format!("{}{r}", letter(i)), v, 0)); }
-            rows.push_str(&format!("<c r=\"F{r}\" s=\"2\"><v>{:.1}</v></c>", mb(e.size)));
-            for (i, v) in [t(e.status), t(e.subs), e.url.as_str()].iter().enumerate() { rows.push_str(&cell(format!("{}{r}", letter(i + 6)), v, 0)); }
+            for (i, v) in [&e.title, &e.duration].iter().enumerate() { rows.push_str(&cell(format!("{}{r}", letter(i)), v, 0)); }
+            rows.push_str(&format!("<c r=\"C{r}\" s=\"2\"><v>{:.1}</v></c>", mb(e.size)));
+            for (i, v) in [e.published.as_str(), t(e.status), t(e.subs), e.group.as_str(), e.file.as_str(), e.url.as_str()].iter().enumerate() { rows.push_str(&cell(format!("{}{r}", letter(i + 3)), v, 0)); }
             rows.push_str("</row>");
         }
     }
-    let widths: String = [38, 60, 12, 12, 70, 12, 16, 14, 80].iter().enumerate()
+    let widths: String = [60, 12, 12, 12, 16, 14, 38, 70, 80].iter().enumerate()
         .map(|(i, w)| format!("<col min=\"{n}\" max=\"{n}\" width=\"{w}\" customWidth=\"1\"/>", n = i + 1)).collect();
     let sheet = format!("{HEAD}<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetViews><sheetView workbookViewId=\"0\">\
 <pane ySplit=\"1\" topLeftCell=\"A2\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews><cols>{widths}</cols><sheetData>{rows}</sheetData><autoFilter ref=\"A1:I{r}\"/></worksheet>");

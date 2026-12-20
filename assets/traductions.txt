@@ -33,7 +33,7 @@ Renommer¦Rename¦Renombrar¦Renomear¦Umbenennen¦Rinomina¦Hernoemen
 Déplacer¦Move¦Mover¦Mover¦Verschieben¦Sposta¦Verplaatsen
 Renommer et déplacer¦Rename and move¦Renombrar y mover¦Renomear e mover¦Umbenennen und verschieben¦Rinomina e sposta¦Hernoemen en verplaatsen
 Langue :¦Language:¦Idioma:¦Idioma:¦Sprache:¦Lingua:¦Taal:
-{0}   |   Cochées : {1} vidéo(s), {2} catégorie(s)   |   Dossier : {3}¦{0}   |   Selected: {1} video(s), {2} category(ies)   |   Folder: {3}¦{0}   |   Marcados: {1} video(s), {2} categoría(s)   |   Carpeta: {3}¦{0}   |   Marcados: {1} vídeo(s), {2} categoria(s)   |   Pasta: {3}¦{0}   |   Ausgewählt: {1} Video(s), {2} Kategorie(n)   |   Ordner: {3}¦{0}   |   Selezionati: {1} video, {2} categoria/e   |   Cartella: {3}¦{0}   |   Aangevinkt: {1} video('s), {2} categorie(ën)   |   Map: {3}
+{0}   |   Cochées : {1} vidéo(s), {2} catégorie(s)   |   Dossier racine :¦{0}   |   Selected: {1} video(s), {2} category(ies)   |   Root folder:¦{0}   |   Marcados: {1} video(s), {2} categoría(s)   |   Carpeta raíz:¦{0}   |   Marcados: {1} vídeo(s), {2} categoria(s)   |   Pasta raiz:¦{0}   |   Ausgewählt: {1} Video(s), {2} Kategorie(n)   |   Stammordner:¦{0}   |   Selezionati: {1} video, {2} categoria/e   |   Cartella principale:¦{0}   |   Aangevinkt: {1} video('s), {2} categorie(ën)   |   Hoofdmap:
 Vidéos de jw.org par catégorie¦jw.org videos by category¦Videos de jw.org por categoría¦Vídeos do jw.org por categoria¦jw.org-Videos nach Kategorie¦Video di jw.org per categoria¦Video's van jw.org per categorie
 Tout cocher¦Select all¦Marcar todo¦Marcar tudo¦Alle auswählen¦Seleziona tutto¦Alles aanvinken
 Tout décocher¦Deselect all¦Desmarcar todo¦Desmarcar tudo¦Alle abwählen¦Deseleziona tutto¦Alles uitvinken
@@ -265,3 +265,10 @@ Vidéo retirée : à ranger dans le dossier « {0} ».¦Removed video: belongs i
 Contrôler mes fichiers¦Check my files¦Revisar mis archivos¦Verificar meus arquivos¦Meine Dateien prüfen¦Controlla i miei file¦Mijn bestanden controleren
 Contrôle de mes fichiers¦Check of my files¦Revisión de mis archivos¦Verificação dos meus arquivos¦Prüfung meiner Dateien¦Controllo dei miei file¦Controle van mijn bestanden
 Nouvelles vidéos¦New videos¦Videos nuevos¦Vídeos novos¦Neue Videos¦Nuovi video¦Nieuwe video's
+Nom de fichier¦File name¦Nombre de archivo¦Nome do arquivo¦Dateiname¦Nome del file¦Bestandsnaam
+Supprimer du dossier racine…¦Delete from root folder…¦Eliminar de la carpeta raíz…¦Excluir da pasta raiz…¦Aus dem Stammordner löschen…¦Elimina dalla cartella principale…¦Uit de hoofdmap verwijderen…
+Supprimer la vidéo ?¦Delete the video?¦¿Eliminar el video?¦Excluir o vídeo?¦Video löschen?¦Eliminare il video?¦Video verwijderen?
+La vidéo et ses sous-titres iront à la corbeille de Windows.¦The video and its subtitles go to the Windows Recycle Bin.¦El video y sus subtítulos irán a la papelera de Windows.¦O vídeo e as legendas irão para a lixeira do Windows.¦Video und Untertitel kommen in den Windows-Papierkorb.¦Il video e i sottotitoli andranno nel cestino di Windows.¦Video en ondertitels gaan naar de prullenbak van Windows.
+Supprimer¦Delete¦Eliminar¦Excluir¦Löschen¦Elimina¦Verwijderen
+Vidéo mise à la corbeille : {0}¦Video moved to the Recycle Bin: {0}¦Video enviado a la papelera: {0}¦Vídeo enviado para a lixeira: {0}¦Video in den Papierkorb verschoben: {0}¦Video spostato nel cestino: {0}¦Video naar de prullenbak: {0}
+Suppression impossible : {0}¦Could not delete: {0}¦No se pudo eliminar: {0}¦Não foi possível excluir: {0}¦Löschen nicht möglich: {0}¦Impossibile eliminare: {0}¦Verwijderen mislukt: {0}

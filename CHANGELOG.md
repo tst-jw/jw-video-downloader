@@ -1,6 +1,7 @@
 # Historique
 
 ## 4.5.0
+- Fenêtres ajustées, colonnes réordonnées, menu du clic droit avec icônes et suppression (corbeille), dossier racine cliquable.
 - Boutons renommés : « Contrôler mes fichiers » et « Nouvelles vidéos ».
 - Fenêtres au milieu, tri des vidéos à part, langue jamais recouverte.
 - Les vidéos retirées de jw.org sont rangées dans le dossier de leur langue.

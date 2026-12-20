@@ -32,6 +32,7 @@ pub fn apply(ctx: &egui::Context, theme: &str) {
         style.text_styles.insert(TextStyle::Button, FontId::new(14.0, Proportional));
         style.spacing.button_padding = egui::vec2(10.0, 5.0);
         style.spacing.item_spacing = egui::vec2(8.0, 6.0);
+        style.spacing.scroll = egui::style::ScrollStyle::solid();
         let v = &mut style.visuals;
         v.panel_fill = surface;
         v.window_fill = surface;

@@ -7,7 +7,7 @@ use std::{collections::HashMap, sync::atomic::Ordering};
 
 const DARK_ORANGE: Color32 = Color32::from_rgb(200, 100, 0);
 const LINK_BLUE: Color32 = Color32::from_rgb(0, 110, 255);
-const COLUMNS: [&str; 9] = ["Titre", "Abréviation", "Catégorie", "Durée", "Publiée le", "Taille", "État", "Sous-titres", "Fichier"];
+const COLUMNS: [&str; 9] = ["Titre", "Abréviation", "Durée", "Taille", "Publiée le", "État", "Sous-titres", "Catégorie", "Nom de fichier"];
 
 /// Nom d'origine jw.org sans la langue ni la qualité : « pkon_F_035_r720P » -> « pkon_035 ».
 fn short(m: &api::Media, lang: &str) -> String {
@@ -104,12 +104,12 @@ impl App {
         match column {
             0 => self.rows.sort_by_cached_key(|r| api::natural_key(&r.m.title)),
             1 => self.rows.sort_by_cached_key(|r| api::natural_key(&short(&r.m, &s.langue))),
-            2 => self.rows.sort_by_cached_key(|r| api::natural_key(&r.path.join(", "))),
-            3 => self.rows.sort_by(|x, y| x.m.duration.total_cmp(&y.m.duration)),
+            2 => self.rows.sort_by(|x, y| x.m.duration.total_cmp(&y.m.duration)),
+            3 => self.rows.sort_by_key(|r| r.size),
             4 => self.rows.sort_by(|x, y| x.m.published.cmp(&y.m.published)),
-            5 => self.rows.sort_by_key(|r| r.size),
-            6 => self.rows.sort_by_key(|r| (r.size == 0, r.found.is_none())),
-            7 => self.rows.sort_by_key(|r| r.subs),
+            5 => self.rows.sort_by_key(|r| (r.size == 0, r.found.is_none())),
+            6 => self.rows.sort_by_key(|r| r.subs),
+            7 => self.rows.sort_by_cached_key(|r| api::natural_key(&r.path.join(", "))),
             _ => self.rows.sort_by_cached_key(|r| api::natural_key(&file_name(r, s))),
         }
         if !asc { self.rows.reverse(); }
@@ -182,13 +182,13 @@ impl App {
             if !asc { files.reverse(); }
         }
         let sort = &mut self.aside_sort;
-        egui::ScrollArea::horizontal().show(ui, |ui| {
+        egui::ScrollArea::horizontal().auto_shrink([false, false]).show(ui, |ui| {
             ui.style_mut().interaction.selectable_labels = false;
-            let mut table = TableBuilder::new(ui).striped(true).resizable(true).sense(egui::Sense::click())
+            let mut table = TableBuilder::new(ui).max_scroll_height(f32::INFINITY).striped(true).resizable(true).sense(egui::Sense::click())
                 .cell_layout(egui::Layout::left_to_right(egui::Align::Center));
             for width in [360.0, 320.0, 90.0, 360.0] { table = table.column(Column::initial(width).at_least(60.0).clip(true)); }
             table.header(24.0, |mut header| {
-                for (i, column) in ["Titre", "Dossier", "Taille", "Fichier"].into_iter().enumerate() {
+                for (i, column) in ["Titre", "Dossier", "Taille", "Nom de fichier"].into_iter().enumerate() {
                     let sorted = sort.and_then(|(c, asc)| (c == i).then_some(asc));
                     let cell = header.col(|ui| {
                         ui.add(egui::Label::new(RichText::new(t(column)).strong()).selectable(false));
@@ -222,14 +222,14 @@ impl App {
         let visible: Vec<usize> = (0..self.rows.len()).filter(|&i| extras::matches(&self.rows[i].m.title, &filter)).collect();
         let mut clicked = None;
         let (sort, rows, s) = (self.sort, &mut self.rows, &self.s);
-        egui::ScrollArea::horizontal().show(ui, |ui| {
+        egui::ScrollArea::horizontal().auto_shrink([false, false]).show(ui, |ui| {
             // Sinon le texte sélectionnable capte le clic droit.
             ui.style_mut().interaction.selectable_labels = false;
-            let mut table = TableBuilder::new(ui).striped(true).resizable(true)
+            let mut table = TableBuilder::new(ui).max_scroll_height(f32::INFINITY).striped(true).resizable(true)
                 .cell_layout(egui::Layout::left_to_right(egui::Align::Center))
                 .sense(egui::Sense::click())
                 .column(Column::exact(24.0));
-            for width in [320.0, 110.0, 200.0, 70.0, 100.0, 90.0, 120.0, 110.0, 360.0] {
+            for width in [320.0, 110.0, 70.0, 90.0, 100.0, 120.0, 110.0, 200.0, 360.0] {
                 table = table.column(Column::initial(width).at_least(50.0).clip(true));
             }
             table.header(24.0, |mut header| {
@@ -262,19 +262,19 @@ impl App {
                         response.context_menu(|ui| actions::video_menu(ui, &s.langue, &r.m, r.found.as_deref()));
                     });
                     line.col(|ui| { ui.label(short(&r.m, &s.langue)); });
-                    line.col(|ui| { ui.label(r.path.join(", ")); });
                     line.col(|ui| { let d = r.m.duration as u64; ui.label(format!("{}:{:02}", d / 60, d % 60)); });
+                    line.col(|ui| { if r.size > 0 { ui.label(format!("{:.1} Mo", r.size as f64 / 1048576.0)); } });
                     line.col(|ui| {
                         let p = &r.m.published;
                         if let (Some(y), Some(m), Some(d)) = (p.get(0..4), p.get(5..7), p.get(8..10)) { ui.label(format!("{d}/{m}/{y}")); }
                     });
-                    line.col(|ui| { if r.size > 0 { ui.label(format!("{:.1} Mo", r.size as f64 / 1048576.0)); } });
                     line.col(|ui| {
                         if r.size == 0 { return; }
                         if r.found.is_some() { ui.label(RichText::new(t("Présente")).color(tone(ui, GREEN))); }
                         else { ui.label(RichText::new(t("À télécharger")).color(tone(ui, DARK_RED))); }
                     });
                     line.col(|ui| { ui.label(RichText::new(t(r.subs)).color(tone(ui, subs_color(r.subs)))); });
+                    line.col(|ui| { ui.label(r.path.join(", ")); });
                     line.col(|ui| { ui.label(file_name(r, s)); });
                     line.response().context_menu(|ui| actions::video_menu(ui, &s.langue, &r.m, r.found.as_deref()));
                 });
@@ -312,7 +312,8 @@ impl eframe::App for App {
                 let mut picks = Vec::new();
                 picks_of(&self.roots, &[], &mut picks);
                 let (sel, cats) = (self.chosen.len(), picks.len());
-                ui.label(tf("{0}   |   Cochées : {1} vidéo(s), {2} catégorie(s)   |   Dossier : {3}", &[&self.status, &sel, &cats, &self.s.dossier]));
+                ui.label(tf("{0}   |   Cochées : {1} vidéo(s), {2} catégorie(s)   |   Dossier racine :", &[&self.status, &sel, &cats]));
+                if ui.link(&self.s.dossier).on_hover_text(t("Ouvrir le dossier racine")).clicked() { extras::open(std::path::Path::new(self.s.dossier.trim())); }
             });
         });
         egui::SidePanel::left("tree").frame(theme::side(ctx)).default_width(420.0).min_width(250.0).resizable(true).show(ctx, |ui| {

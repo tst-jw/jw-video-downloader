@@ -32,39 +32,62 @@ fn show_file(p: &Path) {
     let _ = p;
 }
 
+/// Entrée de menu : icône, espace, texte.
+fn entry(ui: &mut egui::Ui, icon: &str, text: &'static str) -> bool {
+    let hit = ui.button(format!("{icon}    {}", t(text))).clicked();
+    if hit { ui.close_menu(); }
+    hit
+}
+
 pub fn video_menu(ui: &mut egui::Ui, lang: &str, m: &Media, file: Option<&Path>) {
     ui.set_min_width(300.0);
     ui.spacing_mut().button_padding = egui::vec2(12.0, 7.0);
     let url = link(lang, &m.key);
-    if ui.button(t("Copier le lien jw.org")).clicked() { ui.output_mut(|o| o.copied_text = url.clone()); ui.close_menu(); }
     let library = library_link(lang, &m.key);
-    if ui.button(t("Copier le lien JW Library")).clicked() { ui.output_mut(|o| o.copied_text = library.clone()); ui.close_menu(); }
-    if ui.button(t("Ouvrir dans JW Library")).clicked() {
-        launch(&format!("jwlibrary:///finder?srcid=jwlshare&wtlocale={lang}&lank={}", m.key));
-        ui.close_menu();
-    }
-    if ui.button(t("Envoyer le lien par e-mail")).clicked() {
-        launch(&format!("mailto:?subject={}&body={}", encode(&m.title), encode(&library)));
-        ui.close_menu();
-    }
-    if ui.button(t("Ouvrir sur jw.org")).clicked() { ui.ctx().open_url(egui::OpenUrl::new_tab(url.clone())); ui.close_menu(); }
+    if entry(ui, "📖", "Ouvrir dans JW Library") { launch(&format!("jwlibrary:///finder?srcid=jwlshare&wtlocale={lang}&lank={}", m.key)); }
+    if entry(ui, "📋", "Copier le lien JW Library") { ui.output_mut(|o| o.copied_text = library.clone()); }
+    if entry(ui, "🌐", "Ouvrir sur jw.org") { ui.ctx().open_url(egui::OpenUrl::new_tab(url.clone())); }
+    if entry(ui, "🔗", "Copier le lien jw.org") { ui.output_mut(|o| o.copied_text = url.clone()); }
     ui.separator();
-    ui.add_enabled_ui(file.is_some(), |ui| {
-        if ui.button(t("Ouvrir la vidéo")).clicked() { if let Some(p) = file { extras::open(p); } ui.close_menu(); }
-        if ui.button(t("Copier le fichier (pour l'envoyer)")).clicked() { if let Some(p) = file { copy_file(p); } ui.close_menu(); }
-        if ui.button(t("Afficher le fichier dans le dossier")).clicked() { if let Some(p) = file { show_file(p); } ui.close_menu(); }
-    });
+    if entry(ui, "✉", "Envoyer le lien par e-mail") { launch(&format!("mailto:?subject={}&body={}", encode(&m.title), encode(&library))); }
+    ui.separator();
+    match file {
+        Some(p) => file_menu(ui, p),
+        None => { ui.add_enabled_ui(false, |ui| file_entries(ui, Path::new(""))); }
+    }
 }
 
-/// Clic droit sur une vidéo « à part ».
+fn file_entries(ui: &mut egui::Ui, p: &Path) {
+    if entry(ui, "▶", "Ouvrir la vidéo") { extras::open(p); }
+    if entry(ui, "📄", "Copier le fichier (pour l'envoyer)") { copy_file(p); }
+    if entry(ui, "📁", "Afficher le fichier dans le dossier") { show_file(p); }
+    ui.separator();
+    // La confirmation est demandée par la fenêtre principale.
+    if entry(ui, "🗑", "Supprimer du dossier racine…") { ui.ctx().data_mut(|d| d.insert_temp(delete_id(), p.to_path_buf())); }
+}
+
+/// Clic droit sur un fichier (aussi les vidéos « à part »).
 pub fn file_menu(ui: &mut egui::Ui, p: &Path) {
-    ui.set_min_width(280.0);
+    ui.set_min_width(300.0);
     ui.spacing_mut().button_padding = egui::vec2(12.0, 7.0);
-    if ui.button(t("Ouvrir la vidéo")).clicked() { extras::open(p); ui.close_menu(); }
-    if ui.button(t("Copier le fichier (pour l'envoyer)")).clicked() { copy_file(p); ui.close_menu(); }
-    if ui.button(t("Afficher le fichier dans le dossier")).clicked() { show_file(p); ui.close_menu(); }
+    file_entries(ui, p);
 }
 
+/// Demande de suppression faite depuis un menu.
+pub fn delete_id() -> egui::Id { egui::Id::new("delete_request") }
+
+/// Met la vidéo et ses sous-titres à la corbeille de Windows (jamais de suppression définitive voulue).
+pub fn recycle(p: &Path) -> bool {
+    for f in [p.with_extension("srt"), p.with_extension("vtt"), p.to_path_buf()] {
+        if !f.is_file() { continue; }
+        let mut c = Command::new("powershell");
+        c.args(["-NoProfile", "-Command", "Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($env:JW_FILE,'OnlyErrorDialogs','SendToRecycleBin')"]).env("JW_FILE", &f);
+        #[cfg(windows)]
+        { use std::os::windows::process::CommandExt; c.creation_flags(0x0800_0000); }
+        let _ = c.status();
+    }
+    !p.exists()
+}
 /// Contenu des dossiers « _ » de la racine.
 pub fn aside(s: &Settings) -> Vec<(&'static str, Vec<PathBuf>)> {
     let root = PathBuf::from(s.dossier.trim());
