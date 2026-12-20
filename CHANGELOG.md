@@ -1,5 +1,8 @@
 # Historique
 
+## 4.2.1
+- À propos : auteur « tst », contact, projet personnel non officiel.
+
 ## 4.2.0
 - Nouvelle icône, menus complets, mode d'emploi (F1), fenêtre À propos.
 

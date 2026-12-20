@@ -430,7 +430,9 @@ impl App {
                 ui.add_space(8.0);
                 ui.label("Télécharge les vidéos de jw.org avec les liens officiels de l'API jw.org.");
                 ui.add_space(8.0);
-                ui.label("Développé par tst");
+                ui.label("Développé par tst (tst-jw)");
+                ui.hyperlink_to("Contact : redacted@example.invalid", "mailto:redacted@example.invalid");
+                ui.label("Projet personnel, non officiel.");
                 ui.hyperlink_to("Projet sur GitHub", "https://github.com/tst-jw/jw-video-downloader");
                 ui.label("© tst");
             });
