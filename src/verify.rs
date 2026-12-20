@@ -43,12 +43,16 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
         if cancel.load(Ordering::Relaxed) { break; }
         if full { status(format!("Vérification {}/{total}…", i + 1)); }
         let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+        if analyse::other_language(&stem, s).is_some() { continue; }
         let codes = analyse::codes(&stem);
         let Some((m, f)) = codes.iter().find_map(|x| by_code.get(&x.to_lowercase())).copied() else {
             if !full { continue; }
             let Some((lang, key)) = codes.iter().find_map(|x| analyse::key_from_code(x)) else { continue };
             if lang == s.langue.to_uppercase() && api::media_item(&s.langue, &key)?.is_none() {
-                rows.push(Proposal::info("Retirée de jw.org", file, "Elle n'est plus sur jw.org. Le fichier est gardé tel quel.".into()));
+                let dest = root.join(analyse::RETIRED).join(file.strip_prefix(&root).unwrap_or(&file));
+                let code = codes.first().map(|x| x.to_string()).unwrap_or_default();
+                rows.push(Proposal { kind: "Retirée de jw.org", src: file, dest, actionable: true, checked: true,
+                    why: "Elle n'est plus sur jw.org : à ranger dans « _Retirées de jw.org ».".into(), job: None, orphan: Some((analyse::RETIRED, code)) });
             }
             continue;
         };

@@ -16,6 +16,7 @@ pub struct Panels {
     settings: bool,
     page: u8, // 0 : téléchargement, 1 : renommage
     manual: bool,
+    submenu: u32,
     about: bool,
     backup: Option<Settings>,
     sample: String,
@@ -62,6 +63,28 @@ fn percent_decode(t: &str) -> String {
 }
 
 /// (clés de vidéos, clés de catégories) trouvées dans un texte collé.
+/// Clé vidéo d'une page de jw.org (adresse d'article ou « finder?docid= »).
+fn page_video(lang: &str, url: &str) -> Option<Media> {
+    let page = ureq::get(url).set("User-Agent", "Mozilla/5.0").timeout(std::time::Duration::from_secs(30)).call().ok()?.into_string().ok()?;
+    let after = |mark: &str, ok: fn(char) -> bool| -> Option<String> {
+        let v: String = page.split_once(mark)?.1.chars().take_while(|c| ok(*c)).collect();
+        (!v.is_empty()).then_some(v)
+    };
+    let body = page.split_once("<body").and_then(|x| x.1.split_once('>')).map_or("", |x| x.0);
+    let class = |p: &str| body.split(['"', ' ']).find_map(|w| w.strip_prefix(p)).map(String::from);
+    let track = after("track=", |c| c.is_ascii_digit()).unwrap_or_else(|| "1".into());
+    let mut keys = Vec::new();
+    if let Some(d) = class("docId-") { keys.push(format!("docid-{d}_{track}_VIDEO")); keys.push(format!("docid-{d}_1_VIDEO")); }
+    if let Some(p) = class("pub-") { keys.push(format!("pub-{p}_{track}_VIDEO")); }
+    keys.iter().find_map(|k| api::media_item(lang, k).ok().flatten())
+}
+
+/// Liens de pages jw.org qui ne contiennent aucune clé.
+fn page_links(text: &str) -> Vec<String> {
+    text.split_whitespace().filter(|l| l.starts_with("http") && l.contains("jw.org/") && parse_links(l) == (Vec::new(), Vec::new()))
+        .map(String::from).collect()
+}
+
 fn parse_links(text: &str) -> (Vec<String>, Vec<String>) {
     let (mut videos, mut cats) = (Vec::new(), Vec::new());
     let text = percent_decode(text).replace("&amp;", "&");
@@ -222,6 +245,7 @@ impl App {
         for (m, _) in list.iter().take(12) { text.push_str(&format!("\n• {}", m.title)); }
         if list.len() > 12 { text.push_str(&format!("\n… et {} autre(s)", list.len() - 12)); }
         text.push_str(&format!("\n\nVidéos de votre dossier mises à jour sur jw.org : {changed}."));
+        if let Some(r) = &updated { self.flag(r); }
         self.ui.news = Some((list, text));
         self.report = updated;
     }
@@ -247,7 +271,8 @@ impl App {
             if !lang.is_empty() && lang != self.s.langue { self.s.langue = lang; self.reset_language(); }
         }
         let (videos, cats) = parse_links(text);
-        if videos.is_empty() && cats.is_empty() {
+        let pages = page_links(&text.replace("&amp;", "&"));
+        if videos.is_empty() && cats.is_empty() && pages.is_empty() {
             self.status = "Aucun lien reconnu.".into();
             self.ui.notice = Some(("Liens jw.org", format!("Aucun lien reconnu dans :\n{}", text.trim())));
             return;
@@ -257,8 +282,22 @@ impl App {
             for key in videos {
                 match api::media_item(&s.langue, &key) {
                     Ok(Some(m)) => { let path = api::category_path(&s.langue, &m.primary).unwrap_or_default(); list.push((m, path)); }
-                    Ok(None) => bad += 1,
+                    Ok(None) => {
+                        // « docid » d'article : la clé de la vidéo se lit sur la page.
+                        let id = key.strip_prefix("docid-").and_then(|x| x.split('_').next());
+                        match id.and_then(|d| page_video(&s.langue, &format!("https://www.jw.org/finder?wtlocale={}&docid={d}&srcid=share", s.langue))) {
+                            Some(m) => { let path = api::category_path(&s.langue, &m.primary).unwrap_or_default(); list.push((m, path)); }
+                            None => bad += 1,
+                        }
+                    }
                     Err(e) => { bad += 1; send(Msg::Status(e)); }
+                }
+            }
+            for url in pages {
+                send(Msg::Status("Lecture de la page jw.org…".into()));
+                match page_video(&s.langue, &url) {
+                    Some(m) => { let path = api::category_path(&s.langue, &m.primary).unwrap_or_default(); list.push((m, path)); }
+                    None => bad += 1,
                 }
             }
             for key in cats {
@@ -355,10 +394,15 @@ impl App {
             if hit { ui.close_menu(); }
             hit
         };
+        let roomy = |ui: &mut egui::Ui| {
+            ui.set_min_width(280.0);
+            ui.spacing_mut().button_padding = egui::vec2(14.0, 8.0);
+            ui.spacing_mut().item_spacing.y = 4.0;
+        };
         ui.menu_button("Fichier", |ui| {
+            roomy(ui);
             if item(ui, idle, "Liens jw.org…") { self.ui.links = Some(String::new()); }
             if item(ui, idle, "Exporter…") { self.ui.export = Some((Source::Shown, Filter::All, true, true)); }
-            if item(ui, true, "Historique") { self.ui.history = true; }
             if item(ui, true, "Journal") {
                 let p = download::log_path(Path::new(self.s.dossier.trim()));
                 if p.exists() { open(&p); } else { self.status = "Le journal est vide pour l'instant.".into(); }
@@ -371,21 +415,38 @@ impl App {
             if item(ui, true, "Quitter") { ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close); }
         });
         ui.menu_button("Sélection", |ui| {
+            roomy(ui);
             if item(ui, true, "Tout cocher") { self.check_shown(|_| true); }
             if item(ui, true, "Tout décocher") { self.check_shown(|_| false); }
             if item(ui, true, "Cocher à télécharger") { self.check_shown(|r| r.found.is_none() && r.size > 0); }
             if item(ui, true, "Vider la sélection") { self.clear_selection(); }
         });
         ui.menu_button("Outils", |ui| {
+            roomy(ui);
             if item(ui, idle, "Analyser le dossier racine") { self.start_analysis(); }
             if item(ui, idle, "Vérifier sur jw.org") { self.start_verify(); }
             if item(ui, idle, "Nouveautés") { self.start_news(); }
         });
         ui.menu_button("Paramètres", |ui| {
-            if item(ui, idle, "Téléchargement…") { self.open_settings(0); }
-            if item(ui, idle, "Renommage…") { self.open_settings(1); }
-            ui.add_enabled_ui(idle, |ui| {
-                ui.menu_button("Langue", |ui| {
+            roomy(ui);
+            // Changer d'identifiant referme le sous-menu quand la souris passe ailleurs.
+            let a = ui.add_enabled(idle, egui::Button::new("Téléchargement…"));
+            let b = ui.add_enabled(idle, egui::Button::new("Renommage…"));
+            if a.clicked() { self.open_settings(0); ui.close_menu(); }
+            if b.clicked() { self.open_settings(1); ui.close_menu(); }
+            let mut away = a.hovered() || b.hovered();
+            ui.separator();
+            ui.weak("Apparence");
+            for (key, name) in [("systeme", "Comme Windows"), ("clair", "Clair"), ("sombre", "Sombre")] {
+                let r = ui.radio(self.s.theme == key, name);
+                away |= r.hovered();
+                if r.clicked() { self.s.theme = key.into(); theme::choose(ui.ctx(), key); let _ = self.s.save(); }
+            }
+            ui.separator();
+            if away { self.ui.submenu += 1; }
+            ui.push_id(self.ui.submenu, |ui| ui.add_enabled_ui(idle, |ui| {
+                ui.menu_button("Langue des vidéos", |ui| {
+                    roomy(ui);
                     let mut chosen = None;
                     egui::ScrollArea::vertical().max_height(400.0).show(ui, |ui| {
                         for l in &self.langs {
@@ -394,11 +455,13 @@ impl App {
                     });
                     if let Some(code) = chosen { self.s.langue = code; self.reset_language(); ui.close_menu(); }
                 });
-            });
+            }));
         });
         ui.menu_button("Aide", |ui| {
+            roomy(ui);
             if item(ui, true, "Mode d'emploi    F1") { self.ui.manual = true; }
             ui.hyperlink_to("Site jw.org", "https://www.jw.org/");
+            if item(ui, true, "Historique des versions") { self.ui.history = true; }
             if item(ui, true, "À propos") { self.ui.about = true; }
         });
     }
@@ -623,14 +686,16 @@ impl App {
                             for (key, name) in LAYOUTS { ui.selectable_value(&mut s.rangement, key.to_string(), name); }
                         });
                     });
-                    ui.horizontal(|ui| {
-                        ui.label("Modèle :");
-                        ui.add_enabled(s.rangement == "modele", egui::TextEdit::singleline(&mut s.modele_dossier).desired_width(500.0));
-                    });
-                    hint(ui, "Balises : {Catégorie} {Sous-catégorie} {Année} {Langue}. « \\ » crée un sous-dossier dans le dossier.");
+                    if s.rangement == "modele" {
+                        ui.horizontal(|ui| {
+                            ui.label("Modèle :");
+                            ui.add(egui::TextEdit::singleline(&mut s.modele_dossier).desired_width(500.0));
+                        });
+                        hint(ui, "Balises : {Catégorie} {Sous-catégorie} {Année} {Langue}. « \\ » crée un sous-dossier dans le dossier.");
+                    }
                     s.sous_dossier = s.rangement != "racine";
                     let path = ["JW Télédiffusion".to_string(), "Émissions mensuelles".to_string()];
-                    let example = PathBuf::from(&s.dossier).join(names::target_dir(&path, s, "2024-01-01"));
+                    let example = s.lang_root().join(names::target_dir(&path, s, "2024-01-01"));
                     ui.colored_label(egui::Color32::from_rgb(31, 58, 95), format!("Exemple : {}", example.display()));
                     hint(ui, "L'outil cherche les vidéos déjà téléchargées dans le dossier racine et tous ses sous-dossiers (sauf « _Doublons », « _Retirées de jw.org », « _Non reconnues », « _Remplacées »). Après un changement de rangement, « Analyser le dossier racine » propose de déplacer les vidéos.");
                     ui.horizontal(|ui| {
@@ -709,7 +774,7 @@ impl App {
             ui.label("Collez un ou plusieurs liens de vidéos ou de catégories (un par ligne).");
             ui.add(egui::TextEdit::multiline(text).desired_width(650.0).desired_rows(10));
             let (v, c) = parse_links(text);
-            ui.label(format!("{} lien(s) reconnu(s).", v.len() + c.len()));
+            ui.label(format!("{} lien(s) reconnu(s).", v.len() + c.len() + page_links(text).len()));
             ui.horizontal(|ui| { show = ui.button("Afficher").clicked(); close = ui.button("Fermer").clicked(); });
         });
         if show && self.busy.is_none() { if let Some(t) = self.ui.links.take() { self.open_links(&t); } }
@@ -744,10 +809,12 @@ impl App {
                 ui.radio_value(&mut self.s.export_format, "pdf".to_string(), "PDF");
                 ui.radio_value(&mut self.s.export_format, "xlsx".to_string(), "Excel (.xlsx)");
             });
-            ui.label("Dossier des exports (vide = dossier racine) :");
+            ui.label("Dossier des exports (par défaut, le dossier racine) :");
             ui.horizontal(|ui| {
-                ui.add(egui::TextEdit::singleline(&mut self.s.export_dossier).desired_width(420.0));
-                if ui.button("Parcourir…").clicked() { browse(&mut self.s.export_dossier, "Dossier des exports"); }
+                let mut shown = if self.s.export_dossier.trim().is_empty() { self.s.dossier.clone() } else { self.s.export_dossier.clone() };
+                if ui.add(egui::TextEdit::singleline(&mut shown).desired_width(420.0)).changed() { self.s.export_dossier = shown.clone(); }
+                if ui.button("Parcourir…").clicked() { browse(&mut shown, "Dossier des exports"); self.s.export_dossier = shown; }
+                if self.s.export_dossier == self.s.dossier { self.s.export_dossier.clear(); }
             });
             ui.checkbox(&mut self.s.ouvrir_export, "Ouvrir le fichier après l'export");
             ui.collapsing("Contenu du PDF", |ui| {

@@ -77,6 +77,7 @@ pub fn from_folder(s: &Settings, c: &Catalog, cancel: &AtomicBool, status: &dyn 
         if cancel.load(Ordering::Relaxed) { return Err("interrompu".into()); }
         status(format!("Lecture du dossier {}/{total}…", i + 1));
         let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+        if analyse::other_language(&stem, s).is_some() { continue; }
         let codes = analyse::codes(&stem);
         let mut hit = codes.iter().find_map(|x| by_code.get(&x.to_lowercase())).copied();
         if hit.is_none() {
@@ -139,7 +140,7 @@ fn html(entries: &[Entry], s: &Settings, description: &str, now: &str) -> String
     let mut h = format!("<!DOCTYPE html><html lang=\"fr\"><head><meta charset=\"utf-8\"><title>{}</title><style>\
 @page{{size:A4 landscape;margin:12mm}}body{{font-family:'Segoe UI',Arial,sans-serif;font-size:9pt;color:#222}}h1{{font-size:18pt;color:#1f3a5f;margin:0 0 6px}}\
 .meta{{color:#555}}.box{{border:1px solid #cfd8e3;background:#f5f8fb;padding:8px 12px;margin:10px 0}}.toc{{columns:2}}\
-h2{{font-size:11pt;background:#e8eef5;color:#1f3a5f;padding:4px 8px;page-break-after:avoid}}table{{width:100%;border-collapse:collapse}}\
+.sec{{font-size:11pt;background:#e8eef5;color:#1f3a5f;padding:4px 8px}}tbody.first{{break-inside:avoid;page-break-inside:avoid}}table{{width:100%;border-collapse:collapse}}\
 th,td{{text-align:left;padding:2px 6px;border-bottom:1px solid #ddd;vertical-align:top}}th{{background:#f4f4f4}}tr{{page-break-inside:avoid}}\
 .ok{{color:#008000}}.todo{{color:#8b0000}}</style></head><body>", esc(title));
     if s.pdf_titre { h.push_str(&format!("<h1>{}</h1>", esc(title))); }
@@ -164,18 +165,21 @@ th,td{{text-align:left;padding:2px 6px;border-bottom:1px solid #ddd;vertical-ali
         h.push_str("</ol>");
     }
     for (i, (name, items)) in groups.iter().enumerate() {
-        if s.export_groupe { h.push_str(&format!("<h2 id=\"g{i}\">{} ({})</h2>", esc(name), items.len())); }
-        h.push_str("<table><tr><th>Titre</th>");
+        // Titre de section, en-têtes et première vidéo forment un bloc insécable.
+        h.push_str("<table><tbody class=\"first\">");
+        if s.export_groupe { h.push_str(&format!("<tr><th class=\"sec\" colspan=\"8\" id=\"g{i}\">{} ({})</th></tr>", esc(name), items.len())); }
+        h.push_str("<tr><th>Titre</th>");
         if !s.export_groupe { h.push_str("<th>Catégorie</th>"); }
         h.push_str("<th>Durée</th><th>Publiée le</th><th>Fichier</th><th>Taille</th><th>État</th><th>Sous-titres</th></tr>");
-        for e in items {
+        for (n, e) in items.iter().enumerate() {
+            if n == 1 { h.push_str("</tbody><tbody>"); }
             h.push_str(&format!("<tr><td>{}</td>", esc(&e.title)));
             if !s.export_groupe { h.push_str(&format!("<td>{}</td>", esc(&e.group))); }
             let class = if e.status == "Présente" { "ok" } else { "todo" };
             h.push_str(&format!("<td>{}</td><td>{}</td><td>{}</td><td>{}</td><td class=\"{class}\">{}</td><td>{}</td></tr>",
                 e.duration, e.published, esc(&e.file), size_text(e.size), e.status, e.subs));
         }
-        h.push_str("</table>");
+        h.push_str("</tbody></table>");
     }
     h + "</body></html>"
 }

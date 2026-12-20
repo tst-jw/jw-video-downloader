@@ -1,18 +1,49 @@
 //! La fenêtre principale : menu, arbre des catégories, liste en colonnes.
-use crate::{api, extras, picks_of, present, set_checked, theme, treestate::State, App, Node, Row, DARK_RED, GREEN};
+use crate::{actions, api, extras, picks_of, present, set_checked, theme, treestate::State, App, Node, Row, DARK_RED, GREEN};
 use eframe::egui::{self, Color32, RichText};
 use egui_extras::{Column, TableBuilder};
 use std::{collections::HashMap, sync::atomic::Ordering};
 
 const DARK_ORANGE: Color32 = Color32::from_rgb(200, 100, 0);
-const COLUMNS: [&str; 7] = ["Titre", "Catégorie", "Durée", "Publiée le", "Taille", "État", "Sous-titres"];
+const LINK_BLUE: Color32 = Color32::from_rgb(0, 110, 255);
+const COLUMNS: [&str; 9] = ["Titre", "Abréviation", "Catégorie", "Durée", "Publiée le", "Taille", "État", "Sous-titres", "Fichier"];
+
+/// « pub-jwb-142_4_VIDEO » -> « jwb-142 ».
+fn short(key: &str) -> &str {
+    let k = key.strip_prefix("pub-").unwrap_or(key);
+    k.split('_').next().unwrap_or(k)
+}
+
+fn file_name(r: &Row, s: &crate::settings::Settings) -> String {
+    match &r.found {
+        Some(p) => p.file_name().map_or(String::new(), |n| n.to_string_lossy().into_owned()),
+        None => r.m.pick(&s.qualite, s.sous_titres).map_or(String::new(), |f| crate::names::target_name(&r.m, f, &s.regles)),
+    }
+}
+
+/// Les deux flèches de tri ; celle du sens actif est en couleur.
+fn arrows(ui: &mut egui::Ui, sorted: Option<bool>) -> egui::Response {
+    let (rect, response) = ui.allocate_exact_size(egui::vec2(11.0, 16.0), egui::Sense::click());
+    let (x, y) = (rect.center().x, rect.center().y);
+    let color = |on: bool| if on { ui.visuals().hyperlink_color } else { Color32::from_gray(160) };
+    let tri = |a: f32, tip: f32, c: Color32| egui::Shape::convex_polygon(
+        vec![egui::pos2(x - 4.5, a), egui::pos2(x, tip), egui::pos2(x + 4.5, a)], c, egui::Stroke::NONE);
+    ui.painter().add(tri(y - 1.5, y - 7.0, color(sorted == Some(true))));
+    ui.painter().add(tri(y + 1.5, y + 7.0, color(sorted == Some(false))));
+    response
+}
+
+/// Couleur lisible aussi sur fond sombre.
+fn tone(ui: &egui::Ui, c: Color32) -> Color32 {
+    if ui.visuals().dark_mode { c.lerp_to_gamma(Color32::WHITE, 0.35) } else { c }
+}
 
 enum Act { Open(String), Media(String), Checked }
 
 fn draw(ui: &mut egui::Ui, n: &mut Node, acts: &mut Vec<Act>, selected: &str, states: &HashMap<String, State>) {
     let mut name = RichText::new(n.name.as_str());
     if let Some(s) = states.get(&n.key) {
-        name = name.color(match s { State::None => DARK_RED, State::Partial => DARK_ORANGE, State::All => GREEN });
+        name = name.color(tone(ui, match s { State::None => DARK_RED, State::Partial => DARK_ORANGE, State::All => GREEN }));
     }
     if n.container {
         let id = ui.make_persistent_id(&n.key);
@@ -67,46 +98,88 @@ impl App {
     fn sort_rows(&mut self, column: usize) {
         let asc = match self.sort { Some((c, a)) if c as usize == column => !a, _ => true };
         self.sort = Some((column as u8, asc));
+        let s = &self.s;
         match column {
             0 => self.rows.sort_by_cached_key(|r| api::natural_key(&r.m.title)),
-            1 => self.rows.sort_by_cached_key(|r| api::natural_key(&r.path.join(", "))),
-            2 => self.rows.sort_by(|x, y| x.m.duration.total_cmp(&y.m.duration)),
-            3 => self.rows.sort_by(|x, y| x.m.published.cmp(&y.m.published)),
-            4 => self.rows.sort_by_key(|r| r.size),
-            5 => self.rows.sort_by_key(|r| (r.size == 0, r.found.is_none())),
-            _ => self.rows.sort_by_key(|r| r.subs),
+            1 => self.rows.sort_by_cached_key(|r| api::natural_key(short(&r.m.key))),
+            2 => self.rows.sort_by_cached_key(|r| api::natural_key(&r.path.join(", "))),
+            3 => self.rows.sort_by(|x, y| x.m.duration.total_cmp(&y.m.duration)),
+            4 => self.rows.sort_by(|x, y| x.m.published.cmp(&y.m.published)),
+            5 => self.rows.sort_by_key(|r| r.size),
+            6 => self.rows.sort_by_key(|r| (r.size == 0, r.found.is_none())),
+            7 => self.rows.sort_by_key(|r| r.subs),
+            _ => self.rows.sort_by_cached_key(|r| api::natural_key(&file_name(r, s))),
         }
         if !asc { self.rows.reverse(); }
+    }
+
+    /// Section « À part » en bas du panneau de gauche.
+    fn aside_section(&mut self, ui: &mut egui::Ui) {
+        if self.aside.is_empty() && self.flagged.is_empty() { return; }
+        egui::TopBottomPanel::bottom("aside").resizable(true).default_height(180.0).show_inside(ui, |ui| {
+            ui.label(RichText::new("Vidéos à part").size(15.0).strong().color(ui.visuals().hyperlink_color));
+            egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
+                let mut groups = self.aside.clone();
+                for (kind, name) in [("Mise à jour", "Mises à jour sur jw.org"), ("Retirée de jw.org", "Retirées, pas encore rangées"),
+                                     ("Abîmée", "Abîmées"), ("Incomplète", "Incomplètes")] {
+                    let files: Vec<_> = self.flagged.iter().filter(|x| x.0 == kind).map(|x| x.1.clone()).collect();
+                    if !files.is_empty() { groups.push((name, files)); }
+                }
+                for (name, files) in groups {
+                    ui.collapsing(format!("{name} ({})", files.len()), |ui| {
+                        for p in files {
+                            let file = p.file_name().unwrap_or_default().to_string_lossy().into_owned();
+                            if ui.selectable_label(false, file).on_hover_text("Ouvrir la vidéo").clicked() { extras::open(&p); }
+                        }
+                    });
+                }
+            });
+        });
     }
 
     fn table(&mut self, ui: &mut egui::Ui) {
         let filter = self.ui.filter.clone();
         let visible: Vec<usize> = (0..self.rows.len()).filter(|&i| extras::matches(&self.rows[i].m.title, &filter)).collect();
         let mut clicked = None;
-        let (sort, rows) = (self.sort, &mut self.rows);
+        let (sort, rows, s) = (self.sort, &mut self.rows, &self.s);
         egui::ScrollArea::horizontal().show(ui, |ui| {
+            // Sinon le texte sélectionnable capte le clic droit.
+            ui.style_mut().interaction.selectable_labels = false;
             let mut table = TableBuilder::new(ui).striped(true).resizable(true)
                 .cell_layout(egui::Layout::left_to_right(egui::Align::Center))
+                .sense(egui::Sense::click())
                 .column(Column::exact(24.0));
-            for width in [320.0, 200.0, 70.0, 90.0, 80.0, 110.0, 100.0] {
+            for width in [320.0, 110.0, 200.0, 70.0, 100.0, 90.0, 120.0, 110.0, 360.0] {
                 table = table.column(Column::initial(width).at_least(50.0).clip(true));
             }
             table.header(24.0, |mut header| {
                 header.col(|_| {});
                 for (i, name) in COLUMNS.iter().enumerate() {
-                    let arrow = match sort { Some((c, a)) if c as usize == i => if a { " ▲" } else { " ▼" }, _ => "" };
-                    header.col(|ui| { if ui.button(RichText::new(format!("{name}{arrow}")).strong()).clicked() { clicked = Some(i); } });
+                    let sorted = match sort { Some((c, a)) if c as usize == i => Some(a), _ => None };
+                    header.col(|ui| {
+                        let title = ui.add(egui::Button::new(RichText::new(*name).strong()).frame(false)).clicked();
+                        if arrows(ui, sorted).clicked() || title { clicked = Some(i); }
+                    });
                 }
             })
             .body(|body| {
                 body.rows(20.0, visible.len(), |mut line| {
                     let r: &mut Row = &mut rows[visible[line.index()]];
                     line.col(|ui| { ui.checkbox(&mut r.checked, ""); });
-                    line.col(|ui| match &r.found {
-                        // Vidéo présente : un clic sur le titre l'ouvre.
-                        Some(p) => { if ui.link(&r.m.title).clicked() { extras::open(p); } }
-                        None => { ui.label(&r.m.title); }
+                    line.col(|ui| {
+                        // Vidéo présente : titre souligné, un clic l'ouvre.
+                        let response = match &r.found {
+                            Some(p) => {
+                                let link = egui::Label::new(RichText::new(&r.m.title).color(LINK_BLUE).underline()).sense(egui::Sense::click());
+                                let response = ui.add(link).on_hover_cursor(egui::CursorIcon::PointingHand);
+                                if response.clicked() { extras::open(p); }
+                                response
+                            }
+                            None => ui.add(egui::Label::new(&r.m.title).sense(egui::Sense::click())),
+                        };
+                        response.context_menu(|ui| actions::video_menu(ui, &s.langue, &r.m, r.found.as_deref()));
                     });
+                    line.col(|ui| { ui.label(short(&r.m.key)); });
                     line.col(|ui| { ui.label(r.path.join(", ")); });
                     line.col(|ui| { let d = r.m.duration as u64; ui.label(format!("{}:{:02}", d / 60, d % 60)); });
                     line.col(|ui| {
@@ -116,10 +189,12 @@ impl App {
                     line.col(|ui| { if r.size > 0 { ui.label(format!("{:.1} Mo", r.size as f64 / 1048576.0)); } });
                     line.col(|ui| {
                         if r.size == 0 { return; }
-                        if r.found.is_some() { ui.label(RichText::new("Présente").color(GREEN)); }
-                        else { ui.label(RichText::new("À télécharger").color(DARK_RED)); }
+                        if r.found.is_some() { ui.label(RichText::new("Présente").color(tone(ui, GREEN))); }
+                        else { ui.label(RichText::new("À télécharger").color(tone(ui, DARK_RED))); }
                     });
-                    line.col(|ui| { ui.label(RichText::new(r.subs).color(subs_color(r.subs))); });
+                    line.col(|ui| { ui.label(RichText::new(r.subs).color(tone(ui, subs_color(r.subs)))); });
+                    line.col(|ui| { ui.label(file_name(r, s)); });
+                    line.response().context_menu(|ui| actions::video_menu(ui, &s.langue, &r.m, r.found.as_deref()));
                 });
             });
         });
@@ -133,10 +208,10 @@ impl eframe::App for App {
         let mut acts = Vec::new();
         let mut lang_changed = false;
 
-        egui::TopBottomPanel::top("menu").frame(theme::bar()).show(ctx, |ui| {
+        egui::TopBottomPanel::top("menu").frame(theme::bar(ctx)).show(ctx, |ui| {
             egui::menu::bar(ui, |ui| self.menu(ui));
         });
-        egui::TopBottomPanel::top("tools").frame(theme::bar()).show(ctx, |ui| {
+        egui::TopBottomPanel::top("tools").frame(theme::bar(ctx)).show(ctx, |ui| {
             ui.horizontal(|ui| {
                 theme::logo(ui);
                 ui.add_space(6.0);
@@ -151,10 +226,11 @@ impl eframe::App for App {
                         }
                     });
                     ui.label("Langue :");
+                    ui.spacing_mut().interact_size.y = 36.0;
                 });
             });
         });
-        egui::TopBottomPanel::bottom("bottom").frame(theme::bar()).show(ctx, |ui| {
+        egui::TopBottomPanel::bottom("bottom").frame(theme::bar(ctx)).show(ctx, |ui| {
             ui.horizontal(|ui| {
                 if self.busy.is_some() && !self.progress.1.is_empty() {
                     ui.add(egui::ProgressBar::new(self.progress.0).desired_width(300.0).fill(theme::SKY).text(self.progress.1.clone()));
@@ -165,8 +241,8 @@ impl eframe::App for App {
                 ui.label(format!("{}   |   Cochées : {sel} vidéo(s), {cats} catégorie(s)   |   Dossier : {}", self.status, self.s.dossier));
             });
         });
-        egui::SidePanel::left("tree").frame(theme::side()).default_width(420.0).min_width(250.0).resizable(true).show(ctx, |ui| {
-            ui.label(RichText::new("Vidéos de jw.org par catégorie").size(15.0).strong().color(theme::NAVY));
+        egui::SidePanel::left("tree").frame(theme::side(ctx)).default_width(420.0).min_width(250.0).resizable(true).show(ctx, |ui| {
+            ui.label(RichText::new("Vidéos de jw.org par catégorie").size(15.0).strong().color(ui.visuals().hyperlink_color));
             ui.horizontal(|ui| {
                 let mut all = None;
                 if ui.button("Tout cocher").clicked() { all = Some(true); }
@@ -175,8 +251,10 @@ impl eframe::App for App {
                     for n in &mut self.roots { set_checked(n, v); }
                     acts.push(Act::Checked);
                 }
+                if ui.button("Vider la sélection").clicked() { self.clear_selection(); }
             });
             ui.separator();
+            self.aside_section(ui);
             egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
                 let cur = self.current.clone();
                 for n in self.roots.iter_mut() { draw(ui, n, &mut acts, &cur, &self.colors); }
@@ -185,7 +263,7 @@ impl eframe::App for App {
         // La case de l'arbre qui vient de changer doit valoir avant de relire la liste.
         if acts.iter().any(|a| matches!(a, Act::Checked)) { self.excluded.clear(); }
         self.sync_rows();
-        egui::CentralPanel::default().frame(theme::center()).show(ctx, |ui| {
+        egui::CentralPanel::default().frame(theme::center(ctx)).show(ctx, |ui| {
             ui.horizontal(|ui| {
                 let f = self.ui.filter.clone();
                 if ui.button("Cocher les vidéos").clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = true; } }

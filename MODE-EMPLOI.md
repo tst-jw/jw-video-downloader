@@ -17,7 +17,10 @@
 - Orange foncé : une partie seulement.
 - Rouge foncé : aucune.
 - Les colonnes se redimensionnent à la souris. Cliquez sur un titre de colonne pour trier.
-- Cliquez sur le titre (en bleu) d'une vidéo présente pour l'ouvrir.
+- Cliquez sur le titre (bleu et souligné) d'une vidéo présente pour l'ouvrir.
+- Un clic droit sur une vidéo copie ou envoie son lien, ou copie le fichier.
+- Chaque langue a son dossier à la racine.
+- L'apparence (claire, sombre, comme Windows) se choisit dans « Paramètres ».
 
 ## 4. Sous-titres
 - Dans les Paramètres, cochez « Télécharger aussi les sous-titres dans un fichier séparé » et choisissez .srt ou .vtt.

@@ -1,0 +1,53 @@
+//! Menu du clic droit sur une vidéo, et dossiers « à part » (retirées, doublons…).
+use crate::{analyse, api::Media, extras, settings::Settings};
+use eframe::egui;
+use std::{path::{Path, PathBuf}, process::Command};
+
+pub fn link(lang: &str, key: &str) -> String { format!("https://www.jw.org/finder?wtlocale={lang}&lank={key}&srcid=share") }
+
+fn encode(t: &str) -> String {
+    t.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
+}
+
+/// Copie le fichier lui-même dans le presse-papiers (à coller dans un mail ou une messagerie).
+fn copy_file(p: &Path) {
+    let mut c = Command::new("powershell");
+    c.args(["-NoProfile", "-Command", "Set-Clipboard -LiteralPath $env:JW_FILE"]).env("JW_FILE", p);
+    #[cfg(windows)]
+    { use std::os::windows::process::CommandExt; c.creation_flags(0x0800_0000); }
+    let _ = c.spawn();
+}
+
+fn show_file(p: &Path) {
+    #[cfg(windows)]
+    { use std::os::windows::process::CommandExt; let _ = Command::new("explorer").raw_arg(format!("/select,\"{}\"", p.display())).spawn(); }
+    #[cfg(not(windows))]
+    let _ = p;
+}
+
+pub fn video_menu(ui: &mut egui::Ui, lang: &str, m: &Media, file: Option<&Path>) {
+    ui.set_min_width(300.0);
+    ui.spacing_mut().button_padding = egui::vec2(12.0, 7.0);
+    let url = link(lang, &m.key);
+    if ui.button("Copier le lien jw.org").clicked() { ui.output_mut(|o| o.copied_text = url.clone()); ui.close_menu(); }
+    if ui.button("Envoyer le lien par e-mail").clicked() {
+        ui.ctx().open_url(egui::OpenUrl::new_tab(format!("mailto:?subject={}&body={}", encode(&m.title), encode(&url))));
+        ui.close_menu();
+    }
+    if ui.button("Ouvrir sur jw.org").clicked() { ui.ctx().open_url(egui::OpenUrl::new_tab(url.clone())); ui.close_menu(); }
+    ui.separator();
+    ui.add_enabled_ui(file.is_some(), |ui| {
+        if ui.button("Ouvrir la vidéo").clicked() { if let Some(p) = file { extras::open(p); } ui.close_menu(); }
+        if ui.button("Copier le fichier (pour l'envoyer)").clicked() { if let Some(p) = file { copy_file(p); } ui.close_menu(); }
+        if ui.button("Afficher le fichier dans le dossier").clicked() { if let Some(p) = file { show_file(p); } ui.close_menu(); }
+    });
+}
+
+/// Contenu des dossiers « _ » de la racine.
+pub fn aside(s: &Settings) -> Vec<(&'static str, Vec<PathBuf>)> {
+    let root = PathBuf::from(s.dossier.trim());
+    if s.dossier.trim().is_empty() { return Vec::new(); }
+    [("Retirées de jw.org", analyse::RETIRED), ("Anciennes versions (remplacées)", analyse::REPLACED), ("Doublons", "_Doublons"), ("Non reconnues", "_Non reconnues")]
+        .into_iter().map(|(name, dir)| (name, analyse::videos(&root.join(dir)).0.into_iter().map(|x| x.0).collect::<Vec<_>>()))
+        .filter(|x| !x.1.is_empty()).collect()
+}

@@ -1,5 +1,13 @@
 # Historique
 
+## 4.4.0
+- Un dossier par langue à la racine ; le rangement choisi est toujours respecté.
+- Liens d'articles jw.org et liens « docid » reconnus.
+- Colonnes Abréviation et Fichier, flèches de tri, liens bleus soulignés, clic droit sur une vidéo.
+- Apparence claire, sombre ou comme Windows ; section « Vidéos à part » ; bouton « Vider la sélection ».
+- Vidéos retirées rangées dans « _Retirées de jw.org » (après votre validation).
+- PDF : un titre de section n'est plus séparé de sa première vidéo.
+
 ## 4.3.0
 - Nouvel habillage clair aux couleurs du logo, barre d'outils.
 

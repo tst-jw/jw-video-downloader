@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod actions;
 mod analyse;
 mod api;
 mod catalog;
@@ -68,6 +69,8 @@ struct App {
     report: Option<analyse::Report>,
     ui: extras::Panels,
     tree: treestate::TreeData,
+    aside: Vec<(&'static str, Vec<PathBuf>)>, // dossiers « _ »
+    flagged: Vec<(&'static str, PathBuf)>, // signalées par la dernière analyse
     colors: HashMap<String, treestate::State>,
     busy: Option<Arc<AtomicBool>>, // téléchargement en cours (drapeau d'arrêt)
     progress: (f32, String),
@@ -119,9 +122,10 @@ impl App {
         let mut a = App {
             s: Settings::load(), langs: vec![], roots: vec![], rows: vec![], current: String::new(),
             status: "Lecture de jw.org…".into(), sort: None, media_cache: HashMap::new(),
-            index: HashMap::new(), rows_key: String::new(), chosen: BTreeMap::new(), excluded: HashSet::new(), report: None, ui: extras::Panels::default(), tree: Default::default(), colors: HashMap::new(), busy: None, progress: (0.0, String::new()), tx, rx, ctx,
+            index: HashMap::new(), rows_key: String::new(), chosen: BTreeMap::new(), excluded: HashSet::new(), report: None, ui: extras::Panels::default(), tree: Default::default(), aside: Vec::new(), flagged: Vec::new(), colors: HashMap::new(), busy: None, progress: (0.0, String::new()), tx, rx, ctx,
         };
         a.index = present::scan(&a.s.dossier);
+        a.aside = actions::aside(&a.s);
         let (tx, c) = (a.tx.clone(), a.ctx.clone());
         thread::spawn(move || { let _ = tx.send(Msg::Languages(api::languages())); c.request_repaint(); });
         a.load_children("VideoOnDemand");
@@ -167,6 +171,8 @@ impl App {
 
     /// Recalcule « Présente / À télécharger » sans toucher aux cases cochées.
     fn refresh(&mut self) {
+        self.aside = actions::aside(&self.s);
+        self.flagged.retain(|x| x.1.exists());
         self.colors = self.tree.states(&self.s, &self.index);
         for r in &mut self.rows {
             let f = r.m.pick(&self.s.qualite, self.s.sous_titres);
@@ -201,6 +207,8 @@ impl App {
     }
 
     fn reset_language(&mut self) {
+        if let Some(n) = self.s.noms_langues.get(&self.s.langue) { self.s.nom_langue = n.clone(); }
+        self.flagged.clear();
         self.roots.clear(); self.rows.clear(); self.media_cache.clear(); self.current.clear(); self.chosen.clear(); self.excluded.clear();
         self.load_children("VideoOnDemand");
         self.tree = Default::default();
@@ -208,11 +216,21 @@ impl App {
         self.load_tree();
     }
 
+    /// Retient les vidéos retirées, mises à jour ou abîmées pour le panneau de gauche.
+    fn flag(&mut self, r: &analyse::Report) {
+        self.flagged = r.rows.iter().filter(|p| ["Retirée de jw.org", "Mise à jour", "Abîmée", "Incomplète"].contains(&p.kind))
+            .map(|p| (p.kind, p.src.clone())).collect();
+    }
+
     fn poll(&mut self) {
         while let Ok(msg) = self.rx.try_recv() {
             match msg {
                 Msg::Languages(r) => match r {
-                    Ok(l) => self.langs = l,
+                    Ok(l) => {
+                        self.s.noms_langues = l.iter().map(|x| (x.code.clone(), if x.vernacular.is_empty() { x.name.clone() } else { x.vernacular.clone() })).collect();
+                        if let Some(n) = self.s.noms_langues.get(&self.s.langue) { self.s.nom_langue = n.clone(); }
+                        self.langs = l;
+                    }
                     Err(e) => self.status = format!("Liste des langues indisponible : {e}"),
                 },
                 Msg::Children(key, r) => {
@@ -241,7 +259,7 @@ impl App {
                 Msg::Analysis(r) => {
                     self.busy = None;
                     match r {
-                        Ok(r) => { self.status = r.summary.clone(); self.report = Some(r); }
+                        Ok(r) => { self.status = r.summary.clone(); self.flag(&r); self.report = Some(r); }
                         Err(e) => self.status = format!("Analyse arrêtée : {e}"),
                     }
                 }
@@ -270,5 +288,5 @@ fn main() -> eframe::Result {
             .with_icon(egui::IconData { rgba: include_bytes!("../assets/icon.rgba").to_vec(), width: 256, height: 256 }),
         ..Default::default()
     };
-    eframe::run_native(APP_NAME, opts, Box::new(|cc| { theme::apply(&cc.egui_ctx); Ok(Box::new(App::new(cc.egui_ctx.clone()))) }))
+    eframe::run_native(APP_NAME, opts, Box::new(|cc| { theme::apply(&cc.egui_ctx, &Settings::load().theme); Ok(Box::new(App::new(cc.egui_ctx.clone()))) }))
 }

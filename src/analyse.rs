@@ -9,7 +9,7 @@ use std::{
 };
 
 const DUPLICATES: &str = "_Doublons";
-const RETIRED: &str = "_Retirées de jw.org";
+pub const RETIRED: &str = "_Retirées de jw.org";
 const UNKNOWN: &str = "_Non reconnues";
 pub const REPLACED: &str = "_Remplacées";
 
@@ -90,6 +90,20 @@ pub fn videos(root: &Path) -> (Vec<(PathBuf, u64)>, usize) {
     (v, parts)
 }
 
+/// Langue d'après le nom d'origine, si elle n'est pas celle choisie.
+pub fn other_language(stem: &str, s: &Settings) -> Option<String> {
+    let lang = codes(stem).iter().find_map(|x| key_from_code(x))?.0;
+    (lang != s.langue.to_uppercase()).then_some(lang)
+}
+
+/// Chemin sous la racine, sans le dossier de langue.
+fn without_language(path: &Path, root: &Path, s: &Settings) -> PathBuf {
+    let rel = path.strip_prefix(root).unwrap_or(path);
+    let mut parts = rel.components();
+    let first = parts.next().map(|c| c.as_os_str().to_string_lossy().into_owned()).unwrap_or_default();
+    if first == s.lang_dir(&s.langue) || s.noms_langues.keys().any(|c| s.lang_dir(c) == first) { parts.as_path().to_path_buf() } else { rel.to_path_buf() }
+}
+
 pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Result<Report, String> {
     let root = PathBuf::from(s.dossier.trim());
     if s.dossier.trim().is_empty() || !root.is_dir() { return Err(format!("Le dossier racine n'existe pas : {}", s.dossier)); }
@@ -114,6 +128,16 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
         if cancel.load(Ordering::Relaxed) { return Err("interrompu".into()); }
         status(format!("Analyse {}/{total}…", i + 1));
         let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+        // Autre langue : seulement la ranger dans son dossier.
+        if let Some(lang) = other_language(&stem, s) {
+            let folder = root.join(s.lang_dir(&lang));
+            if !file.starts_with(&folder) {
+                let dest = folder.join(without_language(&file, &root, s));
+                rows.push(Proposal { kind: "Autre langue", why: format!("Vidéo d'une autre langue : à ranger dans « {} ».", s.lang_dir(&lang)),
+                    actionable: !dest.exists(), checked: !dest.exists(), src: file, dest, job: None, orphan: None });
+            }
+            continue;
+        }
         let codes = codes(&stem);
         // 1. Nom d'origine.
         let mut hit = codes.iter().find_map(|x| by_code.get(&x.to_lowercase())).map(|(k, f)| (k.clone(), f.clone(), "le nom d'origine"));
@@ -159,14 +183,14 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
                 };
                 // Retirée : titre et sous-dossier retrouvés dans la mémoire de l'outil.
                 let code = codes.first().map(|x| x.to_string()).unwrap_or_default();
-                let mut dest = root.join(folder).join(file.file_name().unwrap_or_default());
+                let mut dest = root.join(folder).join(without_language(&file, &root, s));
                 if let Some(m) = memory.get(&code.to_lowercase()) {
                     let parts: Vec<String> = m.path.split(", ").map(String::from).collect();
                     let ext = file.extension().unwrap_or_default().to_string_lossy().into_owned();
                     dest = orphan_dest(&root, folder, &names::target_dir(&parts, s, &m.date), &m.title, &code, &ext, s);
                 }
                 // Proposée mais non cochée : à vous de décider.
-                rows.push(Proposal { kind, src: file, dest, actionable: true, checked: false, why: why.into(), job: None, orphan: Some((folder, code)) });
+                rows.push(Proposal { kind, src: file, dest, actionable: true, checked: retired, why: why.into(), job: None, orphan: Some((folder, code)) });
             }
         }
     }
@@ -185,10 +209,11 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
             continue;
         }
         keeper.insert(id, file.clone());
-        let dirs: Vec<PathBuf> = c.paths(&key).iter().map(|p| root.join(names::target_dir(p, s, &c.media[&key].published))).collect();
+        let dirs: Vec<PathBuf> = c.paths(&key).iter().map(|p| s.lang_root().join(names::target_dir(p, s, &c.media[&key].published))).collect();
         let current = file.parent().unwrap_or(&root).to_path_buf();
-        // Hors catégories : la vidéo reste dans son dossier.
-        let dir = if dirs.contains(&current) { current.clone() } else { dirs.first().cloned().unwrap_or(current.clone()) };
+        // Hors catégories : la vidéo garde son sous-dossier, dans le dossier de sa langue.
+        let kept = if current.starts_with(s.lang_root()) { current.clone() } else { s.lang_root().join(without_language(&current, &root, s)) };
+        let dir = if dirs.contains(&current) { current.clone() } else { dirs.first().cloned().unwrap_or(kept) };
         let dest = dir.join(name_of(&key, &f));
         let low = dest.to_string_lossy().to_lowercase();
         if dest == file { ok += 1; targets.insert(low); subtitle_row(&mut rows, s, &c.media[&key].title, &f, &file, &dest); continue; }

@@ -1,6 +1,6 @@
 //! Parcours des catégories et préparation de la liste des téléchargements.
 use crate::{api::{self, Media}, download::Job, names, present, settings::Settings};
-use std::{collections::HashSet, path::{Path, PathBuf}, sync::atomic::{AtomicBool, Ordering}};
+use std::{collections::HashSet, path::Path, sync::atomic::{AtomicBool, Ordering}};
 
 /// Une branche cochée (ou partiellement cochée) de l'arbre.
 pub struct Pick { pub key: String, pub path: Vec<String>, pub container: bool }
@@ -38,7 +38,6 @@ pub fn collect(s: &Settings, picks: Vec<Pick>, chosen: Vec<(Media, Vec<String>)>
 }
 
 pub fn jobs(s: &Settings, videos: Vec<(Media, Vec<String>)>) -> Vec<Job> {
-    let root = PathBuf::from(s.dossier.trim());
     let index = present::scan(&s.dossier);
     let mut seen = HashSet::new();
     let mut jobs = Vec::new();
@@ -49,7 +48,7 @@ pub fn jobs(s: &Settings, videos: Vec<(Media, Vec<String>)>) -> Vec<Job> {
         let found = present::find(&index, &f.url, f.filesize);
         let subs_only = found.is_some();
         let target = found.map(Path::to_path_buf).unwrap_or_else(||
-            root.join(names::target_dir(&path, s, &m.published)).join(names::target_name(&m, f, &s.regles)));
+            s.lang_root().join(names::target_dir(&path, s, &m.published)).join(names::target_name(&m, f, &s.regles)));
         if subs_only && (sub_url.is_none() || target.with_extension(&s.format_sous_titres).exists()) { continue; }
         jobs.push(Job { title: m.title.clone(), category: path.join(", "), url: f.url.clone(), size: f.filesize, target, sub_url, subs_only, replace: false });
     }

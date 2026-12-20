@@ -35,6 +35,13 @@ pub struct Settings {
     pub modele_dossier: String,
     /// Règles de classement (clé -> activée). Détail repris à l'étape 4.
     pub regles: BTreeMap<String, bool>,
+    /// Nom de la langue : dossier des vidéos à la racine.
+    pub nom_langue: String,
+    /// systeme / clair / sombre
+    pub theme: String,
+    /// Code -> nom, lu sur jw.org au démarrage.
+    #[serde(skip)]
+    pub noms_langues: BTreeMap<String, String>,
 }
 
 impl Default for Settings {
@@ -67,6 +74,9 @@ impl Default for Settings {
             rangement: "virgule".into(),
             modele_dossier: "{Catégorie}\\{Sous-catégorie}".into(),
             regles: BTreeMap::new(),
+            nom_langue: "Français".into(),
+            theme: "systeme".into(),
+            noms_langues: BTreeMap::new(),
         }
     }
 }
@@ -82,6 +92,16 @@ impl Settings {
             .and_then(|t| serde_json::from_str(t.trim_start_matches('\u{feff}')).ok())
             .unwrap_or_default()
     }
+    /// Nom du dossier d'une langue.
+    pub fn lang_dir(&self, code: &str) -> String {
+        let name = self.noms_langues.get(code).cloned()
+            .unwrap_or_else(|| if code == self.langue { self.nom_langue.clone() } else { code.to_string() });
+        let mut c = name.chars();
+        let name: String = c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default();
+        crate::names::safe_name(&name, &self.regles)
+    }
+    /// Dossier des vidéos de la langue choisie.
+    pub fn lang_root(&self) -> PathBuf { PathBuf::from(self.dossier.trim()).join(self.lang_dir(&self.langue)) }
     pub fn save(&self) -> std::io::Result<()> {
         let p = path();
         if let Some(d) = p.parent() { fs::create_dir_all(d)?; }

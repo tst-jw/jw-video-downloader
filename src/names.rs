@@ -59,7 +59,7 @@ pub fn target_name(m: &Media, f: &VFile, rules: &BTreeMap<String, bool>) -> Stri
 
 /// Sous-dossier selon le rangement choisi ; `path` = [Catégorie, Sous-catégorie].
 pub fn target_dir(path: &[String], s: &Settings, published: &str) -> PathBuf {
-    let mode = if s.sous_dossier { s.rangement.as_str() } else { "racine" };
+    let mode = s.rangement.as_str();
     let segs: Vec<String> = match mode {
         "racine" => vec![],
         "categorie" => path.first().cloned().into_iter().collect(),
