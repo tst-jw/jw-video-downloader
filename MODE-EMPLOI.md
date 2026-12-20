@@ -29,7 +29,7 @@
 
 ## 5. Rangement et noms des fichiers
 - « Paramètres > Téléchargement… » : choix des sous-dossiers, avec un exemple.
-- « Paramètres > Renommage… » : règles de nommage, avec un aperçu.
+- « Paramètres > Renommage des fichiers… » : règles de nommage, avec un aperçu.
 - Les fichiers déjà présents ne changent qu'après une analyse que vous validez.
 
 ## 6. Analyser et vérifier le dossier

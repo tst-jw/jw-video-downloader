@@ -416,7 +416,7 @@ impl App {
             roomy(ui);
             // Changer d'identifiant referme le sous-menu quand la souris passe ailleurs.
             let a = ui.add_enabled(idle, egui::Button::new(t("Téléchargement…")));
-            let b = ui.add_enabled(idle, egui::Button::new(t("Renommage…")));
+            let b = ui.add_enabled(idle, egui::Button::new(t("Renommage des fichiers…")));
             if a.clicked() { self.open_settings(0); ui.close_menu(); }
             if b.clicked() { self.open_settings(1); ui.close_menu(); }
             let mut away = a.hovered() || b.hovered();
