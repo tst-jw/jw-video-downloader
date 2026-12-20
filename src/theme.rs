@@ -74,7 +74,7 @@ pub enum Icon { Download, Search, Check, Star, Stop }
 
 /// Bouton avec son icône dans une pastille ronde.
 pub fn icon_button(ui: &mut egui::Ui, icon: Icon, text: &str, main: bool) -> egui::Response {
-    let mut label = egui::RichText::new(format!("        {text}")).size(15.0);
+    let mut label = egui::RichText::new(format!("           {text}")).size(15.0);
     if main { label = label.color(Color32::WHITE); }
     let mut button = egui::Button::new(label).min_size(egui::vec2(0.0, 36.0));
     if main { button = button.fill(NAVY); }
