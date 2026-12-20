@@ -1,6 +1,7 @@
 # Historique
 
 ## 4.5.0
+- Clic droit : lien JW Library (copier, ouvrir).
 - Interface en anglais, espagnol, portugais, allemand, italien et néerlandais (menu Paramètres).
 
 ## 4.4.0
