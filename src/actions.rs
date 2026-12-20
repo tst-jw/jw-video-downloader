@@ -116,7 +116,7 @@ fn to_bin(files: &[std::path::PathBuf]) {
     // Par paquets : une variable d'environnement a une taille limitée.
     for group in files.chunks(40) {
         let mut c = Command::new("powershell");
-        c.args(["-NoProfile", "-Command", "Add-Type -AssemblyName Microsoft.VisualBasic; $env:JW_FILES -split '\|' | ForEach-Object { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($_,'OnlyErrorDialogs','SendToRecycleBin') }"]).env("JW_FILES", group.join("|"));
+        c.args(["-NoProfile", "-Command", "Add-Type -AssemblyName Microsoft.VisualBasic; $env:JW_FILES -split '\\|' | ForEach-Object { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($_,'OnlyErrorDialogs','SendToRecycleBin') }"]).env("JW_FILES", group.join("|"));
         #[cfg(windows)]
         { use std::os::windows::process::CommandExt; c.creation_flags(0x0800_0000); }
         let _ = c.status();
