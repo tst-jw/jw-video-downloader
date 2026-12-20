@@ -163,6 +163,7 @@ impl eframe::App for App {
             ui.label(format!("{}   |   Cochées : {sel} vidéo(s), {cats} catégorie(s)   |   Dossier : {}", self.status, self.s.dossier));
         });
         egui::SidePanel::left("tree").default_width(420.0).min_width(250.0).resizable(true).show(ctx, |ui| {
+            ui.strong("Vidéos de jw.org par catégorie");
             ui.horizontal(|ui| {
                 let mut all = None;
                 if ui.button("Tout cocher").clicked() { all = Some(true); }
@@ -187,11 +188,7 @@ impl eframe::App for App {
                 if ui.button("Cocher les vidéos").clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = true; } }
                 if ui.button("Décocher les vidéos").clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = false; } }
                 if ui.button("Cocher à télécharger").clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = r.found.is_none() && r.size > 0; } }
-                if ui.button("Vider la sélection").clicked() {
-                    self.chosen.clear(); self.excluded.clear();
-                    for n in &mut self.roots { set_checked(n, false); }
-                    for r in &mut self.rows { r.checked = false; }
-                }
+                if ui.button("Vider la sélection").clicked() { self.clear_selection(); }
                 if ui.button("Relire le dossier").clicked() {
                     self.index = present::scan(&self.s.dossier);
                     self.refresh();

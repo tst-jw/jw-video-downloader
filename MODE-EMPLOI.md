@@ -1,0 +1,49 @@
+# Mode d'emploi
+
+## 1. Premiers pas
+- Ouvrez « Paramètres > Téléchargement… » et choisissez le dossier racine avec « Parcourir… ».
+- Choisissez la qualité (720p conseillée) puis « Enregistrer ».
+- La langue se change en haut à droite ou dans « Paramètres > Langue ».
+
+## 2. Choisir et télécharger
+- À gauche, cliquez sur une sous-catégorie pour afficher ses vidéos.
+- Un double-clic sur une catégorie déplie tout ce qu'elle contient.
+- Cochez des vidéos, des sous-catégories ou des catégories entières. Les cases sont gardées quand vous changez de catégorie.
+- Cliquez sur « Télécharger la sélection », vérifiez la taille et la place libre, puis confirmez.
+- « Arrêter » interrompt ; la prochaine fois, le téléchargement reprend où il en était.
+
+## 3. Couleurs et colonnes
+- Vert : toutes les vidéos sont téléchargées.
+- Orange foncé : une partie seulement.
+- Rouge foncé : aucune.
+- Les colonnes se redimensionnent à la souris. Cliquez sur un titre de colonne pour trier.
+- Cliquez sur le titre (en bleu) d'une vidéo présente pour l'ouvrir.
+
+## 4. Sous-titres
+- Dans les Paramètres, cochez « Télécharger aussi les sous-titres dans un fichier séparé » et choisissez .srt ou .vtt.
+- La colonne « Sous-titres » indique : Téléchargés, Disponibles ou Aucun.
+- « Analyser le dossier racine » propose de rattraper les sous-titres manquants.
+
+## 5. Rangement et noms des fichiers
+- « Paramètres > Téléchargement… » : choix des sous-dossiers, avec un exemple.
+- « Paramètres > Renommage… » : règles de nommage, avec un aperçu.
+- Les fichiers déjà présents ne changent qu'après une analyse que vous validez.
+
+## 6. Analyser et vérifier le dossier
+- « Analyser le dossier racine » reconnaît les vidéos et propose de les renommer, déplacer ou mettre de côté les doublons.
+- « Vérifier sur jw.org » signale les vidéos abîmées, mises à jour ou retirées.
+- Seules les lignes cochées sont appliquées. Rien n'est supprimé : voir les dossiers « _Doublons », « _Retirées de jw.org », « _Non reconnues » et « _Remplacées ».
+
+## 7. Liens, recherche et nouveautés
+- « Fichier > Liens jw.org… » : collez des liens de vidéos ou de catégories.
+- « Filtrer » réduit la liste ; « Chercher dans tout jw.org » cherche dans tout le catalogue.
+- « Outils > Nouveautés » montre les vidéos apparues depuis votre dernière visite.
+
+## 8. Exports PDF et Excel
+- « Fichier > Exporter… » : choisissez les vidéos, le format et le dossier.
+- Le PDF est créé avec Microsoft Edge.
+
+## 9. Dépannage
+- Windows Defender peut bloquer un programme récent et non signé. Vérifiez l'historique de protection.
+- Après une coupure, relancez le même téléchargement : il reprend.
+- Le journal (« Fichier > Journal ») liste les téléchargements et les erreurs.

@@ -1,5 +1,8 @@
 # Historique
 
+## 4.2.0
+- Nouvelle icône, menus complets, mode d'emploi (F1), fenêtre À propos.
+
 ## 4.1.0
 - Couleurs de l'arbre, liste en vraies colonnes (dont Sous-titres), menu Fichier, Paramètres, Aide.
 - Double-clic pour tout déplier, boutons pour tout cocher, gros boutons d'action.

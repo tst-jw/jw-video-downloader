@@ -266,6 +266,7 @@ fn main() -> eframe::Result {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1200.0, 750.0])
             .with_title(format!("{APP_NAME} {VERSION}")),
+            .with_icon(egui::IconData { rgba: include_bytes!("../assets/icon.rgba").to_vec(), width: 256, height: 256 }),
         ..Default::default()
     };
     eframe::run_native(APP_NAME, opts, Box::new(|cc| Ok(Box::new(App::new(cc.egui_ctx.clone())))))

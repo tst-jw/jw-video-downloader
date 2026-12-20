@@ -1,5 +1,5 @@
 //! Étapes 5 à 7 : vérification, nouveautés, recherche, liens, exports, paramètres, historique.
-use crate::{analyse, api::{self, Media}, catalog::{self, Catalog}, download, export::{self, Filter, Source}, find, names, names_of, picks_of, plan, present,
+use crate::{analyse, api::{self, Media}, catalog::{self, Catalog}, download, export::{self, Filter, Source}, find, names, names_of, picks_of, plan, present, set_checked,
             settings::Settings, verify, App, Msg};
 use eframe::egui;
 use std::{collections::HashSet, path::{Path, PathBuf}, sync::{atomic::AtomicBool, mpsc, Arc, Mutex}, thread};
@@ -14,6 +14,9 @@ pub struct Panels {
     pub ask_news: bool,
     news: Option<(Videos, String)>,
     settings: bool,
+    page: u8, // 0 : téléchargement, 1 : renommage
+    manual: bool,
+    about: bool,
     backup: Option<Settings>,
     sample: String,
     notice: Option<(&'static str, String)>,
@@ -331,33 +334,106 @@ impl App {
         self.status = message;
     }
 
+    /// Coche ou décoche les vidéos affichées (menu Sélection).
+    fn check_shown(&mut self, value: impl Fn(&crate::Row) -> bool) {
+        let f = self.ui.filter.clone();
+        for r in self.rows.iter_mut().filter(|r| matches(&r.m.title, &f)) { r.checked = value(r); }
+        self.keep_rows();
+    }
+
+    fn open_settings(&mut self, page: u8) {
+        self.ui.settings = true;
+        self.ui.page = page;
+        self.ui.backup = Some(self.s.clone());
+        if self.ui.sample.is_empty() { self.ui.sample = SAMPLE.into(); }
+    }
+
     pub(crate) fn menu(&mut self, ui: &mut egui::Ui) {
         let idle = self.busy.is_none();
+        let item = |ui: &mut egui::Ui, on: bool, text: &str| {
+            let hit = ui.add_enabled(on, egui::Button::new(text)).clicked();
+            if hit { ui.close_menu(); }
+            hit
+        };
         ui.menu_button("Fichier", |ui| {
-            if ui.add_enabled(idle, egui::Button::new("Liens jw.org…")).clicked() { self.ui.links = Some(String::new()); ui.close_menu(); }
-            if ui.add_enabled(idle, egui::Button::new("Exporter…")).clicked() { self.ui.export = Some((Source::Shown, Filter::All, true, true)); ui.close_menu(); }
-            if ui.button("Historique").clicked() { self.ui.history = true; ui.close_menu(); }
-            if ui.button("Journal").clicked() {
+            if item(ui, idle, "Liens jw.org…") { self.ui.links = Some(String::new()); }
+            if item(ui, idle, "Exporter…") { self.ui.export = Some((Source::Shown, Filter::All, true, true)); }
+            if item(ui, true, "Historique") { self.ui.history = true; }
+            if item(ui, true, "Journal") {
                 let p = download::log_path(Path::new(self.s.dossier.trim()));
                 if p.exists() { open(&p); } else { self.status = "Le journal est vide pour l'instant.".into(); }
-                ui.close_menu();
+            }
+            if item(ui, true, "Ouvrir le dossier des vidéos") {
+                let p = PathBuf::from(self.s.dossier.trim());
+                if p.is_dir() { open(&p); } else { self.status = "Le dossier racine n'existe pas encore.".into(); }
             }
             ui.separator();
-            if ui.button("Quitter").clicked() { ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close); }
+            if item(ui, true, "Quitter") { ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close); }
+        });
+        ui.menu_button("Sélection", |ui| {
+            if item(ui, true, "Tout cocher") { self.check_shown(|_| true); }
+            if item(ui, true, "Tout décocher") { self.check_shown(|_| false); }
+            if item(ui, true, "Cocher à télécharger") { self.check_shown(|r| r.found.is_none() && r.size > 0); }
+            if item(ui, true, "Vider la sélection") { self.clear_selection(); }
+        });
+        ui.menu_button("Outils", |ui| {
+            if item(ui, idle, "Analyser le dossier racine") { self.start_analysis(); }
+            if item(ui, idle, "Vérifier sur jw.org") { self.start_verify(); }
+            if item(ui, idle, "Nouveautés") { self.start_news(); }
         });
         ui.menu_button("Paramètres", |ui| {
-            if ui.add_enabled(idle, egui::Button::new("Paramètres…")).clicked() {
-                self.ui.settings = true;
-                self.ui.backup = Some(self.s.clone());
-                if self.ui.sample.is_empty() { self.ui.sample = SAMPLE.into(); }
-                ui.close_menu();
-            }
+            if item(ui, idle, "Téléchargement…") { self.open_settings(0); }
+            if item(ui, idle, "Renommage…") { self.open_settings(1); }
+            ui.add_enabled_ui(idle, |ui| {
+                ui.menu_button("Langue", |ui| {
+                    let mut chosen = None;
+                    egui::ScrollArea::vertical().max_height(400.0).show(ui, |ui| {
+                        for l in &self.langs {
+                            if ui.selectable_label(l.code == self.s.langue, l.label()).clicked() && l.code != self.s.langue { chosen = Some(l.code.clone()); }
+                        }
+                    });
+                    if let Some(code) = chosen { self.s.langue = code; self.reset_language(); ui.close_menu(); }
+                });
+            });
         });
         ui.menu_button("Aide", |ui| {
-            if ui.button("À propos").clicked() {
-                self.ui.notice = Some(("À propos", format!("{}\nVersion {}", crate::APP_NAME, crate::VERSION)));
-                ui.close_menu();
-            }
+            if item(ui, true, "Mode d'emploi    F1") { self.ui.manual = true; }
+            ui.hyperlink_to("Site jw.org", "https://www.jw.org/");
+            if item(ui, true, "À propos") { self.ui.about = true; }
+        });
+    }
+
+    pub(crate) fn clear_selection(&mut self) {
+        self.chosen.clear();
+        self.excluded.clear();
+        for n in &mut self.roots { set_checked(n, false); }
+        for r in &mut self.rows { r.checked = false; }
+    }
+
+    fn help_windows(&mut self, ctx: &egui::Context) {
+        if ctx.input(|i| i.key_pressed(egui::Key::F1)) { self.ui.manual = true; }
+        egui::Window::new("Mode d'emploi").open(&mut self.ui.manual).default_size([640.0, 480.0]).show(ctx, |ui| {
+            egui::ScrollArea::vertical().show(ui, |ui| {
+                for line in include_str!("../MODE-EMPLOI.md").lines().skip(1) {
+                    match line.strip_prefix("## ") {
+                        Some(title) => { ui.add_space(8.0); ui.strong(title); }
+                        None if !line.is_empty() => { ui.label(line.replacen("- ", "• ", 1)); }
+                        None => {}
+                    }
+                }
+            });
+        });
+        egui::Window::new("À propos").open(&mut self.ui.about).collapsible(false).resizable(false).show(ctx, |ui| {
+            ui.vertical_centered(|ui| {
+                ui.heading(crate::APP_NAME);
+                ui.label(format!("Version {}", crate::VERSION));
+                ui.add_space(8.0);
+                ui.label("Télécharge les vidéos de jw.org avec les liens officiels de l'API jw.org.");
+                ui.add_space(8.0);
+                ui.label("Développé par tst");
+                ui.hyperlink_to("Projet sur GitHub", "https://github.com/tst-jw/jw-video-downloader");
+                ui.label("© tst");
+            });
         });
     }
 
@@ -388,6 +464,7 @@ impl App {
         self.news_windows(ctx);
         self.settings_window(ctx);
         self.notice_window(ctx);
+        self.help_windows(ctx);
         self.links_window(ctx);
         self.export_window(ctx);
         if self.ui.history {
@@ -518,9 +595,10 @@ impl App {
         let height = ctx.screen_rect().height() - 120.0;
         egui::Window::new(format!("{} - Paramètres", crate::APP_NAME)).id(egui::Id::new("settings"))
             .open(&mut open_flag).collapsible(false).default_width(860.0).show(ctx, |ui| {
+            let page = self.ui.page;
             let s = &mut self.s;
             egui::ScrollArea::vertical().max_height(height).show(ui, |ui| {
-                section(ui, "Téléchargement", |ui| {
+                if page == 0 { section(ui, "Téléchargement", |ui| {
                     ui.horizontal(|ui| {
                         ui.label("Dossier racine :");
                         ui.add(egui::TextEdit::singleline(&mut s.dossier).desired_width(560.0));
@@ -574,8 +652,8 @@ impl App {
                             for (k, n) in choices { ui.selectable_value(&mut s.scan_demarrage, k.to_string(), n); }
                         });
                     });
-                });
-                section(ui, "Renommage des fichiers", |ui| {
+                }); }
+                if page == 1 { section(ui, "Renommage des fichiers", |ui| {
                     for (key, name) in [
                         ("SupprExclam", "Supprimer les points d'exclamation « ! »"),
                         ("DeuxPointsVirgule", "Remplacer les deux-points par une virgule : « Jésus : sa vie » → « Jésus, sa vie » (sinon par un tiret)"),
@@ -596,11 +674,7 @@ impl App {
 • Les règles s'appliquent aux prochains téléchargements. Les fichiers déjà présents gardent leur nom actuel.\n\
 • Tant que le nom d'origine fait partie des noms, ces fichiers restent reconnus : rien n'est retéléchargé.\n\
 • Après un changement, cliquez sur « Analyser le dossier racine » : rien n'est modifié sans votre accord.");
-                });
-                section(ui, "À propos", |ui| {
-                    ui.label(format!("{}\nVersion {}\n\nTélécharge les vidéos de jw.org avec les liens officiels de l'API jw.org.", crate::APP_NAME, crate::VERSION));
-                    if ui.button("Historique des versions").clicked() { self.ui.history = true; }
-                });
+                }); }
             });
             ui.separator();
             ui.horizontal(|ui| {
