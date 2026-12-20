@@ -157,7 +157,7 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
         let mut hit = codes.iter().find_map(|x| by_code.get(&x.to_lowercase())).map(|(k, f)| (k.clone(), f.clone(), "le nom d'origine"));
         if let Some((_, f, _)) = &hit {
             if f.filesize > 0 && f.filesize != size {
-                rows.push(Proposal::info("Incomplète", file, tf("Taille différente de celle de jw.org ({0} au lieu de {1} octets) : fichier incomplet ou vidéo mise à jour. Voir « Vérifier sur jw.org ».", &[&size, &f.filesize])));
+                rows.push(Proposal::info("Incomplète", file, tf("Taille différente de celle de jw.org ({0} au lieu de {1} octets) : fichier incomplet ou vidéo mise à jour. Voir « Contrôler mes fichiers ».", &[&size, &f.filesize])));
                 continue;
             }
         }

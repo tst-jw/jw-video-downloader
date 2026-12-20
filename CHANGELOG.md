@@ -1,6 +1,7 @@
 # Historique
 
 ## 4.5.0
+- Boutons renommés : « Contrôler mes fichiers » et « Nouvelles vidéos ».
 - Fenêtres au milieu, tri des vidéos à part, langue jamais recouverte.
 - Les vidéos retirées de jw.org sont rangées dans le dossier de leur langue.
 - Analyse : tableau avec en-têtes triables, croix de fermeture. Mode d'emploi et historique : bouton Fermer. Langues dans un sous-menu.

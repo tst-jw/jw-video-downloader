@@ -34,13 +34,13 @@
 
 ## 6. Analyser et vérifier le dossier
 - « Analyser le dossier racine » reconnaît les vidéos et propose de les renommer, déplacer ou mettre de côté les doublons.
-- « Vérifier sur jw.org » signale les vidéos abîmées, mises à jour ou retirées.
+- « Contrôler mes fichiers » signale les vidéos abîmées, mises à jour ou retirées.
 - Seules les lignes cochées sont appliquées. Rien n'est supprimé : voir les dossiers « _Doublons », « _Retirées de jw.org », « _Non reconnues » et « _Remplacées ».
 
 ## 7. Liens, recherche et nouveautés
 - « Outils > Télécharger un lien jw.org » : collez des liens de vidéos ou de catégories.
 - « Filtrer » réduit la liste ; « Chercher dans tout jw.org » cherche dans tout le catalogue.
-- « Outils > Vérifier les nouveautés sur jw.org » montre les vidéos apparues depuis votre dernière visite.
+- « Outils > Nouvelles vidéos » montre les vidéos apparues depuis votre dernière visite.
 
 ## 8. Exports PDF et Excel
 - « Fichier > Exporter une liste… » : choisissez les vidéos, le format et le dossier.

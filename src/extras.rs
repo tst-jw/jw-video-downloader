@@ -408,8 +408,8 @@ impl App {
         ui.menu_button(t("Outils"), |ui| {
             roomy(ui);
             if item(ui, idle, t("Analyser le dossier racine")) { self.start_analysis(); }
-            if item(ui, idle, t("Vérifier sur jw.org")) { self.start_verify(); }
-            if item(ui, idle, t("Vérifier les nouveautés sur jw.org")) { self.start_news(); }
+            if item(ui, idle, t("Contrôler mes fichiers")) { self.start_verify(); }
+            if item(ui, idle, t("Nouvelles vidéos")) { self.start_news(); }
             if item(ui, idle, t("Télécharger un lien jw.org")) { self.ui.links = Some(String::new()); }
         });
         ui.menu_button(t("Paramètres"), |ui| {
@@ -523,8 +523,8 @@ impl App {
         }
         if icon_button(ui, Icon::Download, t("Télécharger la sélection"), true).clicked() { self.start_download(); }
         if icon_button(ui, Icon::Search, t("Analyser le dossier racine"), false).clicked() { self.start_analysis(); }
-        if icon_button(ui, Icon::Check, t("Vérifier sur jw.org"), false).clicked() { self.start_verify(); }
-        if icon_button(ui, Icon::Star, t("Vérifier les nouveautés sur jw.org"), false).clicked() { self.start_news(); }
+        if icon_button(ui, Icon::Check, t("Contrôler mes fichiers"), false).clicked() { self.start_verify(); }
+        if icon_button(ui, Icon::Star, t("Nouvelles vidéos"), false).clicked() { self.start_news(); }
     }
 
     pub(crate) fn filter_bar(&mut self, ui: &mut egui::Ui) {
@@ -670,7 +670,7 @@ impl App {
         if self.ui.ask_news {
             let (mut yes, mut no, mut never) = (false, false, false);
             let mut open = true;
-            egui::Window::new(t("Nouveautés")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).open(&mut open).collapsible(false).show(ctx, |ui| {
+            egui::Window::new(t("Nouvelles vidéos")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).open(&mut open).collapsible(false).show(ctx, |ui| {
                 ui.set_min_size(egui::vec2(640.0, 180.0));
                 ui.label(t("Rechercher les nouvelles vidéos et les vidéos mises à jour sur jw.org ?"));
                 ui.horizontal(|ui| {
@@ -687,7 +687,7 @@ impl App {
         let Some((list, text)) = &self.ui.news else { return };
         let (mut show, mut close) = (false, false);
         let mut open = true;
-        egui::Window::new(t("Nouveautés")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).id(egui::Id::new("news_result")).open(&mut open).collapsible(false).show(ctx, |ui| {
+        egui::Window::new(t("Nouvelles vidéos")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).id(egui::Id::new("news_result")).open(&mut open).collapsible(false).show(ctx, |ui| {
             ui.set_min_size(egui::vec2(640.0, 320.0));
             ui.label(text);
             ui.horizontal(|ui| { show = ui.add_enabled(!list.is_empty(), egui::Button::new(t("Les afficher dans la liste"))).clicked(); close = close_button(ui); });

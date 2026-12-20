@@ -72,5 +72,5 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
     }
     cache.save();
     let summary = tf("{0} vidéo(s) dans le dossier, {1} identique(s) à jw.org, {2} à signaler.", &[&total, &ok, &rows.len()]);
-    Ok(Report { title: "Vérification sur jw.org", root, rows, summary })
+    Ok(Report { title: "Contrôle de mes fichiers", root, rows, summary })
 }
