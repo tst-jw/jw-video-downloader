@@ -282,7 +282,7 @@ impl App {
                         let text = RichText::new(t(r.subs)).color(tone(ui, subs_color(r.subs)));
                         match file {
                             Some(f) => {
-                                let link = egui::Label::new(text.underline()).sense(egui::Sense::click());
+                                let link = egui::Label::new(text.color(LINK_BLUE).underline()).sense(egui::Sense::click());
                                 if ui.add(link).on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(t("Ouvrir les sous-titres")).clicked() { convert::edit(s, &f); }
                             }
                             None => { ui.label(text); }

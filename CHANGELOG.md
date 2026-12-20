@@ -1,6 +1,7 @@
 # Historique
 
-## 4.7.1
+## 4.7.2
+- Le lien « Téléchargés » des sous-titres est bleu, comme le lien de la vidéo.
 - Conversion des sous-titres : pied de page et traits comme dans le modèle ; PDF produit par Word.
 
 ## 4.7.0
