@@ -21,6 +21,7 @@ pub const APP_NAME: &str = "JW Video Downloader";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 const GREEN: Color32 = Color32::from_rgb(0, 130, 0);
 const DARK_RED: Color32 = Color32::from_rgb(139, 0, 0);
+const QUALITIES: [&str; 6] = ["Meilleure dispo", "1080p", "720p", "480p", "360p", "240p"];
 
 struct Node {
     key: String,
@@ -291,7 +292,7 @@ impl eframe::App for App {
                 ui.horizontal(|ui| {
                     ui.label("Qualité :");
                     egui::ComboBox::from_id_salt("quality").selected_text(self.s.qualite.clone()).show_ui(ui, |ui| {
-                        for q in ["240p", "360p", "480p", "720p"] {
+                        for q in QUALITIES {
                             changed |= ui.selectable_value(&mut self.s.qualite, q.to_string(), q).changed();
                         }
                     });
@@ -301,10 +302,10 @@ impl eframe::App for App {
                     }
                     ui.separator();
                     ui.checkbox(&mut self.s.limite_vitesse, "Limiter la vitesse à");
-                    ui.add(egui::DragValue::new(&mut self.s.vitesse_max).range(1..=1000).suffix(" Mo/s"));
+                    ui.add(egui::DragValue::new(&mut self.s.vitesse_max).range(0.5..=100.0).speed(0.5).suffix(" Mo/s"));
                     ui.separator();
                     ui.label("En parallèle :");
-                    ui.add(egui::DragValue::new(&mut self.s.simultanes).range(1..=3));
+                    ui.add(egui::DragValue::new(&mut self.s.simultanes).range(1..=4));
                 });
             });
             if changed { self.refresh(); }

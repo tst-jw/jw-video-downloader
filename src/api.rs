@@ -52,7 +52,7 @@ impl Media {
     /// Fichier mp4 le plus proche de la qualité demandée (la plus haute ≤ demandée, sinon la plus basse).
     /// `subtitled` : préférer la version avec sous-titres incrustés.
     pub fn pick(&self, quality: &str, subtitled: bool) -> Option<&VFile> {
-        let want = height(quality);
+        let want = if quality.starts_with("Meilleure") { u32::MAX } else { height(quality) };
         let mut v: Vec<(u32, &VFile)> = self.files.iter()
             .filter(|f| f.mimetype == "video/mp4" && !f.url.is_empty()).map(|f| (height(&f.label), f)).collect();
         if v.iter().any(|x| x.1.subtitled == subtitled) { v.retain(|x| x.1.subtitled == subtitled); }

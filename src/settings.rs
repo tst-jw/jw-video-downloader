@@ -26,7 +26,7 @@ pub struct Settings {
     pub pdf_sommaire: bool,
     pub simultanes: u32,
     pub limite_vitesse: bool,
-    pub vitesse_max: u32,
+    pub vitesse_max: f64,
     pub nouveautes: bool,
     /// demander / toujours / jamais
     pub scan_demarrage: String,
@@ -61,7 +61,7 @@ impl Default for Settings {
             pdf_sommaire: true,
             simultanes: 1,
             limite_vitesse: false,
-            vitesse_max: 5,
+            vitesse_max: 5.0,
             nouveautes: true,
             scan_demarrage: "demander".into(),
             rangement: "virgule".into(),

@@ -14,6 +14,9 @@ pub struct Panels {
     pub ask_news: bool,
     news: Option<(Videos, String)>,
     settings: bool,
+    backup: Option<Settings>,
+    sample: String,
+    notice: Option<(&'static str, String)>,
     links: Option<String>,
     history: bool,
     export: Option<(Source, Filter, bool, bool)>,
@@ -41,11 +44,27 @@ pub fn matches(title: &str, words: &str) -> bool {
     plain(words).split_whitespace().all(|w| t.contains(w))
 }
 
+/// « %C3%A8 » -> « è ».
+fn percent_decode(t: &str) -> String {
+    let b = t.as_bytes();
+    let (mut out, mut i) = (Vec::new(), 0);
+    while i < b.len() {
+        let hex = |c: u8| (c as char).to_digit(16).map(|d| d as u8);
+        match (b[i], b.get(i + 1).and_then(|&c| hex(c)), b.get(i + 2).and_then(|&c| hex(c))) {
+            (b'%', Some(h), Some(l)) => { out.push(h * 16 + l); i += 3; }
+            (c, ..) => { out.push(c); i += 1; }
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
 /// (clés de vidéos, clés de catégories) trouvées dans un texte collé.
 fn parse_links(text: &str) -> (Vec<String>, Vec<String>) {
     let (mut videos, mut cats) = (Vec::new(), Vec::new());
+    let text = percent_decode(text).replace("&amp;", "&");
     for link in text.split(|c: char| c.is_whitespace() || c == ',' || c == ';') {
         let mut after_categories = false;
+        let before = videos.len() + cats.len();
         for part in link.split(['/', '?', '&', '#', '=']).filter(|p| !p.is_empty()) {
             if (part.starts_with("pub-") || part.starts_with("docid-")) && part.ends_with("_VIDEO") {
                 // « pub-x_F_1_VIDEO » -> « pub-x_1_VIDEO »
@@ -57,7 +76,14 @@ fn parse_links(text: &str) -> (Vec<String>, Vec<String>) {
             } else if after_categories && !cats.iter().any(|c| c == part) {
                 cats.push(part.to_string());
             }
-            after_categories = part == "categories";
+            after_categories = part == "categories" || part == "category";
+        }
+        if videos.len() + cats.len() == before {
+            let value = |name: &str| link.split(['?', '&', '#']).find_map(|p| p.strip_prefix(name)).filter(|v| !v.is_empty());
+            let track = value("track=").unwrap_or("1");
+            let key = value("docid=").map(|d| format!("docid-{d}_{track}_VIDEO"))
+                .or_else(|| value("pub=").map(|p| format!("pub-{p}_{track}_VIDEO")));
+            if let Some(k) = key { if !videos.contains(&k) { videos.push(k); } }
         }
     }
     (videos, cats)
@@ -74,6 +100,21 @@ fn free_space(dir: &Path) -> Option<u64> {
 }
 #[cfg(not(windows))]
 fn free_space(_: &Path) -> Option<u64> { None }
+
+const SAMPLE: &str = "Jésus : « Que ton Royaume vienne ! » Pourquoi prier ? Ce que dit la Bible";
+
+fn section(ui: &mut egui::Ui, title: &str, body: impl FnOnce(&mut egui::Ui)) {
+    ui.group(|ui| { ui.set_width(ui.available_width()); ui.strong(title); body(ui); });
+    ui.add_space(6.0);
+}
+
+fn hint(ui: &mut egui::Ui, text: &str) { ui.label(egui::RichText::new(text).weak()); }
+
+fn browse(dir: &mut String, title: &str) {
+    let mut d = rfd::FileDialog::new().set_title(title);
+    if Path::new(dir.as_str()).is_dir() { d = d.set_directory(dir.as_str()); }
+    if let Some(p) = d.pick_folder() { *dir = p.display().to_string(); }
+}
 
 fn gb(b: u64) -> String { format!("{:.2} Go", b as f64 / (1u64 << 30) as f64) }
 
@@ -122,7 +163,7 @@ impl App {
         if let Err(e) = std::fs::create_dir_all(&root) { self.status = format!("Dossier inaccessible : {e}"); return; }
         let o = download::Options {
             root, lang: self.s.langue.clone(), sub_format: self.s.format_sous_titres.clone(),
-            limit: if self.s.limite_vitesse { self.s.vitesse_max as u64 * 1048576 } else { 0 },
+            limit: if self.s.limite_vitesse { (self.s.vitesse_max.max(0.1) * 1048576.0) as u64 } else { 0 },
             parallel: self.s.simultanes as usize,
         };
         let cancel = Arc::new(AtomicBool::new(false));
@@ -167,12 +208,18 @@ impl App {
     }
 
     pub(crate) fn news(&mut self, list: Videos, updated: Option<analyse::Report>) {
-        self.status = format!("{} nouvelle(s) vidéo(s), {} mise(s) à jour.", list.len(), updated.as_ref().map_or(0, |r| r.rows.len()));
-        if !list.is_empty() {
-            let mut text = format!("{} nouvelle(s) vidéo(s) sur jw.org depuis votre dernière visite :\n", list.len());
-            for (m, _) in list.iter().take(12) { text.push_str(&format!("\n• {}", m.title)); }
-            self.ui.news = Some((list, text));
-        }
+        let list = if self.s.nouveautes { list } else { Vec::new() };
+        let changed = updated.as_ref().map_or(0, |r| r.rows.len());
+        self.status = format!("{} nouvelle(s) vidéo(s), {changed} mise(s) à jour.", list.len());
+        let mut text = if list.is_empty() {
+            "Aucune nouvelle vidéo sur jw.org depuis votre dernière visite.".to_string()
+        } else {
+            format!("{} nouvelle(s) vidéo(s) sur jw.org depuis votre dernière visite :\n", list.len())
+        };
+        for (m, _) in list.iter().take(12) { text.push_str(&format!("\n• {}", m.title)); }
+        if list.len() > 12 { text.push_str(&format!("\n… et {} autre(s)", list.len() - 12)); }
+        text.push_str(&format!("\n\nVidéos de votre dossier mises à jour sur jw.org : {changed}."));
+        self.ui.news = Some((list, text));
         self.report = updated;
     }
 
@@ -197,13 +244,18 @@ impl App {
             if !lang.is_empty() && lang != self.s.langue { self.s.langue = lang; self.reset_language(); }
         }
         let (videos, cats) = parse_links(text);
-        if videos.is_empty() && cats.is_empty() { self.status = "Aucun lien reconnu.".into(); return; }
+        if videos.is_empty() && cats.is_empty() {
+            self.status = "Aucun lien reconnu.".into();
+            self.ui.notice = Some(("Liens jw.org", format!("Aucun lien reconnu dans :\n{}", text.trim())));
+            return;
+        }
         self.task(move |s, cancel, send| {
             let (mut list, mut bad): (Videos, usize) = (Vec::new(), 0);
             for key in videos {
                 match api::media_item(&s.langue, &key) {
                     Ok(Some(m)) => { let path = api::category_path(&s.langue, &m.primary).unwrap_or_default(); list.push((m, path)); }
-                    _ => bad += 1,
+                    Ok(None) => bad += 1,
+                    Err(e) => { bad += 1; send(Msg::Status(e)); }
                 }
             }
             for key in cats {
@@ -220,6 +272,7 @@ impl App {
             }
             let mut msg = format!("{} vidéo(s) trouvée(s) depuis le(s) lien(s).", list.len());
             if bad > 0 { msg.push_str(&format!(" {bad} lien(s) introuvable(s) dans cette langue.")); }
+            if list.is_empty() { send(Msg::Failed(format!("Liens : aucune vidéo trouvée dans la langue {}. {bad} lien(s) introuvable(s).", s.langue))); return; }
             send(Msg::Found(list, msg, true));
         });
     }
@@ -303,6 +356,7 @@ impl App {
         self.confirm_window(ctx);
         self.news_windows(ctx);
         self.settings_window(ctx);
+        self.notice_window(ctx);
         self.links_window(ctx);
         self.export_window(ctx);
         if self.ui.history {
@@ -402,11 +456,11 @@ impl App {
             if yes || no || never { self.ui.ask_news = false; }
             if yes && self.busy.is_none() { self.start_news(); }
         }
-        let Some((_, text)) = &self.ui.news else { return };
+        let Some((list, text)) = &self.ui.news else { return };
         let (mut show, mut close) = (false, false);
-        egui::Window::new("Nouvelles vidéos").collapsible(false).show(ctx, |ui| {
+        egui::Window::new("Nouveautés").id(egui::Id::new("news_result")).collapsible(false).show(ctx, |ui| {
             ui.label(text);
-            ui.horizontal(|ui| { show = ui.button("Les afficher dans la liste").clicked(); close = ui.button("Fermer").clicked(); });
+            ui.horizontal(|ui| { show = ui.add_enabled(!list.is_empty(), egui::Button::new("Les afficher dans la liste")).clicked(); close = ui.button("Fermer").clicked(); });
         });
         if show {
             if let Some((list, _)) = self.ui.news.take() {
@@ -417,48 +471,125 @@ impl App {
         if close { self.ui.news = None; }
     }
 
+    fn notice_window(&mut self, ctx: &egui::Context) {
+        let Some((title, text)) = &self.ui.notice else { return };
+        let mut ok = false;
+        egui::Window::new(*title).id(egui::Id::new("notice")).collapsible(false).show(ctx, |ui| {
+            ui.label(text);
+            ok = ui.button("OK").clicked();
+        });
+        if ok { self.ui.notice = None; }
+    }
+
     fn settings_window(&mut self, ctx: &egui::Context) {
         if !self.ui.settings { return; }
-        let ad = self.s.audiodescription;
-        let mut open_flag = true;
-        let mut close = false;
-        egui::Window::new("Paramètres").open(&mut open_flag).collapsible(false).show(ctx, |ui| {
-            ui.label("Dossier racine :");
-            ui.add(egui::TextEdit::singleline(&mut self.s.dossier).desired_width(520.0));
-            ui.separator();
-            ui.label("Rangement :");
-            for (key, name) in LAYOUTS { ui.radio_value(&mut self.s.rangement, key.to_string(), name); }
-            if self.s.rangement == "modele" {
-                ui.add(egui::TextEdit::singleline(&mut self.s.modele_dossier).desired_width(520.0));
-                ui.label("Balises : {Catégorie} {Sous-catégorie} {Année} {Langue} {Chemin}. « \\ » crée un sous-dossier.");
-            }
-            ui.separator();
-            ui.label("Noms des fichiers :");
-            for (key, name) in [("SupprExclam", "Supprimer « ! »"), ("DeuxPointsVirgule", "Remplacer « : » par « , »"),
-                                ("QuestionVirgule", "« ? » suivi de texte devient « , »"), ("CodeOrigine", "Ajouter le nom d'origine entre parenthèses"),
-                                ("SupprGuillemets", "Supprimer les guillemets"), ("EspacesNormaux", "Remplacer les espaces insécables")] {
-                let mut v = self.s.regles.get(key).copied().unwrap_or(key != "SupprGuillemets");
-                if ui.checkbox(&mut v, name).changed() { self.s.regles.insert(key.to_string(), v); }
-            }
-            ui.separator();
-            ui.checkbox(&mut self.s.sous_titres, "Vidéos avec sous-titres incrustés");
-            ui.checkbox(&mut self.s.audiodescription, "Inclure l'audiodescription");
-            ui.label("Nouveautés au démarrage :");
-            ui.horizontal(|ui| {
-                for (k, n) in [("demander", "Demander"), ("toujours", "Toujours"), ("jamais", "Jamais")] {
-                    ui.radio_value(&mut self.s.scan_demarrage, k.to_string(), n);
-                }
+        let (mut open_flag, mut save, mut cancel) = (true, false, false);
+        let height = ctx.screen_rect().height() - 120.0;
+        egui::Window::new(format!("{} - Paramètres", crate::APP_NAME)).id(egui::Id::new("settings"))
+            .open(&mut open_flag).collapsible(false).default_width(860.0).show(ctx, |ui| {
+            let s = &mut self.s;
+            egui::ScrollArea::vertical().max_height(height).show(ui, |ui| {
+                section(ui, "Téléchargement", |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label("Dossier racine :");
+                        ui.add(egui::TextEdit::singleline(&mut s.dossier).desired_width(560.0));
+                        if ui.button("Parcourir…").clicked() { browse(&mut s.dossier, "Dossier racine où enregistrer toutes les vidéos"); }
+                    });
+                    ui.horizontal(|ui| {
+                        ui.label("Qualité :");
+                        egui::ComboBox::from_id_salt("s_quality").selected_text(s.qualite.clone()).show_ui(ui, |ui| {
+                            for q in crate::QUALITIES { ui.selectable_value(&mut s.qualite, q.to_string(), q); }
+                        });
+                        ui.checkbox(&mut s.sous_titres, "Sous-titres incrustés (si jw.org les propose)");
+                    });
+                    ui.horizontal(|ui| {
+                        ui.label("Rangement :");
+                        let current = LAYOUTS.iter().find(|l| l.0 == s.rangement).map_or("", |l| l.1);
+                        egui::ComboBox::from_id_salt("s_layout").selected_text(current).width(430.0).show_ui(ui, |ui| {
+                            for (key, name) in LAYOUTS { ui.selectable_value(&mut s.rangement, key.to_string(), name); }
+                        });
+                    });
+                    ui.horizontal(|ui| {
+                        ui.label("Modèle :");
+                        ui.add_enabled(s.rangement == "modele", egui::TextEdit::singleline(&mut s.modele_dossier).desired_width(500.0));
+                    });
+                    hint(ui, "Balises : {Catégorie} {Sous-catégorie} {Année} {Langue}. « \\ » crée un sous-dossier dans le dossier.");
+                    s.sous_dossier = s.rangement != "racine";
+                    let path = ["JW Télédiffusion".to_string(), "Émissions mensuelles".to_string()];
+                    let example = PathBuf::from(&s.dossier).join(names::target_dir(&path, s, "2024-01-01"));
+                    ui.colored_label(egui::Color32::from_rgb(31, 58, 95), format!("Exemple : {}", example.display()));
+                    hint(ui, "L'outil cherche les vidéos déjà téléchargées dans le dossier racine et tous ses sous-dossiers (sauf « _Doublons », « _Retirées de jw.org », « _Non reconnues », « _Remplacées »). Après un changement de rangement, « Analyser le dossier racine » propose de déplacer les vidéos.");
+                    ui.horizontal(|ui| {
+                        ui.checkbox(&mut s.sous_titres_fichier, "Télécharger aussi les sous-titres dans un fichier séparé (même nom que la vidéo)");
+                        egui::ComboBox::from_id_salt("s_format").selected_text(format!(".{}", s.format_sous_titres)).width(70.0).show_ui(ui, |ui| {
+                            for f in ["srt", "vtt"] { ui.selectable_value(&mut s.format_sous_titres, f.to_string(), format!(".{f}")); }
+                        });
+                    });
+                    ui.checkbox(&mut s.audiodescription, "Inclure la catégorie « Audiodescription » (dans la colonne Catégories, « Tout cocher » et les téléchargements)");
+                    ui.horizontal(|ui| {
+                        ui.label("Téléchargements simultanés :");
+                        ui.add(egui::DragValue::new(&mut s.simultanes).range(1..=4));
+                        ui.add_space(20.0);
+                        ui.checkbox(&mut s.limite_vitesse, "Limiter la vitesse à");
+                        ui.add(egui::DragValue::new(&mut s.vitesse_max).range(0.5..=100.0).speed(0.5));
+                        ui.label("Mo/s au total");
+                    });
+                    ui.checkbox(&mut s.nouveautes, "Au démarrage, signaler les nouvelles vidéos de jw.org depuis la dernière visite");
+                    ui.horizontal(|ui| {
+                        ui.label("Au démarrage, rechercher sur jw.org :");
+                        let choices = [("demander", "Toujours demander"), ("toujours", "Toujours"), ("jamais", "Jamais")];
+                        let current = choices.iter().find(|c| c.0 == s.scan_demarrage).map_or("", |c| c.1);
+                        egui::ComboBox::from_id_salt("s_scan").selected_text(current).show_ui(ui, |ui| {
+                            for (k, n) in choices { ui.selectable_value(&mut s.scan_demarrage, k.to_string(), n); }
+                        });
+                    });
+                });
+                section(ui, "Renommage des fichiers", |ui| {
+                    for (key, name) in [
+                        ("SupprExclam", "Supprimer les points d'exclamation « ! »"),
+                        ("DeuxPointsVirgule", "Remplacer les deux-points par une virgule : « Jésus : sa vie » → « Jésus, sa vie » (sinon par un tiret)"),
+                        ("QuestionVirgule", "Remplacer un point d'interrogation suivi d'un texte par une virgule : « Évolution ou conception ? La peau du requin » → « Évolution ou conception, La peau du requin »"),
+                        ("CodeOrigine", "Ajouter le nom d'origine jw.org entre parenthèses, ex. « (jwb-142_F_04_r720P) »"),
+                        ("SupprGuillemets", "Supprimer les guillemets « » et “ ”"),
+                        ("EspacesNormaux", "Remplacer les espaces insécables (devant « : », « ? », « ! ») par des espaces normaux"),
+                    ] {
+                        let mut v = s.regles.get(key).copied().unwrap_or(key != "SupprGuillemets");
+                        if ui.checkbox(&mut v, name).changed() { s.regles.insert(key.to_string(), v); }
+                    }
+                    hint(ui, "Toujours appliqué, car Windows refuse ces caractères : « ? » supprimé ; « / » et « \\ » remplacés par « - » ; * < > | \" remplacés par un espace. Les accents, apostrophes et virgules sont gardés.");
+                    ui.label("Aperçu (vous pouvez modifier le titre d'exemple) :");
+                    ui.add(egui::TextEdit::singleline(&mut self.ui.sample).desired_width(800.0));
+                    let code = if s.regles.get("CodeOrigine").copied().unwrap_or(true) { " (jwb-142_F_04_r720P)" } else { "" };
+                    ui.strong(format!("{}{code}.mp4", names::safe_name(&self.ui.sample, &s.regles)));
+                    ui.colored_label(egui::Color32::from_rgb(120, 60, 0), "Ce qu'implique un changement de règle :\n\
+• Les règles s'appliquent aux prochains téléchargements. Les fichiers déjà présents gardent leur nom actuel.\n\
+• Tant que le nom d'origine fait partie des noms, ces fichiers restent reconnus : rien n'est retéléchargé.\n\
+• Après un changement, cliquez sur « Analyser le dossier racine » : rien n'est modifié sans votre accord.");
+                });
+                section(ui, "À propos", |ui| {
+                    ui.label(format!("{}\nVersion {}\n\nTélécharge les vidéos de jw.org avec les liens officiels de l'API jw.org.", crate::APP_NAME, crate::VERSION));
+                    if ui.button("Historique des versions").clicked() { self.ui.history = true; }
+                });
             });
-            close = ui.button("Enregistrer").clicked();
+            ui.separator();
+            ui.horizontal(|ui| {
+                if ui.button("Règles par défaut").clicked() { s.regles.clear(); }
+                ui.add_space(30.0);
+                save = ui.button("Enregistrer").clicked();
+                cancel = ui.button("Annuler").clicked();
+            });
         });
-        if close || !open_flag {
-            self.ui.settings = false;
-            self.s.sous_dossier = self.s.rangement != "racine";
-            let _ = self.s.save();
-            self.index = present::scan(&self.s.dossier);
-            self.refresh();
-            if ad != self.s.audiodescription { self.reset_language(); }
-        }
+        if !(save || cancel || !open_flag) { return; }
+        self.ui.settings = false;
+        let Some(old) = self.ui.backup.take() else { return };
+        if !save { self.s = old; return; }
+        let _ = self.s.save();
+        self.index = present::scan(&self.s.dossier);
+        self.refresh();
+        if old.audiodescription != self.s.audiodescription { self.reset_language(); }
+        self.status = if old.regles != self.s.regles || old.rangement != self.s.rangement || old.modele_dossier != self.s.modele_dossier {
+            "Règles de nommage ou rangement modifiés. Cliquez sur « Analyser le dossier racine » pour renommer ou déplacer les vidéos déjà présentes.".into()
+        } else { "Paramètres enregistrés.".into() };
     }
 
     fn links_window(&mut self, ctx: &egui::Context) {
@@ -504,7 +635,10 @@ impl App {
                 ui.radio_value(&mut self.s.export_format, "xlsx".to_string(), "Excel (.xlsx)");
             });
             ui.label("Dossier des exports (vide = dossier racine) :");
-            ui.add(egui::TextEdit::singleline(&mut self.s.export_dossier).desired_width(450.0));
+            ui.horizontal(|ui| {
+                ui.add(egui::TextEdit::singleline(&mut self.s.export_dossier).desired_width(420.0));
+                if ui.button("Parcourir…").clicked() { browse(&mut self.s.export_dossier, "Dossier des exports"); }
+            });
             ui.checkbox(&mut self.s.ouvrir_export, "Ouvrir le fichier après l'export");
             ui.collapsing("Contenu du PDF", |ui| {
                 ui.checkbox(&mut self.s.pdf_titre, "Titre");

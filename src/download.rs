@@ -166,7 +166,7 @@ fn subtitle(job: &Job, o: &Options) {
 pub fn run(jobs: Vec<Job>, o: Options, cancel: &AtomicBool, send: &(dyn Fn(Event) + Sync)) {
     let total: u64 = jobs.iter().filter(|j| !j.subs_only).map(|j| j.size).sum();
     let count = jobs.len();
-    let workers = o.parallel.clamp(1, 3).min(count.max(1));
+    let workers = o.parallel.clamp(1, 4).min(count.max(1));
     let limit = o.limit / workers as u64;
     let next = AtomicUsize::new(0);
     let (received, done, errors) = (AtomicU64::new(0), AtomicUsize::new(0), AtomicUsize::new(0));
