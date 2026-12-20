@@ -69,6 +69,35 @@ pub fn bar(ctx: &egui::Context) -> egui::Frame { frame(ctx, false, 12.0, 8.0) }
 pub fn side(ctx: &egui::Context) -> egui::Frame { frame(ctx, false, 10.0, 10.0) }
 pub fn center(ctx: &egui::Context) -> egui::Frame { frame(ctx, true, 14.0, 10.0) }
 
+#[derive(Clone, Copy)]
+pub enum Icon { Download, Search, Check, Star, Stop }
+
+/// Bouton avec son icône dans une pastille ronde.
+pub fn icon_button(ui: &mut egui::Ui, icon: Icon, text: &str, main: bool) -> egui::Response {
+    let mut label = egui::RichText::new(format!("        {text}")).size(15.0);
+    if main { label = label.color(Color32::WHITE); }
+    let mut button = egui::Button::new(label).min_size(egui::vec2(0.0, 36.0));
+    if main { button = button.fill(NAVY); }
+    let response = ui.add(button);
+    let c = egui::pos2(response.rect.left() + 21.0, response.rect.center().y);
+    let at = |x: f32, y: f32| c + egui::vec2(x, y);
+    let painter = ui.painter();
+    painter.circle_filled(c, 12.0, if main { Color32::from_rgb(52, 92, 142) } else { NAVY });
+    let line = Stroke::new(2.0_f32, SKY);
+    let path = |points: Vec<egui::Pos2>| { painter.add(egui::Shape::line(points, line)); };
+    match icon {
+        Icon::Download => { path(vec![at(0.0, -6.0), at(0.0, 3.0)]); path(vec![at(-4.0, -1.0), at(0.0, 3.0), at(4.0, -1.0)]); path(vec![at(-5.0, 6.0), at(5.0, 6.0)]); }
+        Icon::Search => { painter.circle_stroke(at(-1.5, -1.5), 4.5, line); path(vec![at(2.0, 2.0), at(6.0, 6.0)]); }
+        Icon::Check => path(vec![at(-5.0, 0.0), at(-1.5, 4.0), at(6.0, -4.0)]),
+        Icon::Star => path((0..=10).map(|i| {
+            let (a, r) = (i as f32 * std::f32::consts::PI / 5.0, if i % 2 == 0 { 7.0_f32 } else { 3.0 });
+            at(r * a.sin(), -r * a.cos())
+        }).collect()),
+        Icon::Stop => { painter.rect_filled(egui::Rect::from_center_size(c, egui::vec2(9.0, 9.0)), 1.0, SKY); }
+    }
+    response
+}
+
 /// Le logo dans la barre d'outils, réduit à 64 px (chargé une seule fois).
 pub fn logo(ui: &mut egui::Ui) {
     let id = egui::Id::new("logo");

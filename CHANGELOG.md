@@ -1,6 +1,7 @@
 # Historique
 
 ## 4.4.0
+- Icônes sur les boutons ; « À propos » cite Claude et Rust.
 - Un dossier par langue à la racine ; le rangement choisi est toujours respecté.
 - Liens d'articles jw.org et liens « docid » reconnus.
 - Colonnes Abréviation et Fichier, flèches de tri, liens bleus soulignés, clic droit sur une vidéo.

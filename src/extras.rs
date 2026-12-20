@@ -510,17 +510,15 @@ impl App {
     }
 
     pub(crate) fn action_buttons(&mut self, ui: &mut egui::Ui) {
-        let size = egui::vec2(0.0, 36.0);
-        let big = |text: &str| egui::Button::new(egui::RichText::new(text).size(15.0)).min_size(size);
-        let main = |text: &str| egui::Button::new(egui::RichText::new(text).size(15.0).color(egui::Color32::WHITE)).fill(theme::NAVY).min_size(size);
+        use theme::{icon_button, Icon};
         if let Some(c) = &self.busy {
-            if ui.add(main("Arrêter")).clicked() { c.store(true, std::sync::atomic::Ordering::Relaxed); }
+            if icon_button(ui, Icon::Stop, "Arrêter", true).clicked() { c.store(true, std::sync::atomic::Ordering::Relaxed); }
             return;
         }
-        if ui.add(main("Télécharger la sélection")).clicked() { self.start_download(); }
-        if ui.add(big("Analyser le dossier racine")).clicked() { self.start_analysis(); }
-        if ui.add(big("Vérifier sur jw.org")).clicked() { self.start_verify(); }
-        if ui.add(big("Nouveautés")).clicked() { self.start_news(); }
+        if icon_button(ui, Icon::Download, "Télécharger la sélection", true).clicked() { self.start_download(); }
+        if icon_button(ui, Icon::Search, "Analyser le dossier racine", false).clicked() { self.start_analysis(); }
+        if icon_button(ui, Icon::Check, "Vérifier sur jw.org", false).clicked() { self.start_verify(); }
+        if icon_button(ui, Icon::Star, "Nouveautés", false).clicked() { self.start_news(); }
     }
 
     pub(crate) fn filter_bar(&mut self, ui: &mut egui::Ui) {
