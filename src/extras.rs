@@ -432,7 +432,8 @@ impl App {
                 ui.add_space(8.0);
                 ui.label("Développé par tst (tst-jw)");
                 ui.hyperlink_to("Contact : redacted@example.invalid", "mailto:redacted@example.invalid");
-                ui.label("Projet personnel, non officiel.");
+                ui.label("Une idée, un problème ? Signalez-le sur la page GitHub du projet.");
+                ui.label("Projet personnel, gratuit et non officiel.");
                 ui.hyperlink_to("Projet sur GitHub", "https://github.com/tst-jw/jw-video-downloader");
                 ui.label("© tst");
             });
