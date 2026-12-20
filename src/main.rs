@@ -144,6 +144,7 @@ impl App {
         a.load_children("VideoOnDemand");
         a.load_tree();
         update::clean();
+        actions::restored(&a.s.dossier);
         if a.s.maj { a.check_update(false); }
         match a.s.scan_demarrage.as_str() { "toujours" => a.start_news(), "demander" => a.ui.ask_news = true, _ => {} }
         a
@@ -187,6 +188,8 @@ impl App {
     /// Recalcule « Présente / À télécharger » sans toucher aux cases cochées.
     /// Relit le disque : des fichiers ont pu être déplacés ou supprimés hors de l'application.
     fn reread(&mut self) {
+        let back = actions::restored(&self.s.dossier);
+        if back > 0 { self.status = tf("{0} fichier(s) restauré(s), rangé(s) dans « _Restaurés après suppression ».", &[&back]); }
         self.index = present::scan(&self.s.dossier);
         self.refresh();
     }

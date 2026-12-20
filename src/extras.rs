@@ -698,7 +698,7 @@ impl App {
         if !(bin || forever || no || !open) { return; }
         ctx.data_mut(|d| { d.remove::<PathBuf>(actions::delete_id()); d.remove::<bool>(id); });
         if !(bin || forever) { return; }
-        self.status = if actions::delete(std::slice::from_ref(&path), true, has_subtitles && subtitles, forever) == 0 {
+        self.status = if actions::delete(std::slice::from_ref(&path), true, has_subtitles && subtitles, forever, &self.s.dossier) == 0 {
             self.flagged.retain(|x| x.1 != path);
             tf(if forever { "Vidéo supprimée : {0}" } else { "Vidéo mise à la corbeille : {0}" }, &[&path.display()])
         } else { tf("Suppression impossible : {0}", &[&path.display()]) };
@@ -786,7 +786,7 @@ impl App {
         if !(bin || forever || no || !open_flag) { return; }
         let Some((files, mode)) = self.ui.many.take() else { return };
         if !(bin || forever) { return; }
-        let left = actions::delete(&files, mode != 2, mode != 1, forever);
+        let left = actions::delete(&files, mode != 2, mode != 1, forever, &self.s.dossier);
         self.status = if left == 0 { t("Fichiers supprimés.").into() } else { tf("{0} fichier(s) n'ont pas pu être supprimés.", &[&left]) };
         self.reread();
     }

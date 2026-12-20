@@ -3,6 +3,9 @@
 ## Prochaine version
 - Moins de risques de fausse alerte de Windows Defender : la corbeille, la copie du fichier, l'ouverture des liens et des vidéos et le PDF des sous-titres par Word passent directement par Windows, sans PowerShell, rundll32 ni explorer.
 
+## 4.8.2
+- Fichiers restaurés depuis la corbeille : rangés dans « _Restaurés après suppression » du dossier de leur langue.
+
 ## 4.8.1
 - Corbeille : plus de dossier « JW - corbeille » ; les fichiers passent par un dossier local temporaire.
 

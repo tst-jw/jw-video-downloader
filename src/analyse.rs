@@ -12,6 +12,7 @@ use std::{
 const DUPLICATES: &str = "_Doublons";
 pub const RETIRED: &str = "_Retirées de jw.org";
 const UNKNOWN: &str = "_Non reconnues";
+pub const RESTORED: &str = "_Restaurés après suppression";
 pub const REPLACED: &str = "_Remplacées";
 
 pub struct Proposal {
@@ -75,8 +76,8 @@ fn walk(dir: &Path, root: &Path, videos: &mut Vec<(PathBuf, u64)>, parts: &mut u
         let p = e.path();
         if p.is_dir() {
             // « _Retirées » existe aussi dans chaque dossier de langue.
-            let special = (dir == root && [DUPLICATES, RETIRED, UNKNOWN, REPLACED].iter().any(|s| e.file_name() == *s))
-                || (dir.parent() == Some(root) && (e.file_name() == RETIRED || e.file_name() == REPLACED));
+            let special = (dir == root && [DUPLICATES, RETIRED, UNKNOWN, REPLACED, RESTORED].iter().any(|s| e.file_name() == *s))
+                || (dir.parent() == Some(root) && (e.file_name() == RETIRED || e.file_name() == REPLACED || e.file_name() == RESTORED));
             if !special { walk(&p, root, videos, parts); }
             continue;
         }
