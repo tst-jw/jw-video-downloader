@@ -626,7 +626,7 @@ impl App {
                 ui.add(egui::TextEdit::singleline(title).desired_width(450.0));
                 ui.label(t("Sous-dossier (facultatif, niveaux séparés par « \\ ») :"));
                 ui.add(egui::TextEdit::singleline(sub).desired_width(450.0));
-                ui.horizontal(|ui| { ok = ui.button("OK").clicked(); cancel = ui.button(t("Annuler")).clicked(); });
+                ui.horizontal(|ui| { ok = ui.button("OK").clicked(); cancel = cancel_button(ui); });
             });
             cancel |= !open;
             if ok && !title.trim().is_empty() {
@@ -659,7 +659,7 @@ impl App {
         let mut open = true;
         egui::Window::new(t("Lancer le téléchargement ?")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).open(&mut open).collapsible(false).show(ctx, |ui| {
             ui.label(text);
-            ui.horizontal(|ui| { yes = ui.add_enabled(self.busy.is_none(), egui::Button::new(t("Télécharger"))).clicked(); no = ui.button(t("Annuler")).clicked(); });
+            ui.horizontal(|ui| { yes = ui.add_enabled(self.busy.is_none(), egui::Button::new(t("Télécharger"))).clicked(); no = cancel_button(ui); });
         });
         no |= !open;
         if yes { if let Some((jobs, _)) = self.ui.confirm.take() { self.run_jobs(jobs); } }
@@ -804,7 +804,7 @@ impl App {
                 if ui.button(t("Règles par défaut")).clicked() { s.regles.clear(); }
                 ui.add_space(30.0);
                 save = ui.button(t("Enregistrer")).clicked();
-                cancel = ui.button(format!("✖  {}", t("Annuler"))).clicked();
+                cancel = cancel_button(ui);
             });
         });
         if !(save || cancel || !open_flag) { return; }
@@ -896,6 +896,7 @@ impl App {
 }
 
 fn close_button(ui: &mut egui::Ui) -> bool { ui.button(format!("✖  {}", t("Fermer"))).clicked() }
+fn cancel_button(ui: &mut egui::Ui) -> bool { ui.button(format!("✖  {}", t("Annuler"))).clicked() }
 
 #[cfg(test)]
 mod tests {
