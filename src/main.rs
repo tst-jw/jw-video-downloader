@@ -19,6 +19,7 @@ mod theme;
 mod treestate;
 mod verify;
 mod view;
+mod win;
 use crate::i18n::{t, tf};
 use api::{Language, Media};
 use eframe::egui::{self, Color32};

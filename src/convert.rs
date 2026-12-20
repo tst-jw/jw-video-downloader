@@ -166,12 +166,7 @@ fn docx(d: &Sheet) -> Vec<u8> {
 fn word_pdf(document: &[u8], dest: &Path) -> bool {
     let source = std::env::temp_dir().join("JW-Video-Downloader-sous-titres.docx");
     if fs::write(&source, document).is_err() { return false; }
-    let script = "$ErrorActionPreference='Stop'; $w = New-Object -ComObject Word.Application; try { $d = $w.Documents.Open($env:JW_IN, $false, $true); $d.ExportAsFixedFormat($env:JW_OUT, 17); $d.Close($false) } finally { $w.Quit() }";
-    let mut c = Command::new("powershell");
-    c.args(["-NoProfile", "-Command", script]).env("JW_IN", &source).env("JW_OUT", dest);
-    #[cfg(windows)]
-    { use std::os::windows::process::CommandExt; c.creation_flags(0x0800_0000); }
-    let done = c.status().map_or(false, |s| s.success()) && dest.is_file();
+    let done = crate::win::word_pdf(&source, dest) && dest.is_file();
     let _ = fs::remove_file(&source);
     done
 }

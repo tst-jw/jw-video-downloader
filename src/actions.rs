@@ -2,7 +2,7 @@
 use crate::i18n::{t};
 use crate::{convert, analyse, api::Media, extras, settings::Settings};
 use eframe::egui;
-use std::{path::{Path, PathBuf}, process::Command};
+use std::path::{Path, PathBuf};
 
 pub fn link(lang: &str, key: &str) -> String { format!("https://www.jw.org/finder?wtlocale={lang}&lank={key}&srcid=share") }
 
@@ -10,7 +10,7 @@ pub fn link(lang: &str, key: &str) -> String { format!("https://www.jw.org/finde
 fn library_link(lang: &str, key: &str) -> String { format!("https://www.jw.org/finder?srcid=jwlshare&wtlocale={lang}&lank={key}") }
 
 /// Confie l'adresse à Windows (mailto:, jwlibrary:) : le navigateur ne les traite pas toujours.
-fn launch(url: &str) { let _ = Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).spawn(); }
+fn launch(url: &str) { crate::win::open_url(url); }
 
 fn encode(t: &str) -> String {
     t.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
@@ -26,17 +26,11 @@ pub fn feedback(idea: bool, text: &str, mail: bool) {
 }
 
 /// Copie le fichier lui-même dans le presse-papiers (à coller dans un mail ou une messagerie).
-fn copy_file(p: &Path) {
-    let mut c = Command::new("powershell");
-    c.args(["-NoProfile", "-Command", "Set-Clipboard -LiteralPath $env:JW_FILE"]).env("JW_FILE", p);
-    #[cfg(windows)]
-    { use std::os::windows::process::CommandExt; c.creation_flags(0x0800_0000); }
-    let _ = c.spawn();
-}
+fn copy_file(p: &Path) { crate::win::copy_file(p); }
 
 fn show_file(p: &Path) {
     #[cfg(windows)]
-    { use std::os::windows::process::CommandExt; let _ = Command::new("explorer").raw_arg(format!("/select,\"{}\"", p.display())).spawn(); }
+    { use std::os::windows::process::CommandExt; let _ = std::process::Command::new("explorer").raw_arg(format!("/select,\"{}\"", p.display())).spawn(); }
     #[cfg(not(windows))]
     let _ = p;
 }
@@ -135,25 +129,19 @@ pub fn restored(root: &str) -> usize {
 /// Met des fichiers à la corbeille de Windows.
 fn to_bin(files: &[std::path::PathBuf], root: &Path) {
     let stage = stage_dir();
-    let files: Vec<String> = files.iter().map(|f| {
+    let files: Vec<PathBuf> = files.iter().map(|f| {
         if let (true, Some(stage), Some(name)) = (synced(f), stage.as_ref(), f.file_name()) {
             // Le premier dossier sous la racine est celui de la langue.
             let mut parts = f.strip_prefix(root).unwrap_or(Path::new("")).components();
             let lang = match (parts.next(), parts.next()) { (Some(l), Some(_)) => l.as_os_str().to_owned(), _ => "_".into() };
             let dir = stage.join(lang);
             let staged = dir.join(name);
-            if std::fs::create_dir_all(&dir).is_ok() && !staged.exists() && move_file(f, &staged) { return staged.display().to_string(); }
+            if std::fs::create_dir_all(&dir).is_ok() && !staged.exists() && move_file(f, &staged) { return staged; }
         }
-        f.display().to_string()
+        f.clone()
     }).collect();
-    // Par paquets : une variable d'environnement a une taille limitée.
-    for group in files.chunks(40) {
-        let mut c = Command::new("powershell");
-        c.args(["-NoProfile", "-Command", "Add-Type -AssemblyName Microsoft.VisualBasic; $env:JW_FILES -split '\\|' | ForEach-Object { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($_,'OnlyErrorDialogs','SendToRecycleBin') }"]).env("JW_FILES", group.join("|"));
-        #[cfg(windows)]
-        { use std::os::windows::process::CommandExt; c.creation_flags(0x0800_0000); }
-        let _ = c.status();
-    }
+    // Une seule opération de Windows pour tous les fichiers, sans PowerShell.
+    crate::win::to_bin(&files);
     // Ne réussit que pour les dossiers vides.
     for d in stage.iter().flat_map(|s| std::fs::read_dir(s).into_iter().flatten().flatten()) { let _ = std::fs::remove_dir(d.path()); }
 }
