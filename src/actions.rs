@@ -9,6 +9,9 @@ pub fn link(lang: &str, key: &str) -> String { format!("https://www.jw.org/finde
 /// Lien qui ouvre la vidéo dans JW Library.
 fn library_link(lang: &str, key: &str) -> String { format!("https://www.jw.org/finder?srcid=jwlshare&wtlocale={lang}&lank={key}") }
 
+/// Confie l'adresse à Windows (mailto:, jwlibrary:) : le navigateur ne les traite pas toujours.
+fn launch(url: &str) { let _ = Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).spawn(); }
+
 fn encode(t: &str) -> String {
     t.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
 }
@@ -37,11 +40,11 @@ pub fn video_menu(ui: &mut egui::Ui, lang: &str, m: &Media, file: Option<&Path>)
     let library = library_link(lang, &m.key);
     if ui.button(t("Copier le lien JW Library")).clicked() { ui.output_mut(|o| o.copied_text = library.clone()); ui.close_menu(); }
     if ui.button(t("Ouvrir dans JW Library")).clicked() {
-        ui.ctx().open_url(egui::OpenUrl::same_tab(format!("jwlibrary:///finder?srcid=jwlshare&wtlocale={lang}&lank={}", m.key)));
+        launch(&format!("jwlibrary:///finder?srcid=jwlshare&wtlocale={lang}&lank={}", m.key));
         ui.close_menu();
     }
     if ui.button(t("Envoyer le lien par e-mail")).clicked() {
-        ui.ctx().open_url(egui::OpenUrl::new_tab(format!("mailto:?subject={}&body={}", encode(&m.title), encode(&library))));
+        launch(&format!("mailto:?subject={}&body={}", encode(&m.title), encode(&library)));
         ui.close_menu();
     }
     if ui.button(t("Ouvrir sur jw.org")).clicked() { ui.ctx().open_url(egui::OpenUrl::new_tab(url.clone())); ui.close_menu(); }
