@@ -297,6 +297,9 @@ impl App {
 impl eframe::App for App {
     fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.poll();
+        let focused = ctx.input(|i| i.focused);
+        if focused && !self.focused { self.reread(); }
+        self.focused = focused;
         let mut acts = Vec::new();
         let mut lang_changed = false;
 

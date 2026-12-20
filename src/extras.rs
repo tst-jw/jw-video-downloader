@@ -213,6 +213,7 @@ impl App {
     }
 
     fn start_verify(&mut self) {
+        self.reread();
         self.report = None;
         self.task(|s, cancel, send| {
             let status = |t| send(Msg::Status(t));

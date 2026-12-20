@@ -1,6 +1,7 @@
 # Historique
 
 ## 4.6.0
+- La liste relit le dossier au retour dans la fenêtre et au contrôle des fichiers.
 - Sous-titres : ouverture dans l'éditeur choisi, conversion en Word ou PDF.
 - Suppression : avec ou sans sous-titres, corbeille ou définitive. Vidéos remplacées rangées par langue, datées.
 - Icônes sur les menus et les boutons.

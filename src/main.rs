@@ -76,6 +76,7 @@ struct App {
     flagged: Vec<(&'static str, PathBuf)>, // signalées par la dernière analyse
     aside_view: Option<&'static str>, // liste « à part » affichée
     aside_sort: Option<(usize, bool)>,
+    focused: bool,
     colors: HashMap<String, treestate::State>,
     busy: Option<Arc<AtomicBool>>, // téléchargement en cours (drapeau d'arrêt)
     progress: (f32, String),
@@ -129,7 +130,7 @@ impl App {
         let mut a = App {
             s, langs: vec![], roots: vec![], rows: vec![], current: String::new(),
             status: t("Lecture de jw.org…").into(), sort: None, media_cache: HashMap::new(),
-            index: HashMap::new(), rows_key: String::new(), chosen: BTreeMap::new(), excluded: HashSet::new(), report: None, ui: extras::Panels::default(), tree: Default::default(), aside: Vec::new(), flagged: Vec::new(), aside_view: None, aside_sort: None, colors: HashMap::new(), busy: None, progress: (0.0, String::new()), tx, rx, ctx,
+            index: HashMap::new(), rows_key: String::new(), chosen: BTreeMap::new(), excluded: HashSet::new(), report: None, ui: extras::Panels::default(), tree: Default::default(), aside: Vec::new(), flagged: Vec::new(), aside_view: None, aside_sort: None, focused: true, colors: HashMap::new(), busy: None, progress: (0.0, String::new()), tx, rx, ctx,
         };
         a.index = present::scan(&a.s.dossier);
         a.aside = actions::aside(&a.s);
@@ -177,6 +178,12 @@ impl App {
     }
 
     /// Recalcule « Présente / À télécharger » sans toucher aux cases cochées.
+    /// Relit le disque : des fichiers ont pu être déplacés ou supprimés hors de l'application.
+    fn reread(&mut self) {
+        self.index = present::scan(&self.s.dossier);
+        self.refresh();
+    }
+
     fn refresh(&mut self) {
         self.aside = actions::aside(&self.s);
         self.flagged.retain(|x| x.1.exists());
