@@ -404,7 +404,6 @@ impl App {
         };
         ui.menu_button(t("Fichier"), |ui| {
             roomy(ui);
-            if item(ui, idle, t("Liens jw.org…")) { self.ui.links = Some(String::new()); }
             if item(ui, idle, t("Exporter…")) { self.ui.export = Some((Source::Shown, Filter::All, true, true)); }
             if item(ui, true, t("Journal")) {
                 let p = download::log_path(Path::new(self.s.dossier.trim()));
@@ -429,6 +428,7 @@ impl App {
             if item(ui, idle, t("Analyser le dossier racine")) { self.start_analysis(); }
             if item(ui, idle, t("Vérifier sur jw.org")) { self.start_verify(); }
             if item(ui, idle, t("Nouveautés")) { self.start_news(); }
+            if item(ui, idle, t("Télécharger un lien jw.org")) { self.ui.links = Some(String::new()); }
         });
         ui.menu_button(t("Paramètres"), |ui| {
             roomy(ui);

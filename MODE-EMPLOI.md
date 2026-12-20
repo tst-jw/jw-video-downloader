@@ -38,7 +38,7 @@
 - Seules les lignes cochées sont appliquées. Rien n'est supprimé : voir les dossiers « _Doublons », « _Retirées de jw.org », « _Non reconnues » et « _Remplacées ».
 
 ## 7. Liens, recherche et nouveautés
-- « Fichier > Liens jw.org… » : collez des liens de vidéos ou de catégories.
+- « Outils > Télécharger un lien jw.org » : collez des liens de vidéos ou de catégories.
 - « Filtrer » réduit la liste ; « Chercher dans tout jw.org » cherche dans tout le catalogue.
 - « Outils > Nouveautés » montre les vidéos apparues depuis votre dernière visite.
 
