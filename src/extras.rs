@@ -821,13 +821,15 @@ impl App {
     fn links_window(&mut self, ctx: &egui::Context) {
         let Some(text) = self.ui.links.as_mut() else { return };
         let (mut show, mut close) = (false, false);
-        egui::Window::new(t("Télécharger un lien jw.org")).collapsible(false).show(ctx, |ui| {
+        let mut open = true;
+        egui::Window::new(t("Télécharger un lien jw.org")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
             ui.label(t("Collez un ou plusieurs liens de vidéos ou de catégories (un par ligne)."));
-            ui.add(egui::TextEdit::multiline(text).desired_width(650.0).desired_rows(10));
+            ui.add(egui::TextEdit::multiline(text).desired_width(900.0).desired_rows(20));
             let (v, c) = parse_links(text);
             ui.label(tf("{0} lien(s) reconnu(s).", &[&(v.len() + c.len() + page_links(text).len())]));
-            ui.horizontal(|ui| { show = ui.button(t("Afficher")).clicked(); close = ui.button(t("Fermer")).clicked(); });
+            ui.horizontal(|ui| { show = ui.button(t("Afficher")).clicked(); close = ui.button(format!("✖  {}", t("Fermer"))).clicked(); });
         });
+        close |= !open;
         if show && self.busy.is_none() { if let Some(t) = self.ui.links.take() { self.open_links(&t); } }
         if close { self.ui.links = None; }
     }
