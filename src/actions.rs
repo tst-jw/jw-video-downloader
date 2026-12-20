@@ -2,7 +2,7 @@
 use crate::i18n::{t};
 use crate::{convert, analyse, api::Media, extras, settings::Settings};
 use eframe::egui;
-use std::{path::{Path, PathBuf}, process::Command};
+use std::{path::{Path, PathBuf}};
 
 pub fn link(lang: &str, key: &str) -> String { format!("https://www.jw.org/finder?wtlocale={lang}&lank={key}&srcid=share") }
 
@@ -10,7 +10,7 @@ pub fn link(lang: &str, key: &str) -> String { format!("https://www.jw.org/finde
 fn library_link(lang: &str, key: &str) -> String { format!("https://www.jw.org/finder?srcid=jwlshare&wtlocale={lang}&lank={key}") }
 
 /// Confie l'adresse à Windows (mailto:, jwlibrary:) : le navigateur ne les traite pas toujours.
-fn launch(url: &str) { let _ = Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).spawn(); }
+fn launch(url: &str) { crate::win::open_url(url); }
 
 fn encode(t: &str) -> String {
     t.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
@@ -26,17 +26,11 @@ pub fn feedback(idea: bool, text: &str, mail: bool) {
 }
 
 /// Copie le fichier lui-même dans le presse-papiers (à coller dans un mail ou une messagerie).
-fn copy_file(p: &Path) {
-    let mut c = Command::new("powershell");
-    c.args(["-NoProfile", "-Command", "Set-Clipboard -LiteralPath $env:JW_FILE"]).env("JW_FILE", p);
-    #[cfg(windows)]
-    { use std::os::windows::process::CommandExt; c.creation_flags(0x0800_0000); }
-    let _ = c.spawn();
-}
+fn copy_file(p: &Path) { crate::win::copy_file(p); }
 
 fn show_file(p: &Path) {
     #[cfg(windows)]
-    { use std::os::windows::process::CommandExt; let _ = Command::new("explorer").raw_arg(format!("/select,\"{}\"", p.display())).spawn(); }
+    { use std::os::windows::process::CommandExt; let _ = std::process::Command::new("explorer").raw_arg(format!("/select,\"{}\"", p.display())).spawn(); }
     #[cfg(not(windows))]
     let _ = p;
 }
@@ -110,11 +104,7 @@ fn to_bin(f: &Path) {
             if moved { f = staged; }
         }
     }
-    let mut c = Command::new("powershell");
-    c.args(["-NoProfile", "-Command", "Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($env:JW_FILE,'OnlyErrorDialogs','SendToRecycleBin')"]).env("JW_FILE", &f);
-    #[cfg(windows)]
-    { use std::os::windows::process::CommandExt; c.creation_flags(0x0800_0000); }
-    let _ = c.status();
+    crate::win::to_bin(&f);
 }
 
 /// Supprime la vidéo, avec ou sans ses sous-titres : à la corbeille ou définitivement.

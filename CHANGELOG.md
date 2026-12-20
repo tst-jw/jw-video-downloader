@@ -1,5 +1,8 @@
 # Historique
 
+## Prochaine version
+- Moins de risques de fausse alerte de Windows Defender : la corbeille, la copie du fichier et l'ouverture des liens et des vidéos passent directement par Windows, sans PowerShell, rundll32 ni explorer.
+
 ## 4.7.0
 - Mise à jour automatique depuis les versions publiées sur GitHub.
 

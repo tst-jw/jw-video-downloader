@@ -152,7 +152,7 @@ fn browse(dir: &mut String, title: &str) {
 
 fn gb(b: u64) -> String { format!("{:.2} Go", b as f64 / (1u64 << 30) as f64) }
 
-pub fn open(p: &Path) { let _ = std::process::Command::new("explorer").arg(p).spawn(); }
+pub fn open(p: &Path) { crate::win::open(p); }
 
 impl App {
     /// Lance un travail en arrière-plan (un seul à la fois, « Arrêter » l'interrompt).
