@@ -376,13 +376,6 @@ impl App {
         self.status = message;
     }
 
-    /// Coche ou décoche les vidéos affichées (menu Sélection).
-    fn check_shown(&mut self, value: impl Fn(&crate::Row) -> bool) {
-        let f = self.ui.filter.clone();
-        for r in self.rows.iter_mut().filter(|r| matches(&r.m.title, &f)) { r.checked = value(r); }
-        self.keep_rows();
-    }
-
     fn open_settings(&mut self, page: u8) {
         self.ui.settings = true;
         self.ui.page = page;
@@ -411,13 +404,6 @@ impl App {
             }
             ui.separator();
             if item(ui, true, t("Quitter")) { ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close); }
-        });
-        ui.menu_button(t("Sélection"), |ui| {
-            roomy(ui);
-            if item(ui, true, t("Tout cocher")) { self.check_shown(|_| true); }
-            if item(ui, true, t("Tout décocher")) { self.check_shown(|_| false); }
-            if item(ui, true, t("Cocher à télécharger")) { self.check_shown(|r| r.found.is_none() && r.size > 0); }
-            if item(ui, true, t("Vider la sélection")) { self.clear_selection(); }
         });
         ui.menu_button(t("Outils"), |ui| {
             roomy(ui);
