@@ -261,7 +261,10 @@ impl eframe::App for App {
                 self.action_buttons(ui);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let cur = self.langs.iter().find(|l| l.code == self.s.langue).map(|l| l.label()).unwrap_or(self.s.langue.clone());
+                    // Avant la liste et l'étiquette, pour qu'elles aient la même hauteur et le même centre.
+                    ui.spacing_mut().interact_size.y = 36.0;
                     egui::ComboBox::from_id_salt("lang").selected_text(cur).width(190.0).show_ui(ui, |ui| {
+                        ui.spacing_mut().interact_size.y = 20.0;
                         for l in &self.langs {
                             if ui.selectable_label(l.code == self.s.langue, l.label()).clicked() && l.code != self.s.langue {
                                 self.s.langue = l.code.clone(); lang_changed = true;
@@ -269,7 +272,6 @@ impl eframe::App for App {
                         }
                     });
                     ui.label(t("Langue :"));
-                    ui.spacing_mut().interact_size.y = 36.0;
                 });
             });
         });
