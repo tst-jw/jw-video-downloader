@@ -25,15 +25,14 @@ fn file_name(r: &Row, s: &crate::settings::Settings) -> String {
 }
 
 /// Les deux flèches de tri ; celle du sens actif est en couleur.
-fn arrows(ui: &mut egui::Ui, sorted: Option<bool>) -> egui::Response {
-    let (rect, response) = ui.allocate_exact_size(egui::vec2(11.0, 16.0), egui::Sense::click());
+fn arrows(ui: &mut egui::Ui, sorted: Option<bool>) {
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(11.0, 16.0), egui::Sense::hover());
     let (x, y) = (rect.center().x, rect.center().y);
     let color = |on: bool| if on { ui.visuals().hyperlink_color } else { Color32::from_gray(160) };
     let tri = |a: f32, tip: f32, c: Color32| egui::Shape::convex_polygon(
         vec![egui::pos2(x - 4.5, a), egui::pos2(x, tip), egui::pos2(x + 4.5, a)], c, egui::Stroke::NONE);
     ui.painter().add(tri(y - 1.5, y - 7.0, color(sorted == Some(true))));
     ui.painter().add(tri(y + 1.5, y + 7.0, color(sorted == Some(false))));
-    response
 }
 
 /// Couleur lisible aussi sur fond sombre.
@@ -198,10 +197,12 @@ impl App {
                 header.col(|_| {});
                 for (i, name) in COLUMNS.iter().enumerate() {
                     let sorted = match sort { Some((c, a)) if c as usize == i => Some(a), _ => None };
-                    header.col(|ui| {
-                        let title = ui.add(egui::Button::new(RichText::new(t(*name)).strong()).frame(false)).clicked();
-                        if arrows(ui, sorted).clicked() || title { clicked = Some(i); }
-                    });
+                    // Tout l'en-tête de la colonne trie.
+                    let cell = header.col(|ui| {
+                        ui.add(egui::Label::new(RichText::new(t(*name)).strong()).selectable(false));
+                        arrows(ui, sorted);
+                    }).1;
+                    if cell.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() { clicked = Some(i); }
                 }
             })
             .body(|body| {
