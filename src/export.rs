@@ -57,7 +57,7 @@ pub fn from_folder(s: &Settings, c: &Catalog, cancel: &AtomicBool, status: &dyn 
     if !root.is_dir() { return Err(t("le dossier racine n'existe pas").into()); }
     // Ici les dossiers « _Retirées » et « _Non reconnues » comptent aussi.
     let mut videos = analyse::videos(&root).0;
-    for special in ["_Retirées de jw.org", "_Non reconnues"] { videos.extend(analyse::videos(&root.join(special)).0); }
+    for dir in analyse::retired_dirs(&root).into_iter().chain([root.join("_Non reconnues")]) { videos.extend(analyse::videos(&dir).0); }
 
     let mut order: HashMap<&str, (usize, usize)> = HashMap::new();
     for (g, (_, keys)) in c.groups.iter().enumerate() {

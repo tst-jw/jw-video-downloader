@@ -1,6 +1,7 @@
 # Historique
 
 ## 4.5.0
+- Les vidéos retirées de jw.org sont rangées dans le dossier de leur langue.
 - Analyse : tableau avec en-têtes triables, croix de fermeture. Mode d'emploi et historique : bouton Fermer. Langues dans un sous-menu.
 - L'analyse propose de supprimer les dossiers vides après le rangement.
 - Les vidéos de périodiques (« mwbv_F_202607_02 ») ne sont plus prises pour une autre langue.

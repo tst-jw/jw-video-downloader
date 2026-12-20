@@ -74,7 +74,9 @@ fn walk(dir: &Path, root: &Path, videos: &mut Vec<(PathBuf, u64)>, parts: &mut u
     for e in rd.flatten() {
         let p = e.path();
         if p.is_dir() {
-            let special = dir == root && [DUPLICATES, RETIRED, UNKNOWN, REPLACED].iter().any(|s| e.file_name() == *s);
+            // « _Retirées » existe aussi dans chaque dossier de langue.
+            let special = (dir == root && [DUPLICATES, RETIRED, UNKNOWN, REPLACED].iter().any(|s| e.file_name() == *s))
+                || (dir.parent() == Some(root) && e.file_name() == RETIRED);
             if !special { walk(&p, root, videos, parts); }
             continue;
         }
@@ -92,6 +94,13 @@ pub fn videos(root: &Path) -> (Vec<(PathBuf, u64)>, usize) {
     walk(root, root, &mut v, &mut parts);
     v.sort();
     (v, parts)
+}
+
+/// Dossiers des vidéos retirées : l'ancien, à la racine, et un par dossier de langue.
+pub fn retired_dirs(root: &Path) -> Vec<PathBuf> {
+    let mut out = vec![root.join(RETIRED)];
+    if let Ok(rd) = fs::read_dir(root) { out.extend(rd.flatten().map(|e| e.path().join(RETIRED)).filter(|p| p.is_dir())); }
+    out
 }
 
 /// Langue d'après le nom d'origine, si elle n'est pas celle choisie.
@@ -188,7 +197,8 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
                 };
                 // Retirée : titre et sous-dossier retrouvés dans la mémoire de l'outil.
                 let code = codes.first().map(|x| x.to_string()).unwrap_or_default();
-                let mut dest = root.join(folder).join(without_language(&file, &root, s));
+                let base = if retired { s.lang_root() } else { root.clone() };
+                let mut dest = base.join(folder).join(without_language(&file, &root, s));
                 if let Some(m) = memory.get(&code.to_lowercase()) {
                     let parts: Vec<String> = m.path.split(", ").map(String::from).collect();
                     let ext = file.extension().unwrap_or_default().to_string_lossy().into_owned();
@@ -232,6 +242,15 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
         rows.push(Proposal { kind, src: file.clone(), dest: dest.clone(), actionable: !conflict, checked: !conflict, why, job: None, orphan: None });
         subtitle_row(&mut rows, s, &c.media[&key].title, &f, &file, if conflict { &file } else { &dest });
     }
+    // Anciennes retirées rangées à la racine : à déplacer dans le dossier de leur langue.
+    let old = root.join(RETIRED);
+    for (file, _) in self::videos(&old).0 {
+        let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+        let lang = other_language(&stem, s).unwrap_or_else(|| s.langue.clone());
+        let dest = root.join(s.lang_dir(&lang)).join(RETIRED).join(file.strip_prefix(&old).unwrap_or(&file));
+        rows.push(Proposal { kind: "Déplacer", why: tf("Vidéo retirée : à ranger dans le dossier « {0} ».", &[&s.lang_dir(&lang)]),
+            actionable: !dest.exists(), checked: !dest.exists(), src: file, dest, job: None, orphan: None });
+    }
     for dir in emptied(&root, &rows) {
         rows.push(Proposal { kind: "Dossier vide", src: dir, dest: PathBuf::new(), actionable: true, checked: true,
             why: t("Dossier vide après le rangement : il sera supprimé.").into(), job: None, orphan: None });
@@ -262,7 +281,7 @@ fn emptied(root: &Path, rows: &[Proposal]) -> Vec<PathBuf> {
     let mut out = Vec::new();
     let Ok(rd) = fs::read_dir(root) else { return out };
     for e in rd.flatten() {
-        let special = [DUPLICATES, RETIRED, UNKNOWN, REPLACED].iter().any(|s| e.file_name() == *s);
+        let special = [DUPLICATES, UNKNOWN, REPLACED].iter().any(|s| e.file_name() == *s);
         if !special && e.file_type().map_or(false, |t| t.is_dir()) { visit(&e.path(), &leaving, &arriving, &mut out); }
     }
     out
@@ -286,7 +305,8 @@ fn move_safe(src: &Path, dest: &Path) -> Result<(), String> {
 pub fn orphan_dest(root: &Path, folder: &str, sub: &Path, title: &str, code: &str, ext: &str, s: &Settings) -> PathBuf {
     let mut name = names::safe_name(title, &s.regles);
     if !code.is_empty() { name.push_str(&format!(" ({code})")); }
-    root.join(folder).join(sub).join(format!("{name}.{ext}"))
+    let base = if folder == RETIRED { root.join(s.lang_dir(&s.langue)) } else { root.to_path_buf() };
+    base.join(folder).join(sub).join(format!("{name}.{ext}"))
 }
 
 fn subtitle_row(rows: &mut Vec<Proposal>, s: &Settings, title: &str, f: &VFile, src: &Path, dest: &Path) {

@@ -265,3 +265,4 @@ Dossier vide après le rangement : il sera supprimé.¦Folder empty after filing
 Proposition¦Suggestion¦Propuesta¦Proposta¦Vorschlag¦Proposta¦Voorstel
 Destination¦Destination¦Destino¦Destino¦Ziel¦Destinazione¦Bestemming
 Vérifier les nouveautés sur jw.org¦Check jw.org for new videos¦Buscar novedades en jw.org¦Verificar novidades no jw.org¦Auf jw.org nach Neuem suchen¦Cerca novità su jw.org¦Nieuwe video's op jw.org zoeken
+Vidéo retirée : à ranger dans le dossier « {0} ».¦Removed video: belongs in the “{0}” folder.¦Video retirado: va en la carpeta «{0}».¦Vídeo removido: vai para a pasta “{0}”.¦Entferntes Video: gehört in den Ordner „{0}“.¦Video rimosso: va nella cartella «{0}».¦Verwijderde video: hoort in de map “{0}”.

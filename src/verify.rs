@@ -50,7 +50,7 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
             if !full { continue; }
             let Some((lang, key)) = codes.iter().find_map(|x| analyse::key_from_code(x)) else { continue };
             if lang == s.langue.to_uppercase() && api::media_item(&s.langue, &key)?.is_none() {
-                let dest = root.join(analyse::RETIRED).join(file.strip_prefix(&root).unwrap_or(&file));
+                let dest = s.lang_root().join(analyse::RETIRED).join(file.strip_prefix(s.lang_root()).or_else(|_| file.strip_prefix(&root)).unwrap_or(&file));
                 let code = codes.first().map(|x| x.to_string()).unwrap_or_default();
                 rows.push(Proposal { kind: "Retirée de jw.org", src: file, dest, actionable: true, checked: true,
                     why: t("Elle n'est plus sur jw.org : à ranger dans « _Retirées de jw.org ».").into(), job: None, orphan: Some((analyse::RETIRED, code)) });
