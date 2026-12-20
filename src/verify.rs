@@ -1,4 +1,5 @@
 //! Vérification du dossier sur jw.org : vidéos abîmées, mises à jour ou retirées.
+use crate::i18n::{t, tf};
 use crate::{analyse::{self, Proposal, Report}, api, catalog::{self, Catalog}, download::Job, md5, settings::Settings};
 use std::{collections::HashMap, fs, path::{Path, PathBuf}, sync::atomic::{AtomicBool, Ordering}, time::UNIX_EPOCH};
 
@@ -32,7 +33,7 @@ impl Cache {
 /// `full` : compare aussi les empreintes MD5 et cherche les vidéos retirées ; sinon les tailles seulement.
 pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status: &dyn Fn(String)) -> Result<Report, String> {
     let root = PathBuf::from(s.dossier.trim());
-    if s.dossier.trim().is_empty() || !root.is_dir() { return Err(format!("Le dossier racine n'existe pas : {}", s.dossier)); }
+    if s.dossier.trim().is_empty() || !root.is_dir() { return Err(tf("Le dossier racine n'existe pas : {0}", &[&s.dossier])); }
     let videos = analyse::videos(&root).0;
     let by_code: HashMap<String, (&api::Media, &api::VFile)> = c.media.values()
         .flat_map(|m| m.files.iter().map(move |f| (catalog::orig_code(&f.url), (m, f)))).collect();
@@ -41,7 +42,7 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
     let (mut ok, total) = (0, videos.len());
     for (i, (file, size)) in videos.into_iter().enumerate() {
         if cancel.load(Ordering::Relaxed) { break; }
-        if full { status(format!("Vérification {}/{total}…", i + 1)); }
+        if full { status(tf("Vérification {0}/{1}…", &[&(i + 1), &total])); }
         let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
         if analyse::other_language(&stem, s).is_some() { continue; }
         let codes = analyse::codes(&stem);
@@ -52,14 +53,14 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
                 let dest = root.join(analyse::RETIRED).join(file.strip_prefix(&root).unwrap_or(&file));
                 let code = codes.first().map(|x| x.to_string()).unwrap_or_default();
                 rows.push(Proposal { kind: "Retirée de jw.org", src: file, dest, actionable: true, checked: true,
-                    why: "Elle n'est plus sur jw.org : à ranger dans « _Retirées de jw.org ».".into(), job: None, orphan: Some((analyse::RETIRED, code)) });
+                    why: t("Elle n'est plus sur jw.org : à ranger dans « _Retirées de jw.org ».").into(), job: None, orphan: Some((analyse::RETIRED, code)) });
             }
             continue;
         };
         let (kind, why) = if f.filesize > 0 && f.filesize != size {
-            ("Mise à jour", format!("« {} » : taille différente de jw.org ({size} au lieu de {} octets).", m.title, f.filesize))
+            ("Mise à jour", tf("« {0} » : taille différente de jw.org ({1} au lieu de {2} octets).", &[&m.title, &size, &f.filesize]))
         } else if full && !f.checksum.is_empty() && cache.md5(&file).map_or(false, |x| !x.eq_ignore_ascii_case(&f.checksum)) {
-            ("Abîmée", format!("« {} » : l'empreinte MD5 du fichier est différente de celle de jw.org.", m.title))
+            ("Abîmée", tf("« {0} » : l'empreinte MD5 du fichier est différente de celle de jw.org.", &[&m.title]))
         } else {
             ok += 1;
             continue;
@@ -67,9 +68,9 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
         let job = Job { title: m.title.clone(), category: String::new(), url: f.url.clone(), size: f.filesize,
             target: file.clone(), sub_url: None, subs_only: false, replace: true };
         rows.push(Proposal { kind, src: file.clone(), dest: file, actionable: true, checked: true,
-            why: why + " Cocher pour la retélécharger ; l'ancien fichier sera gardé dans « _Remplacées ».", job: Some(job), orphan: None });
+            why: why + t(" Cocher pour la retélécharger ; l'ancien fichier sera gardé dans « _Remplacées »."), job: Some(job), orphan: None });
     }
     cache.save();
-    let summary = format!("{total} vidéo(s) dans le dossier, {ok} identique(s) à jw.org, {} à signaler.", rows.len());
+    let summary = tf("{0} vidéo(s) dans le dossier, {1} identique(s) à jw.org, {2} à signaler.", &[&total, &ok, &rows.len()]);
     Ok(Report { title: "Vérification sur jw.org", root, rows, summary })
 }

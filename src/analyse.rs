@@ -1,5 +1,6 @@
 //! Analyse du dossier racine (comme la v3) : reconnaît les vidéos et propose, sans rien modifier.
 //! Rien n'est appliqué sans validation, rien n'est supprimé ni écrasé.
+use crate::i18n::{t, tf};
 use crate::{api::{self, VFile}, catalog::{self, Catalog}, download::{self, Job}, md5, names, settings::Settings};
 use std::{
     collections::{HashMap, HashSet},
@@ -106,7 +107,7 @@ fn without_language(path: &Path, root: &Path, s: &Settings) -> PathBuf {
 
 pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Result<Report, String> {
     let root = PathBuf::from(s.dossier.trim());
-    if s.dossier.trim().is_empty() || !root.is_dir() { return Err(format!("Le dossier racine n'existe pas : {}", s.dossier)); }
+    if s.dossier.trim().is_empty() || !root.is_dir() { return Err(tf("Le dossier racine n'existe pas : {0}", &[&s.dossier])); }
     let (videos, parts) = videos(&root);
     // Audiodescription toujours comprise, pour ne pas la croire retirée.
     let mut c = Catalog::load(s, true, cancel, status)?;
@@ -125,15 +126,15 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
     let mut found: Vec<(PathBuf, String, VFile, &str)> = Vec::new();
     let (mut ok, total) = (0, videos.len());
     for (i, (file, size)) in videos.into_iter().enumerate() {
-        if cancel.load(Ordering::Relaxed) { return Err("interrompu".into()); }
-        status(format!("Analyse {}/{total}…", i + 1));
+        if cancel.load(Ordering::Relaxed) { return Err(t("interrompu").into()); }
+        status(tf("Analyse {0}/{1}…", &[&(i + 1), &total]));
         let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
         // Autre langue : seulement la ranger dans son dossier.
         if let Some(lang) = other_language(&stem, s) {
             let folder = root.join(s.lang_dir(&lang));
             if !file.starts_with(&folder) {
                 let dest = folder.join(without_language(&file, &root, s));
-                rows.push(Proposal { kind: "Autre langue", why: format!("Vidéo d'une autre langue : à ranger dans « {} ».", s.lang_dir(&lang)),
+                rows.push(Proposal { kind: "Autre langue", why: tf("Vidéo d'une autre langue : à ranger dans « {0} ».", &[&s.lang_dir(&lang)]),
                     actionable: !dest.exists(), checked: !dest.exists(), src: file, dest, job: None, orphan: None });
             }
             continue;
@@ -143,7 +144,7 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
         let mut hit = codes.iter().find_map(|x| by_code.get(&x.to_lowercase())).map(|(k, f)| (k.clone(), f.clone(), "le nom d'origine"));
         if let Some((_, f, _)) = &hit {
             if f.filesize > 0 && f.filesize != size {
-                rows.push(Proposal::info("Incomplète", file, format!("Taille différente de celle de jw.org ({size} au lieu de {} octets) : fichier incomplet ou vidéo mise à jour. Voir « Vérifier sur jw.org ».", f.filesize)));
+                rows.push(Proposal::info("Incomplète", file, tf("Taille différente de celle de jw.org ({0} au lieu de {1} octets) : fichier incomplet ou vidéo mise à jour. Voir « Vérifier sur jw.org ».", &[&size, &f.filesize])));
                 continue;
             }
         }
@@ -190,7 +191,7 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
                     dest = orphan_dest(&root, folder, &names::target_dir(&parts, s, &m.date), &m.title, &code, &ext, s);
                 }
                 // Proposée mais non cochée : à vous de décider.
-                rows.push(Proposal { kind, src: file, dest, actionable: true, checked: retired, why: why.into(), job: None, orphan: Some((folder, code)) });
+                rows.push(Proposal { kind, src: file, dest, actionable: true, checked: retired, why: t(why).into(), job: None, orphan: Some((folder, code)) });
             }
         }
     }
@@ -205,7 +206,7 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
         let base = file.file_name().unwrap_or_default().to_owned();
         if let Some(first) = keeper.get(&id) {
             rows.push(Proposal { kind: "Doublon", dest: root.join(DUPLICATES).join(&base), src: file, actionable: true, checked: true,
-                why: format!("Même vidéo et même qualité que « {} » (reconnue par {how}).", first.display()), job: None, orphan: None });
+                why: tf("Même vidéo et même qualité que « {0} » (reconnue par {1}).", &[&first.display(), &t(how)]), job: None, orphan: None });
             continue;
         }
         keeper.insert(id, file.clone());
@@ -222,12 +223,12 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
         let renamed = dest.file_name() != Some(base.as_os_str());
         let moved = dir != current;
         let kind = if conflict { "Conflit" } else if renamed && moved { "Renommer et déplacer" } else if moved { "Déplacer" } else { "Renommer" };
-        let mut why = format!("« {} » ({}), reconnue par {how}.", c.media[&key].title, f.label);
-        if conflict { why.push_str(" Un autre fichier porte déjà ce nom : rien n'est fait."); }
+        let mut why = tf("« {0} » ({1}), reconnue par {2}.", &[&c.media[&key].title, &f.label, &t(how)]);
+        if conflict { why.push_str(t(" Un autre fichier porte déjà ce nom : rien n'est fait.")); }
         rows.push(Proposal { kind, src: file.clone(), dest: dest.clone(), actionable: !conflict, checked: !conflict, why, job: None, orphan: None });
         subtitle_row(&mut rows, s, &c.media[&key].title, &f, &file, if conflict { &file } else { &dest });
     }
-    let summary = format!("{total} vidéo(s) analysée(s), {ok} déjà en ordre, {} proposition(s), {parts} téléchargement(s) interrompu(s).", rows.len());
+    let summary = tf("{0} vidéo(s) analysée(s), {1} déjà en ordre, {2} proposition(s), {3} téléchargement(s) interrompu(s).", &[&total, &ok, &rows.len(), &parts]);
     Ok(Report { title: "Analyse du dossier : propositions", root, rows, summary })
 }
 
@@ -258,7 +259,7 @@ fn subtitle_row(rows: &mut Vec<Proposal>, s: &Settings, title: &str, f: &VFile, 
     let job = Job { title: title.into(), category: String::new(), url: f.url.clone(), size: f.filesize,
         target: dest.into(), sub_url: Some(url), subs_only: true, replace: false };
     rows.push(Proposal { kind: "Sous-titres", src: src.into(), dest: dest.with_extension(&s.format_sous_titres), actionable: true, checked: true,
-        why: format!("« {title} » : sous-titres disponibles sur jw.org mais absents à côté de la vidéo."), job: Some(job), orphan: None });
+        why: tf("« {0} » : sous-titres disponibles sur jw.org mais absents à côté de la vidéo.", &[&title]), job: Some(job), orphan: None });
 }
 
 /// Applique les lignes cochées ; les sous-titres du même nom suivent la vidéo.
@@ -296,7 +297,7 @@ pub fn apply(report: &Report, lang: &str) -> (String, Vec<Job>) {
             Err(e) => { errors += 1; download::log_line(&report.root, lang, "Erreur analyse", "", "", &file, 0, &format!("{from} : {e}"), ""); }
         }
     }
-    (format!("Appliqué : {done} fichier(s) rangé(s), {errors} erreur(s). Rien n'a été supprimé."), jobs)
+    (tf("Appliqué : {0} fichier(s) rangé(s), {1} erreur(s). Rien n'a été supprimé.", &[&done, &errors]), jobs)
 }
 
 #[cfg(test)]

@@ -1,4 +1,5 @@
 //! Catalogue complet de jw.org et mémoire locale des vidéos vues (fichiers compatibles v3).
+use crate::i18n::{t, tf};
 use crate::{api::{self, Media}, plan, settings::Settings};
 use std::{collections::{HashMap, HashSet}, fs, path::PathBuf, sync::atomic::{AtomicBool, Ordering}};
 
@@ -12,12 +13,12 @@ impl Catalog {
     /// Toute erreur arrête la lecture : un catalogue incomplet ferait passer des vidéos pour retirées.
     pub fn load(s: &Settings, audiodescription: bool, cancel: &AtomicBool, status: &dyn Fn(String)) -> Result<Self, String> {
         let mut leaves = Vec::new();
-        status("Lecture des catégories de jw.org…".into());
+        status(t("Lecture des catégories de jw.org…").into());
         plan::leaves(&s.langue, "VideoOnDemand", &[], audiodescription, cancel, &mut leaves)?;
         let mut c = Catalog { media: HashMap::new(), groups: Vec::new() };
         for (i, (key, path)) in leaves.iter().enumerate() {
-            if cancel.load(Ordering::Relaxed) { return Err("interrompu".into()); }
-            status(format!("Catalogue jw.org : catégorie {}/{}…", i + 1, leaves.len()));
+            if cancel.load(Ordering::Relaxed) { return Err(t("interrompu").into()); }
+            status(tf("Catalogue jw.org : catégorie {0}/{1}…", &[&(i + 1), &leaves.len()]));
             let mut keys = Vec::new();
             for m in api::category_media(&s.langue, key)? {
                 if m.key.is_empty() { continue; }

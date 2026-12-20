@@ -1,4 +1,5 @@
 //! Téléchargement avec reprise (.part + HTTP Range), limite de vitesse, sous-titres et journal.
+use crate::i18n::{tf};
 use std::{
     fs::{self, File, OpenOptions},
     io::{Read, Write},
@@ -200,9 +201,9 @@ pub fn run(jobs: Vec<Job>, o: Options, cancel: &AtomicBool, send: &(dyn Fn(Event
             });
         }
     });
-    let mut msg = format!("Terminé : {} vidéo(s) téléchargée(s)", done.into_inner());
+    let mut msg = tf("Terminé : {0} vidéo(s) téléchargée(s)", &[&done.into_inner()]);
     let errors = errors.into_inner();
-    if errors > 0 { msg.push_str(&format!(", {errors} erreur(s) (voir le journal)")); }
-    if cancel.load(Ordering::Relaxed) { msg = format!("Arrêté. {msg}. Les téléchargements interrompus reprendront la prochaine fois"); }
+    if errors > 0 { msg.push_str(&tf(", {0} erreur(s) (voir le journal)", &[&errors])); }
+    if cancel.load(Ordering::Relaxed) { msg = tf("Arrêté. {0}. Les téléchargements interrompus reprendront la prochaine fois", &[&msg]); }
     send(Event::Finished(msg + "."));
 }

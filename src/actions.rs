@@ -1,4 +1,5 @@
 //! Menu du clic droit sur une vidéo, et dossiers « à part » (retirées, doublons…).
+use crate::i18n::{t};
 use crate::{analyse, api::Media, extras, settings::Settings};
 use eframe::egui;
 use std::{path::{Path, PathBuf}, process::Command};
@@ -29,17 +30,17 @@ pub fn video_menu(ui: &mut egui::Ui, lang: &str, m: &Media, file: Option<&Path>)
     ui.set_min_width(300.0);
     ui.spacing_mut().button_padding = egui::vec2(12.0, 7.0);
     let url = link(lang, &m.key);
-    if ui.button("Copier le lien jw.org").clicked() { ui.output_mut(|o| o.copied_text = url.clone()); ui.close_menu(); }
-    if ui.button("Envoyer le lien par e-mail").clicked() {
+    if ui.button(t("Copier le lien jw.org")).clicked() { ui.output_mut(|o| o.copied_text = url.clone()); ui.close_menu(); }
+    if ui.button(t("Envoyer le lien par e-mail")).clicked() {
         ui.ctx().open_url(egui::OpenUrl::new_tab(format!("mailto:?subject={}&body={}", encode(&m.title), encode(&url))));
         ui.close_menu();
     }
-    if ui.button("Ouvrir sur jw.org").clicked() { ui.ctx().open_url(egui::OpenUrl::new_tab(url.clone())); ui.close_menu(); }
+    if ui.button(t("Ouvrir sur jw.org")).clicked() { ui.ctx().open_url(egui::OpenUrl::new_tab(url.clone())); ui.close_menu(); }
     ui.separator();
     ui.add_enabled_ui(file.is_some(), |ui| {
-        if ui.button("Ouvrir la vidéo").clicked() { if let Some(p) = file { extras::open(p); } ui.close_menu(); }
-        if ui.button("Copier le fichier (pour l'envoyer)").clicked() { if let Some(p) = file { copy_file(p); } ui.close_menu(); }
-        if ui.button("Afficher le fichier dans le dossier").clicked() { if let Some(p) = file { show_file(p); } ui.close_menu(); }
+        if ui.button(t("Ouvrir la vidéo")).clicked() { if let Some(p) = file { extras::open(p); } ui.close_menu(); }
+        if ui.button(t("Copier le fichier (pour l'envoyer)")).clicked() { if let Some(p) = file { copy_file(p); } ui.close_menu(); }
+        if ui.button(t("Afficher le fichier dans le dossier")).clicked() { if let Some(p) = file { show_file(p); } ui.close_menu(); }
     });
 }
 

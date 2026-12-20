@@ -37,6 +37,8 @@ pub struct Settings {
     pub regles: BTreeMap<String, bool>,
     /// Nom de la langue : dossier des vidéos à la racine.
     pub nom_langue: String,
+    /// auto (comme Windows) / fr / en / es / pt / de / it / nl
+    pub langue_interface: String,
     /// systeme / clair / sombre
     pub theme: String,
     /// Code -> nom, lu sur jw.org au démarrage.
@@ -76,6 +78,7 @@ impl Default for Settings {
             regles: BTreeMap::new(),
             nom_langue: "Français".into(),
             theme: "systeme".into(),
+            langue_interface: "auto".into(),
             noms_langues: BTreeMap::new(),
         }
     }

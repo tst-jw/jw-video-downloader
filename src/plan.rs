@@ -1,4 +1,5 @@
 //! Parcours des catégories et préparation de la liste des téléchargements.
+use crate::i18n::{t, tf};
 use crate::{api::{self, Media}, download::Job, names, present, settings::Settings};
 use std::{collections::HashSet, path::Path, sync::atomic::{AtomicBool, Ordering}};
 
@@ -11,7 +12,7 @@ pub fn two(path: &[String]) -> Vec<String> { path[path.len().saturating_sub(2)..
 /// Toutes les sous-catégories finales sous `key` : (clé, chemin).
 pub fn leaves(lang: &str, key: &str, path: &[String], ad: bool, cancel: &AtomicBool, out: &mut Vec<(String, Vec<String>)>) -> Result<(), String> {
     for s in api::subcategories(lang, key, ad)? {
-        if cancel.load(Ordering::Relaxed) { return Err("interrompu".into()); }
+        if cancel.load(Ordering::Relaxed) { return Err(t("interrompu").into()); }
         let mut p = path.to_vec();
         p.push(s.name.clone());
         if s.kind == "container" { leaves(lang, &s.key, &p, ad, cancel, out)?; } else { out.push((s.key, two(&p))); }
@@ -29,8 +30,8 @@ pub fn collect(s: &Settings, picks: Vec<Pick>, chosen: Vec<(Media, Vec<String>)>
     }
     let mut out = chosen;
     for (i, (key, path)) in cats.iter().enumerate() {
-        if cancel.load(Ordering::Relaxed) { return Err("interrompu".into()); }
-        status(format!("Préparation : catégorie {}/{}…", i + 1, cats.len()));
+        if cancel.load(Ordering::Relaxed) { return Err(t("interrompu").into()); }
+        status(tf("Préparation : catégorie {0}/{1}…", &[&(i + 1), &cats.len()]));
         out.extend(api::category_media(&s.langue, key)?.into_iter()
             .filter(|m| !excluded.contains(&m.key)).map(|m| (m, path.clone())));
     }

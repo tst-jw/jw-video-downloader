@@ -1,5 +1,8 @@
 # Historique
 
+## 4.5.0
+- Interface en anglais, espagnol, portugais, allemand, italien et néerlandais (menu Paramètres).
+
 ## 4.4.0
 - Icônes sur les boutons ; « À propos » cite Claude et Rust.
 - Un dossier par langue à la racine ; le rangement choisi est toujours respecté.

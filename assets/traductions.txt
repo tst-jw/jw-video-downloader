@@ -1,0 +1,257 @@
+# français ¦ English ¦ Español ¦ Português ¦ Deutsch ¦ Italiano ¦ Nederlands
+Titre¦Title¦Título¦Título¦Titel¦Titolo¦Titel
+Abréviation¦Code¦Abreviatura¦Abreviatura¦Kürzel¦Sigla¦Afkorting
+Catégorie¦Category¦Categoría¦Categoria¦Kategorie¦Categoria¦Categorie
+Durée¦Duration¦Duración¦Duração¦Dauer¦Durata¦Duur
+Publiée le¦Published¦Publicado¦Publicado em¦Veröffentlicht¦Pubblicato¦Gepubliceerd
+Taille¦Size¦Tamaño¦Tamanho¦Größe¦Dimensione¦Grootte
+État¦Status¦Estado¦Estado¦Status¦Stato¦Status
+Sous-titres¦Subtitles¦Subtítulos¦Legendas¦Untertitel¦Sottotitoli¦Ondertitels
+Fichier¦File¦Archivo¦Arquivo¦Datei¦File¦Bestand
+(chargement…)¦(loading…)¦(cargando…)¦(carregando…)¦(lädt…)¦(caricamento…)¦(laden…)
+Vidéos à part¦Set-aside videos¦Videos aparte¦Vídeos à parte¦Aussortierte Videos¦Video a parte¦Aparte video's
+Mise à jour¦Updated¦Actualizado¦Atualizado¦Aktualisiert¦Aggiornato¦Bijgewerkt
+Mises à jour sur jw.org¦Updated on jw.org¦Actualizados en jw.org¦Atualizados no jw.org¦Auf jw.org aktualisiert¦Aggiornati su jw.org¦Bijgewerkt op jw.org
+Retirée de jw.org¦Removed from jw.org¦Retirado de jw.org¦Removido do jw.org¦Von jw.org entfernt¦Rimosso da jw.org¦Verwijderd van jw.org
+Retirées, pas encore rangées¦Removed, not yet filed¦Retirados, sin ordenar¦Removidos, ainda não guardados¦Entfernt, noch nicht einsortiert¦Rimossi, non ancora riposti¦Verwijderd, nog niet opgeborgen
+Abîmée¦Damaged¦Dañado¦Danificado¦Beschädigt¦Danneggiato¦Beschadigd
+Abîmées¦Damaged¦Dañados¦Danificados¦Beschädigt¦Danneggiati¦Beschadigd
+Incomplète¦Incomplete¦Incompleto¦Incompleto¦Unvollständig¦Incompleto¦Onvolledig
+Incomplètes¦Incomplete¦Incompletos¦Incompletos¦Unvollständig¦Incompleti¦Onvolledig
+Ouvrir la vidéo¦Open video¦Abrir video¦Abrir vídeo¦Video öffnen¦Apri video¦Video openen
+Présente¦Downloaded¦Descargado¦Baixado¦Vorhanden¦Presente¦Aanwezig
+À télécharger¦To download¦Por descargar¦A baixar¦Herunterzuladen¦Da scaricare¦Te downloaden
+Téléchargés¦Downloaded¦Descargados¦Baixadas¦Heruntergeladen¦Scaricati¦Gedownload
+Disponibles¦Available¦Disponibles¦Disponíveis¦Verfügbar¦Disponibili¦Beschikbaar
+Aucun¦None¦Ninguno¦Nenhuma¦Keine¦Nessuno¦Geen
+Différente¦Different¦Diferente¦Diferente¦Abweichend¦Diverso¦Afwijkend
+Non reconnue¦Not recognised¦No reconocido¦Não reconhecido¦Nicht erkannt¦Non riconosciuto¦Niet herkend
+Autre langue¦Other language¦Otro idioma¦Outro idioma¦Andere Sprache¦Altra lingua¦Andere taal
+Doublon¦Duplicate¦Duplicado¦Duplicado¦Duplikat¦Duplicato¦Dubbel
+Conflit¦Conflict¦Conflicto¦Conflito¦Konflikt¦Conflitto¦Conflict
+Renommer¦Rename¦Renombrar¦Renomear¦Umbenennen¦Rinomina¦Hernoemen
+Déplacer¦Move¦Mover¦Mover¦Verschieben¦Sposta¦Verplaatsen
+Renommer et déplacer¦Rename and move¦Renombrar y mover¦Renomear e mover¦Umbenennen und verschieben¦Rinomina e sposta¦Hernoemen en verplaatsen
+Langue :¦Language:¦Idioma:¦Idioma:¦Sprache:¦Lingua:¦Taal:
+{0}   |   Cochées : {1} vidéo(s), {2} catégorie(s)   |   Dossier : {3}¦{0}   |   Selected: {1} video(s), {2} category(ies)   |   Folder: {3}¦{0}   |   Marcados: {1} video(s), {2} categoría(s)   |   Carpeta: {3}¦{0}   |   Marcados: {1} vídeo(s), {2} categoria(s)   |   Pasta: {3}¦{0}   |   Ausgewählt: {1} Video(s), {2} Kategorie(n)   |   Ordner: {3}¦{0}   |   Selezionati: {1} video, {2} categoria/e   |   Cartella: {3}¦{0}   |   Aangevinkt: {1} video('s), {2} categorie(ën)   |   Map: {3}
+Vidéos de jw.org par catégorie¦jw.org videos by category¦Videos de jw.org por categoría¦Vídeos do jw.org por categoria¦jw.org-Videos nach Kategorie¦Video di jw.org per categoria¦Video's van jw.org per categorie
+Tout cocher¦Select all¦Marcar todo¦Marcar tudo¦Alle auswählen¦Seleziona tutto¦Alles aanvinken
+Tout décocher¦Deselect all¦Desmarcar todo¦Desmarcar tudo¦Alle abwählen¦Deseleziona tutto¦Alles uitvinken
+Vider la sélection¦Clear selection¦Vaciar selección¦Limpar seleção¦Auswahl leeren¦Svuota selezione¦Selectie wissen
+Cocher les vidéos¦Select videos¦Marcar videos¦Marcar vídeos¦Videos auswählen¦Seleziona video¦Video's aanvinken
+Décocher les vidéos¦Deselect videos¦Desmarcar videos¦Desmarcar vídeos¦Videos abwählen¦Deseleziona video¦Video's uitvinken
+Cocher à télécharger¦Select missing¦Marcar pendientes¦Marcar os que faltam¦Fehlende auswählen¦Seleziona mancanti¦Ontbrekende aanvinken
+Relire le dossier¦Reread folder¦Releer carpeta¦Reler pasta¦Ordner neu lesen¦Rileggi cartella¦Map opnieuw lezen
+Tout dans le dossier racine¦Everything in the root folder¦Todo en la carpeta raíz¦Tudo na pasta raiz¦Alles im Stammordner¦Tutto nella cartella principale¦Alles in de hoofdmap
+Un dossier « Catégorie, Sous-catégorie »¦One folder “Category, Subcategory”¦Una carpeta «Categoría, Subcategoría»¦Uma pasta “Categoria, Subcategoria”¦Ein Ordner „Kategorie, Unterkategorie“¦Una cartella «Categoria, Sottocategoria»¦Eén map “Categorie, Subcategorie”
+Un dossier Catégorie, contenant un dossier Sous-catégorie¦A Category folder containing a Subcategory folder¦Carpeta Categoría con carpeta Subcategoría¦Pasta Categoria com pasta Subcategoria¦Kategorie-Ordner mit Unterkategorie-Ordner¦Cartella Categoria con cartella Sottocategoria¦Map Categorie met map Subcategorie
+Un dossier par catégorie seulement¦One folder per category only¦Solo una carpeta por categoría¦Só uma pasta por categoria¦Nur ein Ordner pro Kategorie¦Solo una cartella per categoria¦Alleen een map per categorie
+Modèle personnalisé¦Custom template¦Modelo personalizado¦Modelo personalizado¦Eigene Vorlage¦Modello personalizzato¦Eigen sjabloon
+Aucune vidéo ni catégorie cochée.¦No video or category selected.¦Ningún video ni categoría marcada.¦Nenhum vídeo ou categoria marcada.¦Kein Video und keine Kategorie ausgewählt.¦Nessun video o categoria selezionata.¦Geen video of categorie aangevinkt.
+Préparation…¦Preparing…¦Preparando…¦Preparando…¦Vorbereitung…¦Preparazione…¦Voorbereiden…
+Téléchargement non lancé : {0}¦Download not started: {0}¦Descarga no iniciada: {0}¦Download não iniciado: {0}¦Download nicht gestartet: {0}¦Download non avviato: {0}¦Download niet gestart: {0}
+Rien à télécharger : les vidéos cochées sont déjà présentes.¦Nothing to download: the selected videos are already there.¦Nada que descargar: los videos marcados ya están.¦Nada a baixar: os vídeos marcados já existem.¦Nichts herunterzuladen: Die Videos sind schon vorhanden.¦Niente da scaricare: i video sono già presenti.¦Niets te downloaden: de video's zijn er al.
+{0} fichier(s) à télécharger, {1} au total.¦{0} file(s) to download, {1} in total.¦{0} archivo(s) por descargar, {1} en total.¦{0} arquivo(s) a baixar, {1} no total.¦{0} Datei(en) herunterzuladen, {1} insgesamt.¦{0} file da scaricare, {1} in totale.¦{0} bestand(en) te downloaden, {1} totaal.
+\nEspace libre sur le disque : {0}.¦\nFree disk space: {0}.¦\nEspacio libre en disco: {0}.¦\nEspaço livre no disco: {0}.¦\nFreier Speicherplatz: {0}.¦\nSpazio libero su disco: {0}.¦\nVrije schijfruimte: {0}.
+\nATTENTION : espace disque insuffisant.¦\nWARNING: not enough disk space.¦\nATENCIÓN: espacio insuficiente.¦\nATENÇÃO: espaço insuficiente.¦\nACHTUNG: nicht genug Speicherplatz.¦\nATTENZIONE: spazio insufficiente.¦\nLET OP: te weinig schijfruimte.
+En attente de confirmation.¦Waiting for confirmation.¦Esperando confirmación.¦Aguardando confirmação.¦Warte auf Bestätigung.¦In attesa di conferma.¦Wacht op bevestiging.
+Dossier inaccessible : {0}¦Folder unavailable: {0}¦Carpeta inaccesible: {0}¦Pasta inacessível: {0}¦Ordner nicht zugänglich: {0}¦Cartella inaccessibile: {0}¦Map niet toegankelijk: {0}
+Recherche des nouveautés impossible : {0}¦Could not check for new videos: {0}¦No se pudo buscar novedades: {0}¦Não foi possível buscar novidades: {0}¦Suche nach Neuem nicht möglich: {0}¦Impossibile cercare novità: {0}¦Zoeken naar nieuws mislukt: {0}
+{0} nouvelle(s) vidéo(s), {1} mise(s) à jour.¦{0} new video(s), {1} update(s).¦{0} video(s) nuevos, {1} actualizado(s).¦{0} vídeo(s) novos, {1} atualizado(s).¦{0} neue(s) Video(s), {1} Aktualisierung(en).¦{0} nuovi video, {1} aggiornamenti.¦{0} nieuwe video('s), {1} update(s).
+Aucune nouvelle vidéo sur jw.org depuis votre dernière visite.¦No new video on jw.org since your last visit.¦Ningún video nuevo en jw.org desde su última visita.¦Nenhum vídeo novo no jw.org desde a última visita.¦Keine neuen Videos auf jw.org seit dem letzten Besuch.¦Nessun nuovo video su jw.org dall'ultima visita.¦Geen nieuwe video's op jw.org sinds uw laatste bezoek.
+{0} nouvelle(s) vidéo(s) sur jw.org depuis votre dernière visite :\n¦{0} new video(s) on jw.org since your last visit:\n¦{0} video(s) nuevos en jw.org desde su última visita:\n¦{0} vídeo(s) novos no jw.org desde a última visita:\n¦{0} neue(s) Video(s) auf jw.org seit dem letzten Besuch:\n¦{0} nuovi video su jw.org dall'ultima visita:\n¦{0} nieuwe video('s) op jw.org sinds uw laatste bezoek:\n
+\n… et {0} autre(s)¦\n… and {0} more¦\n… y {0} más¦\n… e mais {0}¦\n… und {0} weitere¦\n… e altri {0}¦\n… en nog {0}
+\n\nVidéos de votre dossier mises à jour sur jw.org : {0}.¦\n\nVideos in your folder updated on jw.org: {0}.¦\n\nVideos de su carpeta actualizados en jw.org: {0}.¦\n\nVídeos da sua pasta atualizados no jw.org: {0}.¦\n\nAuf jw.org aktualisierte Videos in Ihrem Ordner: {0}.¦\n\nVideo della cartella aggiornati su jw.org: {0}.¦\n\nOp jw.org bijgewerkte video's in uw map: {0}.
+Tapez un ou plusieurs mots dans « Filtrer ».¦Type one or more words in “Filter”.¦Escriba una o más palabras en «Filtrar».¦Digite uma ou mais palavras em “Filtrar”.¦Geben Sie Wörter bei „Filtern“ ein.¦Scrivi una o più parole in «Filtra».¦Typ een of meer woorden bij “Filteren”.
+Recherche « {0} » dans tout jw.org : {1} vidéo(s).¦Search “{0}” on all of jw.org: {1} video(s).¦Búsqueda «{0}» en todo jw.org: {1} video(s).¦Busca “{0}” em todo o jw.org: {1} vídeo(s).¦Suche „{0}“ auf ganz jw.org: {1} Video(s).¦Ricerca «{0}» in tutto jw.org: {1} video.¦Zoeken “{0}” op heel jw.org: {1} video('s).
+Recherche impossible : {0}¦Search failed: {0}¦Búsqueda imposible: {0}¦Busca impossível: {0}¦Suche nicht möglich: {0}¦Ricerca impossibile: {0}¦Zoeken mislukt: {0}
+Aucun lien reconnu.¦No link recognised.¦Ningún enlace reconocido.¦Nenhum link reconhecido.¦Kein Link erkannt.¦Nessun link riconosciuto.¦Geen link herkend.
+Liens jw.org¦jw.org links¦Enlaces de jw.org¦Links do jw.org¦jw.org-Links¦Link di jw.org¦jw.org-links
+Aucun lien reconnu dans :\n{0}¦No link recognised in:\n{0}¦Ningún enlace reconocido en:\n{0}¦Nenhum link reconhecido em:\n{0}¦Kein Link erkannt in:\n{0}¦Nessun link riconosciuto in:\n{0}¦Geen link herkend in:\n{0}
+Lecture de la page jw.org…¦Reading the jw.org page…¦Leyendo la página de jw.org…¦Lendo a página do jw.org…¦jw.org-Seite wird gelesen…¦Lettura della pagina jw.org…¦jw.org-pagina lezen…
+{0} vidéo(s) trouvée(s) depuis le(s) lien(s).¦{0} video(s) found from the link(s).¦{0} video(s) hallados en los enlaces.¦{0} vídeo(s) encontrados pelos links.¦{0} Video(s) aus den Links gefunden.¦{0} video trovati dai link.¦{0} video('s) gevonden via de link(s).
+ {0} lien(s) introuvable(s) dans cette langue.¦ {0} link(s) not found in this language.¦ {0} enlace(s) no hallados en este idioma.¦ {0} link(s) não encontrados neste idioma.¦ {0} Link(s) in dieser Sprache nicht gefunden.¦ {0} link non trovati in questa lingua.¦ {0} link(s) niet gevonden in deze taal.
+Liens : aucune vidéo trouvée dans la langue {0}. {1} lien(s) introuvable(s).¦Links: no video found in language {0}. {1} link(s) not found.¦Enlaces: ningún video en el idioma {0}. {1} no hallado(s).¦Links: nenhum vídeo no idioma {0}. {1} não encontrado(s).¦Links: kein Video in Sprache {0}. {1} nicht gefunden.¦Link: nessun video nella lingua {0}. {1} non trovati.¦Links: geen video in taal {0}. {1} niet gevonden.
+aucune vidéo à exporter avec ces choix¦no video to export with these choices¦ningún video para exportar con estas opciones¦nenhum vídeo para exportar com essas opções¦keine Videos für diese Auswahl¦nessun video da esportare con queste scelte¦geen video te exporteren met deze keuzes
+vidéos affichées¦listed videos¦videos mostrados¦vídeos exibidos¦angezeigte Videos¦video mostrati¦getoonde video's
+vidéos cochées¦selected videos¦videos marcados¦vídeos marcados¦ausgewählte Videos¦video selezionati¦aangevinkte video's
+catalogue complet de jw.org¦full jw.org catalogue¦catálogo completo de jw.org¦catálogo completo do jw.org¦gesamter jw.org-Katalog¦catalogo completo di jw.org¦volledige jw.org-catalogus
+vidéos présentes dans le dossier racine¦videos in the root folder¦videos de la carpeta raíz¦vídeos da pasta raiz¦Videos im Stammordner¦video nella cartella principale¦video's in de hoofdmap
+vidéos retirées ou non reconnues¦removed or unrecognised videos¦videos retirados o no reconocidos¦vídeos removidos ou não reconhecidos¦entfernte oder unbekannte Videos¦video rimossi o non riconosciuti¦verwijderde of onbekende video's
+Création du fichier…¦Creating the file…¦Creando el archivo…¦Criando o arquivo…¦Datei wird erstellt…¦Creazione del file…¦Bestand maken…
+Export terminé : {0} vidéo(s). {1}¦Export done: {0} video(s). {1}¦Exportación terminada: {0} video(s). {1}¦Exportação concluída: {0} vídeo(s). {1}¦Export fertig: {0} Video(s). {1}¦Esportazione completata: {0} video. {1}¦Export klaar: {0} video('s). {1}
+Export impossible : {0}¦Export failed: {0}¦No se pudo exportar: {0}¦Falha ao exportar: {0}¦Export nicht möglich: {0}¦Esportazione impossibile: {0}¦Export mislukt: {0}
+Liens jw.org…¦jw.org links…¦Enlaces de jw.org…¦Links do jw.org…¦jw.org-Links…¦Link di jw.org…¦jw.org-links…
+Exporter…¦Export…¦Exportar…¦Exportar…¦Exportieren…¦Esporta…¦Exporteren…
+Journal¦Log¦Registro¦Registro¦Protokoll¦Registro¦Logboek
+Le journal est vide pour l'instant.¦The log is empty for now.¦El registro está vacío por ahora.¦O registro está vazio por enquanto.¦Das Protokoll ist noch leer.¦Il registro è ancora vuoto.¦Het logboek is nog leeg.
+Ouvrir le dossier des vidéos¦Open video folder¦Abrir la carpeta de videos¦Abrir a pasta de vídeos¦Videoordner öffnen¦Apri la cartella dei video¦Videomap openen
+Le dossier racine n'existe pas encore.¦The root folder does not exist yet.¦La carpeta raíz aún no existe.¦A pasta raiz ainda não existe.¦Der Stammordner existiert noch nicht.¦La cartella principale non esiste ancora.¦De hoofdmap bestaat nog niet.
+Quitter¦Quit¦Salir¦Sair¦Beenden¦Esci¦Afsluiten
+Sélection¦Selection¦Selección¦Seleção¦Auswahl¦Selezione¦Selectie
+Outils¦Tools¦Herramientas¦Ferramentas¦Extras¦Strumenti¦Extra
+Analyser le dossier racine¦Analyse root folder¦Analizar carpeta raíz¦Analisar pasta raiz¦Stammordner analysieren¦Analizza cartella¦Hoofdmap analyseren
+Vérifier sur jw.org¦Check on jw.org¦Comprobar en jw.org¦Verificar no jw.org¦Auf jw.org prüfen¦Verifica su jw.org¦Controleren op jw.org
+Nouveautés¦What's new¦Novedades¦Novidades¦Neuigkeiten¦Novità¦Nieuw
+Paramètres¦Settings¦Ajustes¦Configurações¦Einstellungen¦Impostazioni¦Instellingen
+Téléchargement…¦Download…¦Descarga…¦Download…¦Download…¦Download…¦Downloaden…
+Renommage…¦Renaming…¦Renombrado…¦Renomeação…¦Umbenennen…¦Rinomina…¦Hernoemen…
+Apparence¦Appearance¦Apariencia¦Aparência¦Darstellung¦Aspetto¦Weergave
+Comme Windows¦Same as Windows¦Como Windows¦Como o Windows¦Wie Windows¦Come Windows¦Zoals Windows
+Clair¦Light¦Claro¦Claro¦Hell¦Chiaro¦Licht
+Sombre¦Dark¦Oscuro¦Escuro¦Dunkel¦Scuro¦Donker
+Langue de l'application¦Application language¦Idioma de la aplicación¦Idioma do aplicativo¦Sprache der Anwendung¦Lingua dell'applicazione¦Taal van de app
+Langue des vidéos¦Video language¦Idioma de los videos¦Idioma dos vídeos¦Sprache der Videos¦Lingua dei video¦Taal van de video's
+Aide¦Help¦Ayuda¦Ajuda¦Hilfe¦Aiuto¦Help
+Mode d'emploi    F1¦User guide    F1¦Manual    F1¦Manual    F1¦Anleitung    F1¦Guida    F1¦Handleiding    F1
+Mode d'emploi¦User guide¦Manual de uso¦Manual de uso¦Anleitung¦Guida all'uso¦Handleiding
+Site jw.org¦jw.org website¦Sitio jw.org¦Site jw.org¦Website jw.org¦Sito jw.org¦Website jw.org
+Historique des versions¦Version history¦Historial de versiones¦Histórico de versões¦Versionsverlauf¦Cronologia versioni¦Versiegeschiedenis
+À propos¦About¦Acerca de¦Sobre¦Über¦Informazioni¦Over
+Télécharge les vidéos de jw.org avec les liens officiels de l'API jw.org.¦Downloads jw.org videos using the official links of the jw.org API.¦Descarga videos de jw.org con los enlaces oficiales de la API de jw.org.¦Baixa vídeos do jw.org com os links oficiais da API do jw.org.¦Lädt jw.org-Videos über die offiziellen Links der jw.org-API.¦Scarica i video di jw.org con i link ufficiali dell'API jw.org.¦Downloadt video's van jw.org met de officiële links van de jw.org-API.
+Développé par tst (tst-jw)¦Developed by tst (tst-jw)¦Desarrollado por tst (tst-jw)¦Desenvolvido por tst (tst-jw)¦Entwickelt von tst (tst-jw)¦Sviluppato da tst (tst-jw)¦Ontwikkeld door tst (tst-jw)
+Une idée, un problème ? Signalez-le sur la page GitHub du projet.¦An idea or a problem? Report it on the project's GitHub page.¦¿Una idea o un problema? Indíquelo en la página GitHub del proyecto.¦Uma ideia ou problema? Informe na página GitHub do projeto.¦Idee oder Problem? Melden Sie es auf der GitHub-Seite des Projekts.¦Un'idea o un problema? Segnalalo sulla pagina GitHub del progetto.¦Een idee of probleem? Meld het op de GitHub-pagina van het project.
+Projet personnel, gratuit et non officiel.¦Personal project, free and unofficial.¦Proyecto personal, gratuito y no oficial.¦Projeto pessoal, gratuito e não oficial.¦Privates Projekt, kostenlos und inoffiziell.¦Progetto personale, gratuito e non ufficiale.¦Persoonlijk project, gratis en niet officieel.
+Projet sur GitHub¦Project on GitHub¦Proyecto en GitHub¦Projeto no GitHub¦Projekt auf GitHub¦Progetto su GitHub¦Project op GitHub
+Application codée avec l'aide de Claude, l'IA d'Anthropic.¦Coded with the help of Claude, Anthropic's AI.¦Programada con ayuda de Claude, la IA de Anthropic.¦Programado com a ajuda do Claude, a IA da Anthropic.¦Programmiert mit Hilfe von Claude, der KI von Anthropic.¦Programmata con l'aiuto di Claude, l'IA di Anthropic.¦Gemaakt met hulp van Claude, de AI van Anthropic.
+Écrite en langage Rust.¦Written in the Rust language.¦Escrita en lenguaje Rust.¦Escrito na linguagem Rust.¦In der Sprache Rust geschrieben.¦Scritta in linguaggio Rust.¦Geschreven in de taal Rust.
+Arrêter¦Stop¦Detener¦Parar¦Anhalten¦Ferma¦Stoppen
+Télécharger la sélection¦Download selection¦Descargar selección¦Baixar seleção¦Auswahl herunterladen¦Scarica selezione¦Selectie downloaden
+Filtrer :¦Filter:¦Filtrar:¦Filtrar:¦Filtern:¦Filtra:¦Filteren:
+Chercher dans tout jw.org¦Search all of jw.org¦Buscar en todo jw.org¦Buscar em todo o jw.org¦Auf ganz jw.org suchen¦Cerca in tutto jw.org¦Heel jw.org doorzoeken
+Seules les lignes cochées seront appliquées. Survolez une ligne pour l'explication. Rien n'est supprimé.¦Only ticked lines are applied. Hover a line for details. Nothing is deleted.¦Solo se aplican las líneas marcadas. Pase el ratón para ver detalles. No se borra nada.¦Só as linhas marcadas são aplicadas. Passe o mouse para detalhes. Nada é apagado.¦Nur markierte Zeilen werden angewendet. Zeile überfahren für Details. Nichts wird gelöscht.¦Si applicano solo le righe selezionate. Passa il mouse per i dettagli. Nulla viene eliminato.¦Alleen aangevinkte regels worden uitgevoerd. Beweeg over een regel voor uitleg. Niets wordt verwijderd.
+Appliquer les lignes cochées¦Apply ticked lines¦Aplicar líneas marcadas¦Aplicar linhas marcadas¦Markierte Zeilen anwenden¦Applica righe selezionate¦Aangevinkte regels uitvoeren
+Fermer¦Close¦Cerrar¦Fechar¦Schließen¦Chiudi¦Sluiten
+Modifier le titre…¦Edit title…¦Editar título…¦Editar título…¦Titel ändern…¦Modifica titolo…¦Titel wijzigen…
+Titre de la vidéo¦Video title¦Título del video¦Título do vídeo¦Videotitel¦Titolo del video¦Titel van de video
+Titre :¦Title:¦Título:¦Título:¦Titel:¦Titolo:¦Titel:
+Sous-dossier (facultatif, niveaux séparés par « \ ») :¦Subfolder (optional, levels separated by “\”):¦Subcarpeta (opcional, niveles separados por «\»):¦Subpasta (opcional, níveis separados por “\”):¦Unterordner (optional, Ebenen durch „\“ getrennt):¦Sottocartella (facoltativa, livelli separati da «\»):¦Submap (optioneel, niveaus gescheiden door “\”):
+Annuler¦Cancel¦Cancelar¦Cancelar¦Abbrechen¦Annulla¦Annuleren
+Lancer le téléchargement ?¦Start the download?¦¿Iniciar la descarga?¦Iniciar o download?¦Download starten?¦Avviare il download?¦Download starten?
+Télécharger¦Download¦Descargar¦Baixar¦Herunterladen¦Scarica¦Downloaden
+Téléchargement non lancé.¦Download not started.¦Descarga no iniciada.¦Download não iniciado.¦Download nicht gestartet.¦Download non avviato.¦Download niet gestart.
+Rechercher les nouvelles vidéos et les vidéos mises à jour sur jw.org ?¦Look for new and updated videos on jw.org?¦¿Buscar videos nuevos y actualizados en jw.org?¦Buscar vídeos novos e atualizados no jw.org?¦Nach neuen und aktualisierten Videos auf jw.org suchen?¦Cercare video nuovi e aggiornati su jw.org?¦Zoeken naar nieuwe en bijgewerkte video's op jw.org?
+Oui¦Yes¦Sí¦Sim¦Ja¦Sì¦Ja
+Non¦No¦No¦Não¦Nein¦No¦Nee
+Ne plus demander¦Don't ask again¦No volver a preguntar¦Não perguntar mais¦Nicht mehr fragen¦Non chiedere più¦Niet meer vragen
+Les afficher dans la liste¦Show them in the list¦Mostrarlos en la lista¦Mostrar na lista¦In der Liste anzeigen¦Mostrali nell'elenco¦In de lijst tonen
+Nouveautés depuis votre dernière visite : {0} vidéo(s).¦New since your last visit: {0} video(s).¦Novedades desde su última visita: {0} video(s).¦Novidades desde a última visita: {0} vídeo(s).¦Neu seit dem letzten Besuch: {0} Video(s).¦Novità dall'ultima visita: {0} video.¦Nieuw sinds uw laatste bezoek: {0} video('s).
+Téléchargement¦Download¦Descarga¦Download¦Download¦Download¦Downloaden
+Dossier racine :¦Root folder:¦Carpeta raíz:¦Pasta raiz:¦Stammordner:¦Cartella principale:¦Hoofdmap:
+Parcourir…¦Browse…¦Examinar…¦Procurar…¦Durchsuchen…¦Sfoglia…¦Bladeren…
+Dossier racine où enregistrer toutes les vidéos¦Root folder where all videos are saved¦Carpeta raíz donde guardar los videos¦Pasta raiz onde salvar os vídeos¦Stammordner für alle Videos¦Cartella principale dei video¦Hoofdmap voor alle video's
+Qualité :¦Quality:¦Calidad:¦Qualidade:¦Qualität:¦Qualità:¦Kwaliteit:
+Meilleure dispo¦Best available¦La mejor¦A melhor¦Beste verfügbare¦La migliore¦Beste
+Sous-titres incrustés (si jw.org les propose)¦Burned-in subtitles (if jw.org offers them)¦Subtítulos incrustados (si jw.org los ofrece)¦Legendas embutidas (se o jw.org oferecer)¦Eingebrannte Untertitel (falls vorhanden)¦Sottotitoli impressi (se disponibili)¦Ingebrande ondertitels (indien beschikbaar)
+Rangement :¦Folder layout:¦Organización:¦Organização:¦Ablage:¦Organizzazione:¦Indeling:
+Modèle :¦Template:¦Plantilla:¦Modelo:¦Vorlage:¦Modello:¦Sjabloon:
+Balises : {Catégorie} {Sous-catégorie} {Année} {Langue}. « \ » crée un sous-dossier dans le dossier.¦Tags: {Catégorie} {Sous-catégorie} {Année} {Langue}. “\” creates a subfolder.¦Etiquetas: {Catégorie} {Sous-catégorie} {Année} {Langue}. «\» crea una subcarpeta.¦Marcadores: {Catégorie} {Sous-catégorie} {Année} {Langue}. “\” cria uma subpasta.¦Platzhalter: {Catégorie} {Sous-catégorie} {Année} {Langue}. „\“ erzeugt einen Unterordner.¦Segnaposto: {Catégorie} {Sous-catégorie} {Année} {Langue}. «\» crea una sottocartella.¦Labels: {Catégorie} {Sous-catégorie} {Année} {Langue}. “\” maakt een submap.
+Exemple : {0}¦Example: {0}¦Ejemplo: {0}¦Exemplo: {0}¦Beispiel: {0}¦Esempio: {0}¦Voorbeeld: {0}
+L'outil cherche les vidéos déjà téléchargées dans le dossier racine et tous ses sous-dossiers (sauf « _Doublons », « _Retirées de jw.org », « _Non reconnues », « _Remplacées »). Après un changement de rangement, « Analyser le dossier racine » propose de déplacer les vidéos.¦The tool looks for downloaded videos in the root folder and all subfolders (except “_Doublons”, “_Retirées de jw.org”, “_Non reconnues”, “_Remplacées”). After changing the layout, “Analyse root folder” offers to move the videos.¦La herramienta busca los videos en la carpeta raíz y sus subcarpetas (salvo «_Doublons», «_Retirées de jw.org», «_Non reconnues», «_Remplacées»). Tras cambiar la organización, «Analizar carpeta raíz» propone moverlos.¦A ferramenta procura os vídeos na pasta raiz e subpastas (exceto “_Doublons”, “_Retirées de jw.org”, “_Non reconnues”, “_Remplacées”). Após mudar a organização, “Analisar pasta raiz” propõe movê-los.¦Das Programm sucht Videos im Stammordner und allen Unterordnern (außer „_Doublons“, „_Retirées de jw.org“, „_Non reconnues“, „_Remplacées“). Nach einer Änderung schlägt „Stammordner analysieren“ das Verschieben vor.¦Lo strumento cerca i video nella cartella principale e nelle sottocartelle (tranne «_Doublons», «_Retirées de jw.org», «_Non reconnues», «_Remplacées»). Dopo una modifica, «Analizza cartella» propone di spostarli.¦Het programma zoekt video's in de hoofdmap en alle submappen (behalve “_Doublons”, “_Retirées de jw.org”, “_Non reconnues”, “_Remplacées”). Na een wijziging stelt “Hoofdmap analyseren” voor ze te verplaatsen.
+Télécharger aussi les sous-titres dans un fichier séparé (même nom que la vidéo)¦Also download subtitles as a separate file (same name as the video)¦Descargar también los subtítulos en un archivo aparte¦Baixar também as legendas em arquivo separado¦Untertitel auch als eigene Datei laden¦Scarica anche i sottotitoli in un file separato¦Ondertitels ook als apart bestand downloaden
+Inclure la catégorie « Audiodescription » (dans la colonne Catégories, « Tout cocher » et les téléchargements)¦Include the “Audio description” category (in the tree, “Select all” and downloads)¦Incluir la categoría «Audiodescripción» (en el árbol, «Marcar todo» y las descargas)¦Incluir a categoria “Audiodescrição” (na árvore, “Marcar tudo” e downloads)¦Kategorie „Audiodeskription“ einschließen (Baum, „Alle auswählen“, Downloads)¦Includi la categoria «Audiodescrizione» (albero, «Seleziona tutto» e download)¦Categorie “Audiodescriptie” opnemen (boom, “Alles aanvinken” en downloads)
+Téléchargements simultanés :¦Simultaneous downloads:¦Descargas simultáneas:¦Downloads simultâneos:¦Gleichzeitige Downloads:¦Download simultanei:¦Gelijktijdige downloads:
+Limiter la vitesse à¦Limit speed to¦Limitar la velocidad a¦Limitar a velocidade a¦Geschwindigkeit begrenzen auf¦Limita la velocità a¦Snelheid beperken tot
+Mo/s au total¦MB/s in total¦MB/s en total¦MB/s no total¦MB/s insgesamt¦MB/s in totale¦MB/s totaal
+Au démarrage, signaler les nouvelles vidéos de jw.org depuis la dernière visite¦At startup, report new jw.org videos since the last visit¦Al iniciar, avisar de los videos nuevos desde la última visita¦Ao iniciar, avisar sobre vídeos novos desde a última visita¦Beim Start neue Videos seit dem letzten Besuch melden¦All'avvio, segnala i nuovi video dall'ultima visita¦Bij het starten nieuwe video's sinds het laatste bezoek melden
+Au démarrage, rechercher sur jw.org :¦At startup, search jw.org:¦Al iniciar, buscar en jw.org:¦Ao iniciar, buscar no jw.org:¦Beim Start auf jw.org suchen:¦All'avvio, cerca su jw.org:¦Bij het starten op jw.org zoeken:
+Toujours demander¦Always ask¦Preguntar siempre¦Sempre perguntar¦Immer fragen¦Chiedi sempre¦Altijd vragen
+Toujours¦Always¦Siempre¦Sempre¦Immer¦Sempre¦Altijd
+Jamais¦Never¦Nunca¦Nunca¦Nie¦Mai¦Nooit
+Renommage des fichiers¦File renaming¦Renombrado de archivos¦Renomeação de arquivos¦Dateibenennung¦Rinomina dei file¦Bestandsnamen
+Supprimer les points d'exclamation « ! »¦Remove exclamation marks “!”¦Quitar los signos de exclamación «!»¦Remover pontos de exclamação “!”¦Ausrufezeichen „!“ entfernen¦Rimuovi i punti esclamativi «!»¦Uitroeptekens “!” verwijderen
+Remplacer les deux-points par une virgule : « Jésus : sa vie » → « Jésus, sa vie » (sinon par un tiret)¦Replace colons with a comma: “Jesus: his life” → “Jesus, his life” (otherwise a dash)¦Cambiar los dos puntos por una coma (si no, por un guion)¦Trocar dois-pontos por vírgula (senão, por hífen)¦Doppelpunkt durch Komma ersetzen (sonst Bindestrich)¦Sostituisci i due punti con una virgola (altrimenti un trattino)¦Dubbelepunt vervangen door komma (anders een streepje)
+Remplacer un point d'interrogation suivi d'un texte par une virgule : « Évolution ou conception ? La peau du requin » → « Évolution ou conception, La peau du requin »¦Replace a question mark followed by text with a comma¦Cambiar por una coma el signo de interrogación seguido de texto¦Trocar por vírgula o ponto de interrogação seguido de texto¦Fragezeichen vor weiterem Text durch Komma ersetzen¦Sostituisci con una virgola il punto interrogativo seguito da testo¦Vraagteken gevolgd door tekst vervangen door komma
+Ajouter le nom d'origine jw.org entre parenthèses, ex. « (jwb-142_F_04_r720P) »¦Add the original jw.org name in brackets, e.g. “(jwb-142_F_04_r720P)”¦Añadir el nombre original de jw.org entre paréntesis¦Adicionar o nome original do jw.org entre parênteses¦Originalnamen von jw.org in Klammern anfügen¦Aggiungi il nome originale di jw.org tra parentesi¦Oorspronkelijke jw.org-naam tussen haakjes toevoegen
+Supprimer les guillemets « » et “ ”¦Remove quotation marks¦Quitar las comillas¦Remover aspas¦Anführungszeichen entfernen¦Rimuovi le virgolette¦Aanhalingstekens verwijderen
+Remplacer les espaces insécables (devant « : », « ? », « ! ») par des espaces normaux¦Replace non-breaking spaces with normal spaces¦Cambiar los espacios duros por espacios normales¦Trocar espaços não separáveis por espaços normais¦Geschützte Leerzeichen durch normale ersetzen¦Sostituisci gli spazi unificatori con spazi normali¦Vaste spaties vervangen door gewone spaties
+Toujours appliqué, car Windows refuse ces caractères : « ? » supprimé ; « / » et « \ » remplacés par « - » ; * < > | " remplacés par un espace. Les accents, apostrophes et virgules sont gardés.¦Always applied, as Windows rejects these characters: “?” removed; “/” and “\” replaced with “-”; * < > | " replaced with a space. Accents, apostrophes and commas are kept.¦Siempre aplicado, Windows rechaza estos caracteres: «?» se quita; «/» y «\» pasan a «-»; * < > | " a espacio.¦Sempre aplicado, o Windows recusa: “?” removido; “/” e “\” viram “-”; * < > | " viram espaço.¦Immer angewendet, Windows verbietet diese Zeichen: „?“ entfällt; „/“ und „\“ werden „-“; * < > | " werden Leerzeichen.¦Sempre applicato, Windows rifiuta: «?» rimosso; «/» e «\» diventano «-»; * < > | " diventano spazio.¦Altijd toegepast, Windows weigert deze tekens: “?” verwijderd; “/” en “\” worden “-”; * < > | " worden een spatie.
+Aperçu (vous pouvez modifier le titre d'exemple) :¦Preview (you can edit the sample title):¦Vista previa (puede editar el título):¦Prévia (você pode editar o título):¦Vorschau (Beispieltitel änderbar):¦Anteprima (puoi modificare il titolo):¦Voorbeeld (u kunt de titel wijzigen):
+Ce qu'implique un changement de règle :\n• Les règles s'appliquent aux prochains téléchargements. Les fichiers déjà présents gardent leur nom actuel.\n• Tant que le nom d'origine fait partie des noms, ces fichiers restent reconnus : rien n'est retéléchargé.\n• Après un changement, cliquez sur « Analyser le dossier racine » : rien n'est modifié sans votre accord.¦What changing a rule means:\n• Rules apply to future downloads. Existing files keep their name.\n• As long as the original name is included, they stay recognised.\n• After a change, click “Analyse root folder”: nothing changes without your approval.¦Qué implica cambiar una regla:\n• Se aplica a las próximas descargas.\n• Con el nombre original, los archivos se siguen reconociendo.\n• Después, «Analizar carpeta raíz»: nada cambia sin su acuerdo.¦O que muda ao alterar uma regra:\n• Vale para os próximos downloads.\n• Com o nome original, os arquivos continuam reconhecidos.\n• Depois, “Analisar pasta raiz”: nada muda sem sua aprovação.¦Folgen einer Regeländerung:\n• Regeln gelten für neue Downloads.\n• Mit Originalnamen bleiben Dateien erkannt.\n• Danach „Stammordner analysieren“: ohne Ihre Zustimmung ändert sich nichts.¦Cosa comporta cambiare una regola:\n• Vale per i prossimi download.\n• Con il nome originale i file restano riconosciuti.\n• Poi «Analizza cartella»: nulla cambia senza il tuo consenso.¦Gevolgen van een regelwijziging:\n• Regels gelden voor nieuwe downloads.\n• Met de oorspronkelijke naam blijven bestanden herkend.\n• Daarna “Hoofdmap analyseren”: niets verandert zonder uw akkoord.
+Règles par défaut¦Default rules¦Reglas por defecto¦Regras padrão¦Standardregeln¦Regole predefinite¦Standaardregels
+Enregistrer¦Save¦Guardar¦Salvar¦Speichern¦Salva¦Opslaan
+Règles de nommage ou rangement modifiés. Cliquez sur « Analyser le dossier racine » pour renommer ou déplacer les vidéos déjà présentes.¦Naming rules or layout changed. Click “Analyse root folder” to rename or move existing videos.¦Reglas u organización cambiadas. Pulse «Analizar carpeta raíz».¦Regras ou organização alteradas. Clique em “Analisar pasta raiz”.¦Regeln oder Ablage geändert. Klicken Sie auf „Stammordner analysieren“.¦Regole o organizzazione modificate. Premi «Analizza cartella».¦Regels of indeling gewijzigd. Klik op “Hoofdmap analyseren”.
+Paramètres enregistrés.¦Settings saved.¦Ajustes guardados.¦Configurações salvas.¦Einstellungen gespeichert.¦Impostazioni salvate.¦Instellingen opgeslagen.
+Télécharger un lien jw.org¦Download a jw.org link¦Descargar un enlace de jw.org¦Baixar um link do jw.org¦jw.org-Link herunterladen¦Scarica un link di jw.org¦Een jw.org-link downloaden
+Collez un ou plusieurs liens de vidéos ou de catégories (un par ligne).¦Paste one or more video or category links (one per line).¦Pegue uno o más enlaces (uno por línea).¦Cole um ou mais links (um por linha).¦Links zu Videos oder Kategorien einfügen (einer pro Zeile).¦Incolla uno o più link (uno per riga).¦Plak een of meer links (één per regel).
+{0} lien(s) reconnu(s).¦{0} link(s) recognised.¦{0} enlace(s) reconocido(s).¦{0} link(s) reconhecido(s).¦{0} Link(s) erkannt.¦{0} link riconosciuti.¦{0} link(s) herkend.
+Afficher¦Show¦Mostrar¦Mostrar¦Anzeigen¦Mostra¦Tonen
+Exporter une liste¦Export a list¦Exportar una lista¦Exportar uma lista¦Liste exportieren¦Esporta un elenco¦Lijst exporteren
+Quelles vidéos ?¦Which videos?¦¿Qué videos?¦Quais vídeos?¦Welche Videos?¦Quali video?¦Welke video's?
+Les vidéos affichées dans la liste ({0})¦Videos shown in the list ({0})¦Videos mostrados en la lista ({0})¦Vídeos exibidos na lista ({0})¦Angezeigte Videos ({0})¦Video mostrati nell'elenco ({0})¦Video's in de lijst ({0})
+Les vidéos cochées¦Selected videos¦Los videos marcados¦Os vídeos marcados¦Ausgewählte Videos¦I video selezionati¦Aangevinkte video's
+Tout le catalogue jw.org¦The whole jw.org catalogue¦Todo el catálogo de jw.org¦Todo o catálogo do jw.org¦Gesamter jw.org-Katalog¦Tutto il catalogo jw.org¦De hele jw.org-catalogus
+Les vidéos présentes dans le dossier racine¦Videos in the root folder¦Los videos de la carpeta raíz¦Os vídeos da pasta raiz¦Videos im Stammordner¦I video nella cartella principale¦Video's in de hoofdmap
+Les vidéos retirées de jw.org ou non reconnues¦Videos removed from jw.org or unrecognised¦Videos retirados o no reconocidos¦Vídeos removidos ou não reconhecidos¦Entfernte oder unbekannte Videos¦Video rimossi o non riconosciuti¦Verwijderde of onbekende video's
+Retirées¦Removed¦Retirados¦Removidos¦Entfernte¦Rimossi¦Verwijderde
+Non reconnues¦Unrecognised¦No reconocidos¦Não reconhecidos¦Nicht erkannte¦Non riconosciuti¦Niet herkende
+Toutes¦All¦Todos¦Todos¦Alle¦Tutti¦Alle
+Présentes¦Downloaded¦Descargados¦Baixados¦Vorhandene¦Presenti¦Aanwezige
+Grouper par catégorie¦Group by category¦Agrupar por categoría¦Agrupar por categoria¦Nach Kategorie gruppieren¦Raggruppa per categoria¦Groeperen per categorie
+Format :¦Format:¦Formato:¦Formato:¦Format:¦Formato:¦Indeling:
+Dossier des exports (par défaut, le dossier racine) :¦Export folder (root folder by default):¦Carpeta de exportación (por defecto, la raíz):¦Pasta de exportação (padrão: raiz):¦Exportordner (Standard: Stammordner):¦Cartella di esportazione (predefinita: principale):¦Exportmap (standaard de hoofdmap):
+Dossier des exports¦Export folder¦Carpeta de exportación¦Pasta de exportação¦Exportordner¦Cartella di esportazione¦Exportmap
+Ouvrir le fichier après l'export¦Open the file after export¦Abrir el archivo tras exportar¦Abrir o arquivo após exportar¦Datei nach dem Export öffnen¦Apri il file dopo l'esportazione¦Bestand openen na export
+Contenu du PDF¦PDF contents¦Contenido del PDF¦Conteúdo do PDF¦PDF-Inhalt¦Contenuto del PDF¦Inhoud van de PDF
+Date¦Date¦Fecha¦Data¦Datum¦Data¦Datum
+Dossier racine¦Root folder¦Carpeta raíz¦Pasta raiz¦Stammordner¦Cartella principale¦Hoofdmap
+Résumé¦Summary¦Resumen¦Resumo¦Zusammenfassung¦Riepilogo¦Overzicht
+Sommaire¦Contents¦Índice¦Sumário¦Inhaltsverzeichnis¦Indice¦Inhoudsopgave
+Exporter¦Export¦Exportar¦Exportar¦Exportieren¦Esporta¦Exporteren
+Copier le lien jw.org¦Copy jw.org link¦Copiar enlace de jw.org¦Copiar link do jw.org¦jw.org-Link kopieren¦Copia link jw.org¦jw.org-link kopiëren
+Envoyer le lien par e-mail¦Send the link by e-mail¦Enviar el enlace por correo¦Enviar o link por e-mail¦Link per E-Mail senden¦Invia il link per e-mail¦Link per e-mail sturen
+Ouvrir sur jw.org¦Open on jw.org¦Abrir en jw.org¦Abrir no jw.org¦Auf jw.org öffnen¦Apri su jw.org¦Openen op jw.org
+Copier le fichier (pour l'envoyer)¦Copy the file (to send it)¦Copiar el archivo (para enviarlo)¦Copiar o arquivo (para enviar)¦Datei kopieren (zum Senden)¦Copia il file (per inviarlo)¦Bestand kopiëren (om te sturen)
+Afficher le fichier dans le dossier¦Show file in folder¦Mostrar en la carpeta¦Mostrar na pasta¦Im Ordner anzeigen¦Mostra nella cartella¦In map tonen
+Retirées de jw.org¦Removed from jw.org¦Retirados de jw.org¦Removidos do jw.org¦Von jw.org entfernt¦Rimossi da jw.org¦Verwijderd van jw.org
+Anciennes versions (remplacées)¦Old versions (replaced)¦Versiones antiguas (reemplazadas)¦Versões antigas (substituídas)¦Alte Versionen (ersetzt)¦Vecchie versioni (sostituite)¦Oude versies (vervangen)
+Doublons¦Duplicates¦Duplicados¦Duplicados¦Duplikate¦Duplicati¦Dubbele
+Lecture de jw.org…¦Reading jw.org…¦Leyendo jw.org…¦Lendo jw.org…¦jw.org wird gelesen…¦Lettura di jw.org…¦jw.org lezen…
+Chargement des vidéos…¦Loading videos…¦Cargando videos…¦Carregando vídeos…¦Videos werden geladen…¦Caricamento video…¦Video's laden…
+{0} vidéo(s).¦{0} video(s).¦{0} video(s).¦{0} vídeo(s).¦{0} Video(s).¦{0} video.¦{0} video('s).
+Liste des langues indisponible : {0}¦Language list unavailable: {0}¦Lista de idiomas no disponible: {0}¦Lista de idiomas indisponível: {0}¦Sprachliste nicht verfügbar: {0}¦Elenco lingue non disponibile: {0}¦Talenlijst niet beschikbaar: {0}
+Impossible de joindre jw.org : {0}¦Cannot reach jw.org: {0}¦No se puede contactar con jw.org: {0}¦Não foi possível acessar o jw.org: {0}¦jw.org nicht erreichbar: {0}¦Impossibile raggiungere jw.org: {0}¦jw.org niet bereikbaar: {0}
+Erreur de chargement : {0}¦Loading error: {0}¦Error de carga: {0}¦Erro ao carregar: {0}¦Ladefehler: {0}¦Errore di caricamento: {0}¦Laadfout: {0}
+Analyse arrêtée : {0}¦Analysis stopped: {0}¦Análisis detenido: {0}¦Análise interrompida: {0}¦Analyse abgebrochen: {0}¦Analisi interrotta: {0}¦Analyse gestopt: {0}
+Le dossier racine n'existe pas : {0}¦The root folder does not exist: {0}¦La carpeta raíz no existe: {0}¦A pasta raiz não existe: {0}¦Der Stammordner existiert nicht: {0}¦La cartella principale non esiste: {0}¦De hoofdmap bestaat niet: {0}
+interrompu¦interrupted¦interrumpido¦interrompido¦abgebrochen¦interrotto¦onderbroken
+Analyse {0}/{1}…¦Analysing {0}/{1}…¦Analizando {0}/{1}…¦Analisando {0}/{1}…¦Analyse {0}/{1}…¦Analisi {0}/{1}…¦Analyseren {0}/{1}…
+Vidéo d'une autre langue : à ranger dans « {0} ».¦Video in another language: belongs in “{0}”.¦Video en otro idioma: va en «{0}».¦Vídeo em outro idioma: vai para “{0}”.¦Video in anderer Sprache: gehört in „{0}“.¦Video in un'altra lingua: va in «{0}».¦Video in een andere taal: hoort in “{0}”.
+Taille différente de celle de jw.org ({0} au lieu de {1} octets) : fichier incomplet ou vidéo mise à jour. Voir « Vérifier sur jw.org ».¦Size differs from jw.org ({0} instead of {1} bytes): incomplete file or updated video. See “Check on jw.org”.¦Tamaño distinto al de jw.org ({0} en vez de {1} bytes). Ver «Comprobar en jw.org».¦Tamanho diferente do jw.org ({0} em vez de {1} bytes). Veja “Verificar no jw.org”.¦Größe weicht ab ({0} statt {1} Bytes). Siehe „Auf jw.org prüfen“.¦Dimensione diversa ({0} invece di {1} byte). Vedi «Verifica su jw.org».¦Grootte wijkt af ({0} in plaats van {1} bytes). Zie “Controleren op jw.org”.
+Son nom d'origine ne correspond plus à aucune vidéo de jw.org.¦Its original name no longer matches any jw.org video.¦Su nombre original ya no corresponde a ningún video.¦O nome original não corresponde a nenhum vídeo.¦Der Originalname passt zu keinem Video mehr.¦Il nome originale non corrisponde più ad alcun video.¦De oorspronkelijke naam hoort bij geen video meer.
+Ni le nom d'origine, ni la taille, ni l'empreinte MD5 ne correspondent (autre langue, vidéo modifiée ou pas de jw.org).¦Neither name, size nor MD5 match (other language, edited video or not from jw.org).¦Ni nombre, tamaño ni MD5 coinciden.¦Nome, tamanho e MD5 não correspondem.¦Weder Name, Größe noch MD5 stimmen.¦Né nome, né dimensione, né MD5 corrispondono.¦Naam, grootte en MD5 komen niet overeen.
+Même vidéo et même qualité que « {0} » (reconnue par {1}).¦Same video and quality as “{0}” (matched by {1}).¦Mismo video y calidad que «{0}» (por {1}).¦Mesmo vídeo e qualidade que “{0}” (por {1}).¦Gleiches Video und Qualität wie „{0}“ (erkannt: {1}).¦Stesso video e qualità di «{0}» (tramite {1}).¦Zelfde video en kwaliteit als “{0}” (via {1}).
+le nom d'origine¦the original name¦el nombre original¦o nome original¦Originalname¦il nome originale¦de oorspronkelijke naam
+la taille et l'empreinte MD5¦size and MD5¦tamaño y MD5¦tamanho e MD5¦Größe und MD5¦dimensione e MD5¦grootte en MD5
+la taille (probable)¦size (probable)¦tamaño (probable)¦tamanho (provável)¦Größe (wahrscheinlich)¦dimensione (probabile)¦grootte (waarschijnlijk)
+le nom d'origine (hors des catégories)¦the original name (outside categories)¦el nombre original (fuera de categorías)¦o nome original (fora das categorias)¦Originalname (außerhalb der Kategorien)¦il nome originale (fuori categorie)¦de oorspronkelijke naam (buiten categorieën)
+« {0} » ({1}), reconnue par {2}.¦“{0}” ({1}), matched by {2}.¦«{0}» ({1}), por {2}.¦“{0}” ({1}), por {2}.¦„{0}“ ({1}), erkannt: {2}.¦«{0}» ({1}), tramite {2}.¦“{0}” ({1}), via {2}.
+ Un autre fichier porte déjà ce nom : rien n'est fait.¦ Another file already has this name: nothing is done.¦ Otro archivo ya tiene ese nombre: no se hace nada.¦ Outro arquivo já tem esse nome: nada é feito.¦ Name schon vergeben: nichts wird getan.¦ Un altro file ha già questo nome: nulla viene fatto.¦ Een ander bestand heeft deze naam al: er gebeurt niets.
+{0} vidéo(s) analysée(s), {1} déjà en ordre, {2} proposition(s), {3} téléchargement(s) interrompu(s).¦{0} video(s) analysed, {1} already in order, {2} suggestion(s), {3} interrupted download(s).¦{0} analizado(s), {1} en orden, {2} propuesta(s), {3} descarga(s) interrumpida(s).¦{0} analisado(s), {1} em ordem, {2} proposta(s), {3} download(s) interrompido(s).¦{0} analysiert, {1} in Ordnung, {2} Vorschläge, {3} unterbrochene Downloads.¦{0} analizzati, {1} già in ordine, {2} proposte, {3} download interrotti.¦{0} geanalyseerd, {1} in orde, {2} voorstel(len), {3} onderbroken download(s).
+Analyse du dossier : propositions¦Folder analysis: suggestions¦Análisis de la carpeta: propuestas¦Análise da pasta: propostas¦Ordneranalyse: Vorschläge¦Analisi cartella: proposte¦Mapanalyse: voorstellen
+« {0} » : sous-titres disponibles sur jw.org mais absents à côté de la vidéo.¦“{0}”: subtitles available on jw.org but missing next to the video.¦«{0}»: hay subtítulos en jw.org pero faltan junto al video.¦“{0}”: há legendas no jw.org, mas faltam ao lado do vídeo.¦„{0}“: Untertitel auf jw.org vorhanden, fehlen aber beim Video.¦«{0}»: sottotitoli disponibili ma mancanti accanto al video.¦“{0}”: ondertitels beschikbaar maar ontbreken bij de video.
+Appliqué : {0} fichier(s) rangé(s), {1} erreur(s). Rien n'a été supprimé.¦Applied: {0} file(s) filed, {1} error(s). Nothing was deleted.¦Aplicado: {0} archivo(s), {1} error(es). No se borró nada.¦Aplicado: {0} arquivo(s), {1} erro(s). Nada foi apagado.¦Angewendet: {0} Datei(en), {1} Fehler. Nichts wurde gelöscht.¦Applicato: {0} file, {1} errori. Nulla è stato eliminato.¦Uitgevoerd: {0} bestand(en), {1} fout(en). Niets is verwijderd.
+Vérification {0}/{1}…¦Checking {0}/{1}…¦Comprobando {0}/{1}…¦Verificando {0}/{1}…¦Prüfung {0}/{1}…¦Verifica {0}/{1}…¦Controleren {0}/{1}…
+Elle n'est plus sur jw.org : à ranger dans « _Retirées de jw.org ».¦No longer on jw.org: belongs in “_Retirées de jw.org”.¦Ya no está en jw.org: va en «_Retirées de jw.org».¦Não está mais no jw.org: vai para “_Retirées de jw.org”.¦Nicht mehr auf jw.org: gehört in „_Retirées de jw.org“.¦Non è più su jw.org: va in «_Retirées de jw.org».¦Niet meer op jw.org: hoort in “_Retirées de jw.org”.
+« {0} » : taille différente de jw.org ({1} au lieu de {2} octets).¦“{0}”: size differs from jw.org ({1} instead of {2} bytes).¦«{0}»: tamaño distinto ({1} en vez de {2} bytes).¦“{0}”: tamanho diferente ({1} em vez de {2} bytes).¦„{0}“: Größe weicht ab ({1} statt {2} Bytes).¦«{0}»: dimensione diversa ({1} invece di {2} byte).¦“{0}”: grootte wijkt af ({1} in plaats van {2} bytes).
+« {0} » : l'empreinte MD5 du fichier est différente de celle de jw.org.¦“{0}”: the file's MD5 differs from jw.org.¦«{0}»: el MD5 no coincide con jw.org.¦“{0}”: o MD5 difere do jw.org.¦„{0}“: MD5 weicht von jw.org ab.¦«{0}»: l'MD5 è diverso da jw.org.¦“{0}”: MD5 wijkt af van jw.org.
+ Cocher pour la retélécharger ; l'ancien fichier sera gardé dans « _Remplacées ».¦ Tick to download it again; the old file is kept in “_Remplacées”.¦ Márquelo para volver a descargar; el antiguo queda en «_Remplacées».¦ Marque para baixar de novo; o antigo fica em “_Remplacées”.¦ Ankreuzen zum erneuten Laden; die alte Datei bleibt in „_Remplacées“.¦ Seleziona per riscaricare; il vecchio file resta in «_Remplacées».¦ Aanvinken om opnieuw te downloaden; het oude bestand blijft in “_Remplacées”.
+{0} vidéo(s) dans le dossier, {1} identique(s) à jw.org, {2} à signaler.¦{0} video(s) in the folder, {1} identical to jw.org, {2} to report.¦{0} en la carpeta, {1} idénticos a jw.org, {2} a señalar.¦{0} na pasta, {1} idênticos ao jw.org, {2} a assinalar.¦{0} im Ordner, {1} identisch mit jw.org, {2} zu melden.¦{0} nella cartella, {1} identici a jw.org, {2} da segnalare.¦{0} in de map, {1} gelijk aan jw.org, {2} te melden.
+Vérification sur jw.org¦Check on jw.org¦Comprobación en jw.org¦Verificação no jw.org¦Prüfung auf jw.org¦Verifica su jw.org¦Controle op jw.org
+le dossier racine n'existe pas¦the root folder does not exist¦la carpeta raíz no existe¦a pasta raiz não existe¦der Stammordner existiert nicht¦la cartella principale non esiste¦de hoofdmap bestaat niet
+Lecture du dossier {0}/{1}…¦Reading folder {0}/{1}…¦Leyendo carpeta {0}/{1}…¦Lendo pasta {0}/{1}…¦Ordner lesen {0}/{1}…¦Lettura cartella {0}/{1}…¦Map lezen {0}/{1}…
+(dossier racine)¦(root folder)¦(carpeta raíz)¦(pasta raiz)¦(Stammordner)¦(cartella principale)¦(hoofdmap)
+Liste des vidéos jw.org¦List of jw.org videos¦Lista de videos de jw.org¦Lista de vídeos do jw.org¦Liste der jw.org-Videos¦Elenco dei video jw.org¦Lijst van jw.org-video's
+Exportée le {0}¦Exported on {0}¦Exportado el {0}¦Exportado em {0}¦Exportiert am {0}¦Esportato il {0}¦Geëxporteerd op {0}
+Contenu : {0}¦Contents: {0}¦Contenido: {0}¦Conteúdo: {0}¦Inhalt: {0}¦Contenuto: {0}¦Inhoud: {0}
+Langue : {0} · Qualité : {1}¦Language: {0} · Quality: {1}¦Idioma: {0} · Calidad: {1}¦Idioma: {0} · Qualidade: {1}¦Sprache: {0} · Qualität: {1}¦Lingua: {0} · Qualità: {1}¦Taal: {0} · Kwaliteit: {1}
+Dossier racine : {0}¦Root folder: {0}¦Carpeta raíz: {0}¦Pasta raiz: {0}¦Stammordner: {0}¦Cartella principale: {0}¦Hoofdmap: {0}
+vidéo(s)¦video(s)¦video(s)¦vídeo(s)¦Video(s)¦video¦video('s)
+Taille (Mo)¦Size (MB)¦Tamaño (MB)¦Tamanho (MB)¦Größe (MB)¦Dimensione (MB)¦Grootte (MB)
+Lien de téléchargement¦Download link¦Enlace de descarga¦Link de download¦Download-Link¦Link di download¦Downloadlink
+Lecture des catégories de jw.org…¦Reading jw.org categories…¦Leyendo categorías de jw.org…¦Lendo categorias do jw.org…¦jw.org-Kategorien werden gelesen…¦Lettura categorie jw.org…¦jw.org-categorieën lezen…
+Catalogue jw.org : catégorie {0}/{1}…¦jw.org catalogue: category {0}/{1}…¦Catálogo jw.org: categoría {0}/{1}…¦Catálogo jw.org: categoria {0}/{1}…¦jw.org-Katalog: Kategorie {0}/{1}…¦Catalogo jw.org: categoria {0}/{1}…¦jw.org-catalogus: categorie {0}/{1}…
+Préparation : catégorie {0}/{1}…¦Preparing: category {0}/{1}…¦Preparando: categoría {0}/{1}…¦Preparando: categoria {0}/{1}…¦Vorbereitung: Kategorie {0}/{1}…¦Preparazione: categoria {0}/{1}…¦Voorbereiden: categorie {0}/{1}…
+Terminé : {0} vidéo(s) téléchargée(s)¦Done: {0} video(s) downloaded¦Terminado: {0} video(s) descargados¦Concluído: {0} vídeo(s) baixados¦Fertig: {0} Video(s) heruntergeladen¦Completato: {0} video scaricati¦Klaar: {0} video('s) gedownload
+, {0} erreur(s) (voir le journal)¦, {0} error(s) (see the log)¦, {0} error(es) (ver registro)¦, {0} erro(s) (ver registro)¦, {0} Fehler (siehe Protokoll)¦, {0} errori (vedi registro)¦, {0} fout(en) (zie logboek)
+Arrêté. {0}. Les téléchargements interrompus reprendront la prochaine fois¦Stopped. {0}. Interrupted downloads will resume next time¦Detenido. {0}. Las descargas se reanudarán la próxima vez¦Parado. {0}. Os downloads serão retomados na próxima vez¦Angehalten. {0}. Unterbrochene Downloads werden fortgesetzt¦Fermato. {0}. I download riprenderanno la prossima volta¦Gestopt. {0}. Onderbroken downloads worden later hervat

@@ -5,6 +5,7 @@ mod api;
 mod catalog;
 mod download;
 mod export;
+mod i18n;
 mod extras;
 mod md5;
 mod names;
@@ -16,6 +17,7 @@ mod theme;
 mod treestate;
 mod verify;
 mod view;
+use crate::i18n::{t, tf};
 use api::{Language, Media};
 use eframe::egui::{self, Color32};
 use settings::Settings;
@@ -119,9 +121,11 @@ fn set_checked(n: &mut Node, v: bool) {
 impl App {
     fn new(ctx: egui::Context) -> Self {
         let (tx, rx) = mpsc::channel();
+        let s = Settings::load();
+        i18n::set(&s.langue_interface);
         let mut a = App {
-            s: Settings::load(), langs: vec![], roots: vec![], rows: vec![], current: String::new(),
-            status: "Lecture de jw.org…".into(), sort: None, media_cache: HashMap::new(),
+            s, langs: vec![], roots: vec![], rows: vec![], current: String::new(),
+            status: t("Lecture de jw.org…").into(), sort: None, media_cache: HashMap::new(),
             index: HashMap::new(), rows_key: String::new(), chosen: BTreeMap::new(), excluded: HashSet::new(), report: None, ui: extras::Panels::default(), tree: Default::default(), aside: Vec::new(), flagged: Vec::new(), colors: HashMap::new(), busy: None, progress: (0.0, String::new()), tx, rx, ctx,
         };
         a.index = present::scan(&a.s.dossier);
@@ -151,7 +155,7 @@ impl App {
     fn load_media(&mut self, key: &str) {
         self.current = key.to_string();
         if let Some(m) = self.media_cache.get(key).cloned() { self.show(m); return; }
-        self.status = "Chargement des vidéos…".into();
+        self.status = t("Chargement des vidéos…").into();
         let (tx, c, lang, k) = (self.tx.clone(), self.ctx.clone(), self.s.langue.clone(), key.to_string());
         thread::spawn(move || { let r = api::category_media(&lang, &k); let _ = tx.send(Msg::Media(k, r)); c.request_repaint(); });
     }
@@ -160,7 +164,7 @@ impl App {
         let path = self.path_of_current();
         self.set_rows(media.into_iter().map(|m| (m, path.clone())).collect());
         self.rows_key = self.current.clone();
-        self.status = format!("{} vidéo(s).", self.rows.len());
+        self.status = tf("{0} vidéo(s).", &[&self.rows.len()]);
     }
 
     fn set_rows(&mut self, list: extras::Videos) {
@@ -231,16 +235,16 @@ impl App {
                         if let Some(n) = self.s.noms_langues.get(&self.s.langue) { self.s.nom_langue = n.clone(); }
                         self.langs = l;
                     }
-                    Err(e) => self.status = format!("Liste des langues indisponible : {e}"),
+                    Err(e) => self.status = tf("Liste des langues indisponible : {0}", &[&e]),
                 },
                 Msg::Children(key, r) => {
-                    let list = match r { Ok(l) => l, Err(e) => { self.status = format!("Impossible de joindre jw.org : {e}"); vec![] } };
+                    let list = match r { Ok(l) => l, Err(e) => { self.status = tf("Impossible de joindre jw.org : {0}", &[&e]); vec![] } };
                     let parent_checked = find(&mut self.roots, &key).map_or(false, |n| n.checked);
                     let nodes: Vec<Node> = list.into_iter().map(|s| Node {
                         key: s.key, name: s.name, container: s.kind == "container",
                         checked: parent_checked, children: None, loading: false, expand: false,
                     }).collect();
-                    if key == "VideoOnDemand" { self.roots = nodes; if self.status.starts_with("Lecture") { self.status.clear(); } }
+                    if key == "VideoOnDemand" { self.roots = nodes; if self.status == t("Lecture de jw.org…") { self.status.clear(); } }
                     else if let Some(n) = find(&mut self.roots, &key) { n.children = Some(nodes); n.loading = false; }
                 }
                 Msg::Media(key, r) => match r {
@@ -248,7 +252,7 @@ impl App {
                         self.media_cache.insert(key.clone(), m.clone());
                         if key == self.current { self.show(m); }
                     }
-                    Err(e) => self.status = format!("Erreur de chargement : {e}"),
+                    Err(e) => self.status = tf("Erreur de chargement : {0}", &[&e]),
                 },
                 Msg::Status(t) => self.status = t,
                 Msg::Tree(lang, t) => if lang == self.s.langue { self.tree = t; self.refresh(); },
@@ -260,7 +264,7 @@ impl App {
                     self.busy = None;
                     match r {
                         Ok(r) => { self.status = r.summary.clone(); self.flag(&r); self.report = Some(r); }
-                        Err(e) => self.status = format!("Analyse arrêtée : {e}"),
+                        Err(e) => self.status = tf("Analyse arrêtée : {0}", &[&e]),
                     }
                 }
                 Msg::Download(download::Event::Progress(i, n, title, got, total)) => {

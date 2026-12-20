@@ -1,4 +1,5 @@
 //! La fenêtre principale : menu, arbre des catégories, liste en colonnes.
+use crate::i18n::{t, tf};
 use crate::{actions, api, extras, picks_of, present, set_checked, theme, treestate::State, App, Node, Row, DARK_RED, GREEN};
 use eframe::egui::{self, Color32, RichText};
 use egui_extras::{Column, TableBuilder};
@@ -67,7 +68,7 @@ fn draw(ui: &mut egui::Ui, n: &mut Node, acts: &mut Vec<Act>, selected: &str, st
         .body(|ui| {
             if n.children.is_none() && !n.loading { acts.push(Act::Open(n.key.clone())); }
             match n.children.as_mut() {
-                None => { ui.label("(chargement…)"); }
+                None => { ui.label(t("(chargement…)")); }
                 Some(c) => for x in c { draw(ui, x, acts, selected, states); },
             }
         });
@@ -117,7 +118,7 @@ impl App {
     fn aside_section(&mut self, ui: &mut egui::Ui) {
         if self.aside.is_empty() && self.flagged.is_empty() { return; }
         egui::TopBottomPanel::bottom("aside").resizable(true).default_height(180.0).show_inside(ui, |ui| {
-            ui.label(RichText::new("Vidéos à part").size(15.0).strong().color(ui.visuals().hyperlink_color));
+            ui.label(RichText::new(t("Vidéos à part")).size(15.0).strong().color(ui.visuals().hyperlink_color));
             egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
                 let mut groups = self.aside.clone();
                 for (kind, name) in [("Mise à jour", "Mises à jour sur jw.org"), ("Retirée de jw.org", "Retirées, pas encore rangées"),
@@ -126,10 +127,10 @@ impl App {
                     if !files.is_empty() { groups.push((name, files)); }
                 }
                 for (name, files) in groups {
-                    ui.collapsing(format!("{name} ({})", files.len()), |ui| {
+                    ui.collapsing(format!("{} ({})", t(name), files.len()), |ui| {
                         for p in files {
                             let file = p.file_name().unwrap_or_default().to_string_lossy().into_owned();
-                            if ui.selectable_label(false, file).on_hover_text("Ouvrir la vidéo").clicked() { extras::open(&p); }
+                            if ui.selectable_label(false, file).on_hover_text(t("Ouvrir la vidéo")).clicked() { extras::open(&p); }
                         }
                     });
                 }
@@ -157,7 +158,7 @@ impl App {
                 for (i, name) in COLUMNS.iter().enumerate() {
                     let sorted = match sort { Some((c, a)) if c as usize == i => Some(a), _ => None };
                     header.col(|ui| {
-                        let title = ui.add(egui::Button::new(RichText::new(*name).strong()).frame(false)).clicked();
+                        let title = ui.add(egui::Button::new(RichText::new(t(*name)).strong()).frame(false)).clicked();
                         if arrows(ui, sorted).clicked() || title { clicked = Some(i); }
                     });
                 }
@@ -189,10 +190,10 @@ impl App {
                     line.col(|ui| { if r.size > 0 { ui.label(format!("{:.1} Mo", r.size as f64 / 1048576.0)); } });
                     line.col(|ui| {
                         if r.size == 0 { return; }
-                        if r.found.is_some() { ui.label(RichText::new("Présente").color(tone(ui, GREEN))); }
-                        else { ui.label(RichText::new("À télécharger").color(tone(ui, DARK_RED))); }
+                        if r.found.is_some() { ui.label(RichText::new(t("Présente")).color(tone(ui, GREEN))); }
+                        else { ui.label(RichText::new(t("À télécharger")).color(tone(ui, DARK_RED))); }
                     });
-                    line.col(|ui| { ui.label(RichText::new(r.subs).color(tone(ui, subs_color(r.subs)))); });
+                    line.col(|ui| { ui.label(RichText::new(t(r.subs)).color(tone(ui, subs_color(r.subs)))); });
                     line.col(|ui| { ui.label(file_name(r, s)); });
                     line.response().context_menu(|ui| actions::video_menu(ui, &s.langue, &r.m, r.found.as_deref()));
                 });
@@ -225,7 +226,7 @@ impl eframe::App for App {
                             }
                         }
                     });
-                    ui.label("Langue :");
+                    ui.label(t("Langue :"));
                     ui.spacing_mut().interact_size.y = 36.0;
                 });
             });
@@ -238,20 +239,20 @@ impl eframe::App for App {
                 let mut picks = Vec::new();
                 picks_of(&self.roots, &[], &mut picks);
                 let (sel, cats) = (self.chosen.len(), picks.len());
-                ui.label(format!("{}   |   Cochées : {sel} vidéo(s), {cats} catégorie(s)   |   Dossier : {}", self.status, self.s.dossier));
+                ui.label(tf("{0}   |   Cochées : {1} vidéo(s), {2} catégorie(s)   |   Dossier : {3}", &[&self.status, &sel, &cats, &self.s.dossier]));
             });
         });
         egui::SidePanel::left("tree").frame(theme::side(ctx)).default_width(420.0).min_width(250.0).resizable(true).show(ctx, |ui| {
-            ui.label(RichText::new("Vidéos de jw.org par catégorie").size(15.0).strong().color(ui.visuals().hyperlink_color));
+            ui.label(RichText::new(t("Vidéos de jw.org par catégorie")).size(15.0).strong().color(ui.visuals().hyperlink_color));
             ui.horizontal(|ui| {
                 let mut all = None;
-                if ui.button("Tout cocher").clicked() { all = Some(true); }
-                if ui.button("Tout décocher").clicked() { all = Some(false); }
+                if ui.button(t("Tout cocher")).clicked() { all = Some(true); }
+                if ui.button(t("Tout décocher")).clicked() { all = Some(false); }
                 if let Some(v) = all {
                     for n in &mut self.roots { set_checked(n, v); }
                     acts.push(Act::Checked);
                 }
-                if ui.button("Vider la sélection").clicked() { self.clear_selection(); }
+                if ui.button(t("Vider la sélection")).clicked() { self.clear_selection(); }
             });
             ui.separator();
             self.aside_section(ui);
@@ -266,11 +267,11 @@ impl eframe::App for App {
         egui::CentralPanel::default().frame(theme::center(ctx)).show(ctx, |ui| {
             ui.horizontal(|ui| {
                 let f = self.ui.filter.clone();
-                if ui.button("Cocher les vidéos").clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = true; } }
-                if ui.button("Décocher les vidéos").clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = false; } }
-                if ui.button("Cocher à télécharger").clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = r.found.is_none() && r.size > 0; } }
-                if ui.button("Vider la sélection").clicked() { self.clear_selection(); }
-                if ui.button("Relire le dossier").clicked() {
+                if ui.button(t("Cocher les vidéos")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = true; } }
+                if ui.button(t("Décocher les vidéos")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = false; } }
+                if ui.button(t("Cocher à télécharger")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = r.found.is_none() && r.size > 0; } }
+                if ui.button(t("Vider la sélection")).clicked() { self.clear_selection(); }
+                if ui.button(t("Relire le dossier")).clicked() {
                     self.index = present::scan(&self.s.dossier);
                     self.refresh();
                 }
