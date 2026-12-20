@@ -28,6 +28,8 @@ pub struct Settings {
     pub limite_vitesse: bool,
     pub vitesse_max: f64,
     pub nouveautes: bool,
+    /// Chercher une nouvelle version de l'application au démarrage.
+    pub maj: bool,
     /// demander / toujours / jamais
     pub scan_demarrage: String,
     /// racine / virgule / imbrique / categorie / modele
@@ -77,6 +79,7 @@ impl Default for Settings {
             limite_vitesse: false,
             vitesse_max: 5.0,
             nouveautes: true,
+            maj: true,
             scan_demarrage: "demander".into(),
             rangement: "virgule".into(),
             modele_dossier: "{Catégorie}\\{Sous-catégorie}".into(),

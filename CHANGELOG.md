@@ -1,5 +1,8 @@
 # Historique
 
+## 4.7.0
+- Mise à jour automatique depuis les versions publiées sur GitHub.
+
 ## 4.6.0
 - Paramètres > Journal : activation et format (CSV, texte, page web).
 - Aide : signaler un bug ou proposer une amélioration.

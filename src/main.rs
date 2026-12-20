@@ -3,6 +3,7 @@ mod actions;
 mod analyse;
 mod api;
 mod catalog;
+mod update;
 mod convert;
 mod download;
 mod export;
@@ -52,6 +53,9 @@ enum Msg {
     Found(extras::Videos, String, bool),
     News(extras::Videos, Option<analyse::Report>),
     Analysis(Result<analyse::Report, String>),
+    /// (résultat, demandé par l'utilisateur)
+    Update(Result<Option<update::Release>, String>, bool),
+    Updated(Result<(), String>),
 }
 
 struct Row { m: Media, path: Vec<String>, checked: bool, found: Option<PathBuf>, subs: &'static str, size: u64 }
@@ -138,6 +142,8 @@ impl App {
         thread::spawn(move || { let _ = tx.send(Msg::Languages(api::languages())); c.request_repaint(); });
         a.load_children("VideoOnDemand");
         a.load_tree();
+        update::clean();
+        if a.s.maj { a.check_update(false); }
         match a.s.scan_demarrage.as_str() { "toujours" => a.start_news(), "demander" => a.ui.ask_news = true, _ => {} }
         a
     }
@@ -239,6 +245,15 @@ impl App {
     fn poll(&mut self) {
         while let Ok(msg) = self.rx.try_recv() {
             match msg {
+                Msg::Update(r, asked) => match r {
+                    Ok(Some(release)) => self.ui.update = Some(release),
+                    Ok(None) => if asked { self.status = tf("Vous avez la dernière version ({0}).", &[&VERSION]); },
+                    Err(e) => if asked { self.status = tf("Recherche de mise à jour impossible : {0}", &[&e]); },
+                },
+                Msg::Updated(r) => match r {
+                    Ok(()) => self.ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+                    Err(e) => self.status = tf("Mise à jour impossible : {0}", &[&e]),
+                },
                 Msg::Languages(r) => match r {
                     Ok(l) => {
                         self.s.noms_langues = l.iter().map(|x| (x.code.clone(), if x.vernacular.is_empty() { x.name.clone() } else { x.vernacular.clone() })).collect();

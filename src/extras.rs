@@ -1,6 +1,6 @@
 //! Étapes 5 à 7 : vérification, nouveautés, recherche, liens, exports, paramètres, historique.
 use crate::i18n::{ic, t, tf};
-use crate::{analyse, api::{self, Media}, catalog::{self, Catalog}, download, export::{self, Filter, Source}, find, names, names_of, picks_of, plan, present, set_checked, theme, i18n, actions, convert,
+use crate::{analyse, api::{self, Media}, catalog::{self, Catalog}, download, export::{self, Filter, Source}, find, names, names_of, picks_of, plan, present, set_checked, theme, i18n, actions, convert, update,
             settings::Settings, verify, App, Msg};
 use eframe::egui;
 use egui_extras::{Column, TableBuilder};
@@ -20,6 +20,7 @@ pub struct Panels {
     manual: bool,
     submenu: u32,
     about: bool,
+    pub(crate) update: Option<update::Release>,
     /// (amélioration plutôt que bug, message)
     feedback: Option<(bool, String)>,
     backup: Option<Settings>,
@@ -469,6 +470,7 @@ impl App {
             }
             if item(ui, true, &ic("🕘", "Historique des versions")) { self.ui.history = true; }
             if item(ui, true, &ic("🐞", "Signaler un bug ou proposer une amélioration…")) { self.ui.feedback = Some((false, String::new())); }
+            if item(ui, true, &ic("⬆", "Rechercher une mise à jour")) { self.check_update(true); }
             if item(ui, true, &ic("ℹ", "À propos")) { self.ui.about = true; }
         });
     }
@@ -557,6 +559,7 @@ impl App {
         self.delete_window(ctx);
         self.subtitle_windows(ctx);
         self.feedback_window(ctx);
+        self.update_window(ctx);
         if self.ui.history {
             let mut close = false;
             egui::Window::new(t("Historique des versions")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).open(&mut self.ui.history).collapsible(false).resizable(false).show(ctx, |ui| {
@@ -698,6 +701,30 @@ impl App {
         } else { tf("Suppression impossible : {0}", &[&path.display()]) };
         self.index = present::scan(&self.s.dossier);
         self.refresh();
+    }
+
+    /// Sans bloquer l'application.
+    pub(crate) fn check_update(&mut self, asked: bool) {
+        let (tx, ctx) = (self.tx.clone(), self.ctx.clone());
+        thread::spawn(move || { let _ = tx.send(Msg::Update(update::check(), asked)); ctx.request_repaint(); });
+    }
+
+    fn update_window(&mut self, ctx: &egui::Context) {
+        let Some(release) = self.ui.update.clone() else { return };
+        let (mut yes, mut no, mut open_flag) = (false, false, true);
+        egui::Window::new(t("Mise à jour")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).open(&mut open_flag).collapsible(false).resizable(false).show(ctx, |ui| {
+            ui.label(tf("La version {0} est disponible (vous avez la {1}).", &[&release.version, &crate::VERSION]));
+            ui.horizontal(|ui| {
+                yes = big(ui, self.busy.is_none(), ic("⬇", "Installer et redémarrer"));
+                no = cancel_button(ui);
+            });
+        });
+        if !(yes || no || !open_flag) { return; }
+        self.ui.update = None;
+        if !yes { return; }
+        self.status = t("Téléchargement de la mise à jour…").into();
+        let (tx, ctx) = (self.tx.clone(), self.ctx.clone());
+        thread::spawn(move || { let _ = tx.send(Msg::Updated(update::install(&release))); ctx.request_repaint(); });
     }
 
     fn feedback_window(&mut self, ctx: &egui::Context) {
@@ -894,6 +921,7 @@ impl App {
                         ui.add(egui::DragValue::new(&mut s.vitesse_max).range(0.5..=100.0).speed(0.5));
                         ui.label(t("Mo/s au total"));
                     });
+                    ui.checkbox(&mut s.maj, t("Au démarrage, rechercher une nouvelle version de l'application"));
                     ui.checkbox(&mut s.nouveautes, t("Au démarrage, signaler les nouvelles vidéos de jw.org depuis la dernière visite"));
                     ui.horizontal(|ui| {
                         ui.label(t("Au démarrage, rechercher sur jw.org :"));

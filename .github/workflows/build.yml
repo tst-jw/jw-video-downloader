@@ -4,6 +4,8 @@ on:
     branches: [main]
     tags: ["v*"]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   windows:
     runs-on: windows-latest
@@ -17,3 +19,14 @@ jobs:
         with:
           name: jw-video-downloader-windows
           path: target/release/jw-video-downloader.exe
+      # Publie la version pour la mise à jour automatique, une fois par numéro de Cargo.toml.
+      - name: Publier la version
+        if: github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = "v" + [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version = "([^"]+)"').Groups[1].Value
+          gh release view $v 2>$null
+          if ($LASTEXITCODE -ne 0) { gh release create $v target/release/jw-video-downloader.exe --title $v --notes "Voir CHANGELOG.md." --target $env:GITHUB_SHA }
+          exit $LASTEXITCODE
