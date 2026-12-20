@@ -37,6 +37,8 @@ pub struct Settings {
     pub regles: BTreeMap<String, bool>,
     /// Nom de la langue : dossier des vidéos à la racine.
     pub nom_langue: String,
+    /// Éditeur des sous-titres (.exe) ; vide : le premier trouvé.
+    pub editeur: String,
     /// auto (comme Windows) / fr / en / es / pt / de / it / nl
     pub langue_interface: String,
     /// systeme / clair / sombre
@@ -79,6 +81,7 @@ impl Default for Settings {
             nom_langue: "Français".into(),
             theme: "systeme".into(),
             langue_interface: "auto".into(),
+            editeur: String::new(),
             noms_langues: BTreeMap::new(),
         }
     }

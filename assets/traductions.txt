@@ -272,3 +272,20 @@ La vidéo et ses sous-titres iront à la corbeille de Windows.¦The video and it
 Supprimer¦Delete¦Eliminar¦Excluir¦Löschen¦Elimina¦Verwijderen
 Vidéo mise à la corbeille : {0}¦Video moved to the Recycle Bin: {0}¦Video enviado a la papelera: {0}¦Vídeo enviado para a lixeira: {0}¦Video in den Papierkorb verschoben: {0}¦Video spostato nel cestino: {0}¦Video naar de prullenbak: {0}
 Suppression impossible : {0}¦Could not delete: {0}¦No se pudo eliminar: {0}¦Não foi possível excluir: {0}¦Löschen nicht möglich: {0}¦Impossibile eliminare: {0}¦Verwijderen mislukt: {0}
+Ouvrir les sous-titres¦Open subtitles¦Abrir subtítulos¦Abrir legendas¦Untertitel öffnen¦Apri sottotitoli¦Ondertitels openen
+Convertir les sous-titres…¦Convert subtitles…¦Convertir subtítulos…¦Converter legendas…¦Untertitel umwandeln…¦Converti sottotitoli…¦Ondertitels omzetten…
+Convertir des sous-titres…¦Convert subtitles…¦Convertir subtítulos…¦Converter legendas…¦Untertitel umwandeln…¦Converti sottotitoli…¦Ondertitels omzetten…
+Convertir des sous-titres¦Convert subtitles¦Convertir subtítulos¦Converter legendas¦Untertitel umwandeln¦Converti sottotitoli¦Ondertitels omzetten
+Convertir¦Convert¦Convertir¦Converter¦Umwandeln¦Converti¦Omzetten
+Fichier de sous-titres (.srt ou .vtt) :¦Subtitle file (.srt or .vtt):¦Archivo de subtítulos (.srt o .vtt):¦Arquivo de legendas (.srt ou .vtt):¦Untertiteldatei (.srt oder .vtt):¦File dei sottotitoli (.srt o .vtt):¦Ondertitelbestand (.srt of .vtt):
+Retirer les minutages¦Remove timings¦Quitar los tiempos¦Remover os tempos¦Zeitangaben entfernen¦Rimuovi i tempi¦Tijdcodes verwijderen
+Document créé : {0}¦Document created: {0}¦Documento creado: {0}¦Documento criado: {0}¦Dokument erstellt: {0}¦Documento creato: {0}¦Document gemaakt: {0}
+Conversion impossible : {0}¦Conversion failed: {0}¦No se pudo convertir: {0}¦Falha na conversão: {0}¦Umwandlung nicht möglich: {0}¦Conversione impossibile: {0}¦Omzetten mislukt: {0}
+Aucun sous-titre lu dans ce fichier.¦No subtitle read in this file.¦No se leyó ningún subtítulo.¦Nenhuma legenda lida neste arquivo.¦Keine Untertitel in dieser Datei.¦Nessun sottotitolo in questo file.¦Geen ondertitel gelezen in dit bestand.
+Éditeur de sous-titres :¦Subtitle editor:¦Editor de subtítulos:¦Editor de legendas:¦Untertitel-Editor:¦Editor dei sottotitoli:¦Ondertiteleditor:
+Supprimer la vidéo et ses sous-titres¦Delete the video and its subtitles¦Eliminar el video y sus subtítulos¦Excluir o vídeo e as legendas¦Video und Untertitel löschen¦Elimina video e sottotitoli¦Video en ondertitels verwijderen
+Supprimer uniquement la vidéo¦Delete the video only¦Eliminar solo el video¦Excluir só o vídeo¦Nur das Video löschen¦Elimina solo il video¦Alleen de video verwijderen
+Mettre à la corbeille¦Move to Recycle Bin¦Enviar a la papelera¦Mover para a lixeira¦In den Papierkorb¦Sposta nel cestino¦Naar prullenbak
+Supprimer définitivement¦Delete permanently¦Eliminar definitivamente¦Excluir definitivamente¦Endgültig löschen¦Elimina definitivamente¦Definitief verwijderen
+Vidéo supprimée : {0}¦Video deleted: {0}¦Video eliminado: {0}¦Vídeo excluído: {0}¦Video gelöscht: {0}¦Video eliminato: {0}¦Video verwijderd: {0}
+À ranger dans le dossier « {0} ».¦Belongs in the “{0}” folder.¦Va en la carpeta «{0}».¦Vai para a pasta “{0}”.¦Gehört in den Ordner „{0}“.¦Va nella cartella «{0}».¦Hoort in de map “{0}”.

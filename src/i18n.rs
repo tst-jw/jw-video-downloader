@@ -35,6 +35,9 @@ pub fn tf(fr: &'static str, values: &[&dyn std::fmt::Display]) -> String {
     out
 }
 
+/// Libellé précédé de son icône.
+pub fn ic(icon: &str, fr: &'static str) -> String { format!("{icon}  {}", t(fr)) }
+
 #[cfg(windows)]
 fn windows_language() -> &'static str {
     #[link(name = "kernel32")]

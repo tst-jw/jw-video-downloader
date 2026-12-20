@@ -1,6 +1,6 @@
 //! La fenêtre principale : menu, arbre des catégories, liste en colonnes.
-use crate::i18n::{t, tf};
-use crate::{actions, api, extras, picks_of, present, set_checked, theme, treestate::State, App, Node, Row, DARK_RED, GREEN};
+use crate::i18n::{ic, t, tf};
+use crate::{actions, convert, api, extras, picks_of, present, set_checked, theme, treestate::State, App, Node, Row, DARK_RED, GREEN};
 use eframe::egui::{self, Color32, RichText};
 use egui_extras::{Column, TableBuilder};
 use std::{collections::HashMap, sync::atomic::Ordering};
@@ -162,7 +162,7 @@ impl App {
         let mut files = self.aside_groups().into_iter().find(|g| g.0 == name).map(|g| g.1).unwrap_or_default();
         ui.horizontal(|ui| {
             ui.label(RichText::new(format!("{} ({})", t(name), files.len())).size(16.0).strong());
-            if ui.button(t("Retour à la liste des vidéos")).clicked() { self.aside_view = None; }
+            if ui.button(ic("⏴", "Retour à la liste des vidéos")).clicked() { self.aside_view = None; }
         });
         ui.separator();
         let root = std::path::PathBuf::from(self.s.dossier.trim());
@@ -273,7 +273,17 @@ impl App {
                         if r.found.is_some() { ui.label(RichText::new(t("Présente")).color(tone(ui, GREEN))); }
                         else { ui.label(RichText::new(t("À télécharger")).color(tone(ui, DARK_RED))); }
                     });
-                    line.col(|ui| { ui.label(RichText::new(t(r.subs)).color(tone(ui, subs_color(r.subs)))); });
+                    line.col(|ui| {
+                        let file = if r.subs == "Téléchargés" { r.found.as_deref().and_then(convert::subtitle_of) } else { None };
+                        let text = RichText::new(t(r.subs)).color(tone(ui, subs_color(r.subs)));
+                        match file {
+                            Some(f) => {
+                                let link = egui::Label::new(text.underline()).sense(egui::Sense::click());
+                                if ui.add(link).on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(t("Ouvrir les sous-titres")).clicked() { convert::edit(s, &f); }
+                            }
+                            None => { ui.label(text); }
+                        }
+                    });
                     line.col(|ui| { ui.label(r.path.join(", ")); });
                     line.col(|ui| { ui.label(file_name(r, s)); });
                     line.response().context_menu(|ui| actions::video_menu(ui, &s.langue, &r.m, r.found.as_deref()));
@@ -320,13 +330,13 @@ impl eframe::App for App {
             ui.label(RichText::new(t("Vidéos de jw.org par catégorie")).size(15.0).strong().color(ui.visuals().hyperlink_color));
             ui.horizontal(|ui| {
                 let mut all = None;
-                if ui.button(t("Tout cocher")).clicked() { all = Some(true); }
-                if ui.button(t("Tout décocher")).clicked() { all = Some(false); }
+                if ui.button(ic("☑", "Tout cocher")).clicked() { all = Some(true); }
+                if ui.button(ic("☐", "Tout décocher")).clicked() { all = Some(false); }
                 if let Some(v) = all {
                     for n in &mut self.roots { set_checked(n, v); }
                     acts.push(Act::Checked);
                 }
-                if ui.button(t("Vider la sélection")).clicked() { self.clear_selection(); }
+                if ui.button(ic("✖", "Vider la sélection")).clicked() { self.clear_selection(); }
             });
             ui.separator();
             self.aside_section(ui);
@@ -342,11 +352,11 @@ impl eframe::App for App {
             if let Some(name) = self.aside_view { self.aside_table(ui, name); return; }
             ui.horizontal(|ui| {
                 let f = self.ui.filter.clone();
-                if ui.button(t("Cocher les vidéos")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = true; } }
-                if ui.button(t("Décocher les vidéos")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = false; } }
-                if ui.button(t("Cocher à télécharger")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = r.found.is_none() && r.size > 0; } }
-                if ui.button(t("Vider la sélection")).clicked() { self.clear_selection(); }
-                if ui.button(t("Relire le dossier")).clicked() {
+                if ui.button(ic("☑", "Cocher les vidéos")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = true; } }
+                if ui.button(ic("☐", "Décocher les vidéos")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = false; } }
+                if ui.button(ic("⬇", "Cocher à télécharger")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = r.found.is_none() && r.size > 0; } }
+                if ui.button(ic("✖", "Vider la sélection")).clicked() { self.clear_selection(); }
+                if ui.button(ic("🔄", "Relire le dossier")).clicked() {
                     self.index = present::scan(&self.s.dossier);
                     self.refresh();
                 }

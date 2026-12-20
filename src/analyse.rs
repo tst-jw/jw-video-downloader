@@ -76,7 +76,7 @@ fn walk(dir: &Path, root: &Path, videos: &mut Vec<(PathBuf, u64)>, parts: &mut u
         if p.is_dir() {
             // « _Retirées » existe aussi dans chaque dossier de langue.
             let special = (dir == root && [DUPLICATES, RETIRED, UNKNOWN, REPLACED].iter().any(|s| e.file_name() == *s))
-                || (dir.parent() == Some(root) && e.file_name() == RETIRED);
+                || (dir.parent() == Some(root) && (e.file_name() == RETIRED || e.file_name() == REPLACED));
             if !special { walk(&p, root, videos, parts); }
             continue;
         }
@@ -96,10 +96,10 @@ pub fn videos(root: &Path) -> (Vec<(PathBuf, u64)>, usize) {
     (v, parts)
 }
 
-/// Dossiers des vidéos retirées : l'ancien, à la racine, et un par dossier de langue.
-pub fn retired_dirs(root: &Path) -> Vec<PathBuf> {
-    let mut out = vec![root.join(RETIRED)];
-    if let Ok(rd) = fs::read_dir(root) { out.extend(rd.flatten().map(|e| e.path().join(RETIRED)).filter(|p| p.is_dir())); }
+/// Dossiers « _ » d'un nom donné : l'ancien, à la racine, et un par dossier de langue.
+pub fn lang_dirs(root: &Path, name: &str) -> Vec<PathBuf> {
+    let mut out = vec![root.join(name)];
+    if let Ok(rd) = fs::read_dir(root) { out.extend(rd.flatten().map(|e| e.path().join(name)).filter(|p| p.is_dir())); }
     out
 }
 
@@ -242,14 +242,23 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
         rows.push(Proposal { kind, src: file.clone(), dest: dest.clone(), actionable: !conflict, checked: !conflict, why, job: None, orphan: None });
         subtitle_row(&mut rows, s, &c.media[&key].title, &f, &file, if conflict { &file } else { &dest });
     }
-    // Anciennes retirées rangées à la racine : à déplacer dans le dossier de leur langue.
-    let old = root.join(RETIRED);
-    for (file, _) in self::videos(&old).0 {
-        let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-        let lang = other_language(&stem, s).unwrap_or_else(|| s.langue.clone());
-        let dest = root.join(s.lang_dir(&lang)).join(RETIRED).join(file.strip_prefix(&old).unwrap_or(&file));
-        rows.push(Proposal { kind: "Déplacer", why: tf("Vidéo retirée : à ranger dans le dossier « {0} ».", &[&s.lang_dir(&lang)]),
-            actionable: !dest.exists(), checked: !dest.exists(), src: file, dest, job: None, orphan: None });
+    // Anciens dossiers « _Retirées » et « _Remplacées » de la racine : à déplacer dans le dossier de leur langue.
+    for special in [RETIRED, REPLACED] {
+        let old = root.join(special);
+        for (file, _) in self::videos(&old).0 {
+            let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+            let lang = other_language(&stem, s).unwrap_or_else(|| s.langue.clone());
+            let mut dest = root.join(s.lang_dir(&lang)).join(special).join(file.strip_prefix(&old).unwrap_or(&file));
+            // Les remplacées portent leur date de modification à la fin du nom.
+            if special == REPLACED && !(stem.ends_with(')') && stem.rsplit_once(" (").map_or(false, |x| x.1.len() == 11)) {
+                if let Some(date) = download::modified(&file) {
+                    let ext = file.extension().unwrap_or_default().to_string_lossy().into_owned();
+                    dest.set_file_name(format!("{stem} ({date}).{ext}"));
+                }
+            }
+            rows.push(Proposal { kind: "Déplacer", why: tf("À ranger dans le dossier « {0} ».", &[&s.lang_dir(&lang)]),
+                actionable: !dest.exists(), checked: !dest.exists(), src: file, dest, job: None, orphan: None });
+        }
     }
     for dir in emptied(&root, &rows) {
         rows.push(Proposal { kind: "Dossier vide", src: dir, dest: PathBuf::new(), actionable: true, checked: true,
@@ -281,7 +290,7 @@ fn emptied(root: &Path, rows: &[Proposal]) -> Vec<PathBuf> {
     let mut out = Vec::new();
     let Ok(rd) = fs::read_dir(root) else { return out };
     for e in rd.flatten() {
-        let special = [DUPLICATES, UNKNOWN, REPLACED].iter().any(|s| e.file_name() == *s);
+        let special = [DUPLICATES, UNKNOWN].iter().any(|s| e.file_name() == *s);
         if !special && e.file_type().map_or(false, |t| t.is_dir()) { visit(&e.path(), &leaving, &arriving, &mut out); }
     }
     out
@@ -313,7 +322,7 @@ fn subtitle_row(rows: &mut Vec<Proposal>, s: &Settings, title: &str, f: &VFile, 
     let Some(url) = f.subtitles.as_ref().map(|x| x.url.clone()).filter(|u| s.sous_titres_fichier && !u.is_empty()) else { return };
     if ["srt", "vtt"].iter().any(|x| src.with_extension(x).exists() || dest.with_extension(x).exists()) { return; }
     let job = Job { title: title.into(), category: String::new(), url: f.url.clone(), size: f.filesize,
-        target: dest.into(), sub_url: Some(url), subs_only: true, replace: false };
+        target: dest.into(), sub_url: Some(url), subs_only: true, replace: false, old: None };
     rows.push(Proposal { kind: "Sous-titres", src: src.into(), dest: dest.with_extension(&s.format_sous_titres), actionable: true, checked: true,
         why: tf("« {0} » : sous-titres disponibles sur jw.org mais absents à côté de la vidéo.", &[&title]), job: Some(job), orphan: None });
 }

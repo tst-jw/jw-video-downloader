@@ -3,6 +3,7 @@ mod actions;
 mod analyse;
 mod api;
 mod catalog;
+mod convert;
 mod download;
 mod export;
 mod i18n;

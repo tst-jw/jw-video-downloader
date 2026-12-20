@@ -57,7 +57,7 @@ pub fn from_folder(s: &Settings, c: &Catalog, cancel: &AtomicBool, status: &dyn 
     if !root.is_dir() { return Err(t("le dossier racine n'existe pas").into()); }
     // Ici les dossiers « _Retirées » et « _Non reconnues » comptent aussi.
     let mut videos = analyse::videos(&root).0;
-    for dir in analyse::retired_dirs(&root).into_iter().chain([root.join("_Non reconnues")]) { videos.extend(analyse::videos(&dir).0); }
+    for dir in analyse::lang_dirs(&root, analyse::RETIRED).into_iter().chain([root.join("_Non reconnues")]) { videos.extend(analyse::videos(&dir).0); }
 
     let mut order: HashMap<&str, (usize, usize)> = HashMap::new();
     for (g, (_, keys)) in c.groups.iter().enumerate() {
@@ -119,7 +119,7 @@ fn size_text(b: u64) -> String {
     t.replace('.', ",")
 }
 
-fn esc(t: &str) -> String {
+pub(crate) fn esc(t: &str) -> String {
     t.chars().filter(|c| !c.is_control()).collect::<String>().replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
@@ -198,7 +198,7 @@ fn crc32(data: &[u8]) -> u32 {
 }
 
 /// Archive ZIP sans compression (suffisant pour un classeur).
-fn zip(files: &[(&str, String)]) -> Vec<u8> {
+pub(crate) fn zip(files: &[(&str, String)]) -> Vec<u8> {
     let (mut out, mut dir) = (Vec::new(), Vec::new());
     for (name, text) in files {
         let data = text.as_bytes();
@@ -281,7 +281,7 @@ fn xlsx(entries: &[Entry], s: &Settings) -> Vec<u8> {
 }
 
 /// PDF avec Edge sans fenêtre ; à défaut, la page HTML est gardée.
-fn pdf(page: &str, dest: &Path) -> Result<PathBuf, String> {
+pub(crate) fn pdf(page: &str, dest: &Path) -> Result<PathBuf, String> {
     let tmp = std::env::temp_dir().join("JW-Video-Downloader");
     fs::create_dir_all(&tmp).map_err(|e| e.to_string())?;
     let source = tmp.join("liste.html");

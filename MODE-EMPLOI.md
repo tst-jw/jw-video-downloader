@@ -50,3 +50,8 @@
 - Windows Defender peut bloquer un programme récent et non signé. Vérifiez l'historique de protection.
 - Après une coupure, relancez le même téléchargement : il reprend.
 - Le journal (« Aide > Afficher le journal ») liste les téléchargements et les erreurs.
+
+## Sous-titres
+- Clic droit > « Ouvrir les sous-titres » ou « Convertir les sous-titres… ».
+- « Outils > Convertir des sous-titres… » crée un document Word ou PDF à côté du fichier.
+- L'éditeur se choisit dans « Paramètres > Téléchargement ».

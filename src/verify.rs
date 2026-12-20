@@ -1,6 +1,6 @@
 //! Vérification du dossier sur jw.org : vidéos abîmées, mises à jour ou retirées.
 use crate::i18n::{t, tf};
-use crate::{analyse::{self, Proposal, Report}, api, catalog::{self, Catalog}, download::Job, md5, settings::Settings};
+use crate::{convert, names, analyse::{self, Proposal, Report}, api, catalog::{self, Catalog}, download::Job, md5, settings::Settings};
 use std::{collections::HashMap, fs, path::{Path, PathBuf}, sync::atomic::{AtomicBool, Ordering}, time::UNIX_EPOCH};
 
 /// L'empreinte d'un fichier inchangé (même taille, même date) n'est calculée qu'une fois.
@@ -65,9 +65,16 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
             ok += 1;
             continue;
         };
+        // Même rangement et même nom que pour un nouveau téléchargement.
+        let dirs: Vec<PathBuf> = c.paths(&m.key).iter().map(|p| s.lang_root().join(names::target_dir(p, s, &m.published))).collect();
+        let current = file.parent().unwrap_or(&root).to_path_buf();
+        let dir = if dirs.contains(&current) { current } else { dirs.first().cloned().unwrap_or_else(|| if current.starts_with(s.lang_root()) { current } else { s.lang_root() }) };
+        let target = dir.join(names::target_name(m, f, &s.regles));
+        let had = convert::subtitle_of(&file).is_some();
+        let sub_url = f.subtitles.as_ref().map(|x| x.url.clone()).filter(|u| (s.sous_titres_fichier || had) && !u.is_empty());
         let job = Job { title: m.title.clone(), category: String::new(), url: f.url.clone(), size: f.filesize,
-            target: file.clone(), sub_url: None, subs_only: false, replace: true };
-        rows.push(Proposal { kind, src: file.clone(), dest: file, actionable: true, checked: true,
+            target: target.clone(), sub_url, subs_only: false, replace: true, old: Some(file.clone()) };
+        rows.push(Proposal { kind, src: file, dest: target, actionable: true, checked: true,
             why: why + t(" Cocher pour la retélécharger ; l'ancien fichier sera gardé dans « _Remplacées »."), job: Some(job), orphan: None });
     }
     cache.save();

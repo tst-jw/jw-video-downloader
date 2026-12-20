@@ -1,5 +1,10 @@
 # Historique
 
+## 4.6.0
+- Sous-titres : ouverture dans l'éditeur choisi, conversion en Word ou PDF.
+- Suppression : avec ou sans sous-titres, corbeille ou définitive. Vidéos remplacées rangées par langue, datées.
+- Icônes sur les menus et les boutons.
+
 ## 4.5.0
 - Fenêtres ajustées, colonnes réordonnées, menu du clic droit avec icônes et suppression (corbeille), dossier racine cliquable.
 - Boutons renommés : « Contrôler mes fichiers » et « Nouvelles vidéos ».

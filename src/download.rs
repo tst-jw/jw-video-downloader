@@ -24,6 +24,8 @@ pub struct Job {
     pub subs_only: bool,
     /// Remplace le fichier existant ; l'ancien est gardé dans « _Remplacées ».
     pub replace: bool,
+    /// Ancien fichier remplacé, à mettre de côté.
+    pub old: Option<PathBuf>,
 }
 
 pub struct Options { pub root: PathBuf, pub lang: String, pub sub_format: String, pub limit: u64, pub parallel: usize }
@@ -110,15 +112,41 @@ fn fetch_part(job: &Job, part: &Path, limit: u64, cancel: &AtomicBool, progress:
     Ok(resumed)
 }
 
-/// Déplace un fichier dans « _Remplacées » sans rien écraser.
-fn set_aside(root: &Path, file: &Path) -> Result<(), String> {
-    let dir = root.join(crate::analyse::REPLACED);
+/// Date de dernière modification (heure locale), « 2026-12-20 ».
+#[cfg(windows)]
+pub fn modified(file: &Path) -> Option<String> {
+    use std::os::windows::fs::MetadataExt;
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn FileTimeToSystemTime(file: *const u64, system: *mut [u16; 8]) -> i32;
+        fn SystemTimeToTzSpecificLocalTime(zone: *const u8, utc: *const [u16; 8], local: *mut [u16; 8]) -> i32;
+    }
+    let time = fs::metadata(file).ok()?.last_write_time();
+    let (mut utc, mut local) = ([0u16; 8], [0u16; 8]);
+    let ok = unsafe { FileTimeToSystemTime(&time, &mut utc) != 0 && SystemTimeToTzSpecificLocalTime(std::ptr::null(), &utc, &mut local) != 0 };
+    ok.then(|| format!("{:04}-{:02}-{:02}", local[0], local[1], local[3]))
+}
+#[cfg(not(windows))]
+pub fn modified(_: &Path) -> Option<String> { None }
+
+/// Déplace l'ancienne version (et ses sous-titres) dans « _Remplacées » du dossier de sa langue,
+/// avec sa date de modification à la fin du nom, sans rien écraser.
+fn set_aside(root: &Path, target: &Path, file: &Path) -> Result<(), String> {
+    let mut parts = target.strip_prefix(root).unwrap_or(target).components();
+    let base = match (parts.next(), parts.next()) { (Some(lang), Some(_)) => root.join(lang), _ => root.to_path_buf() };
+    let dir = base.join(crate::analyse::REPLACED);
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let name = file_name(file);
-    let mut dest = dir.join(&name);
+    let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+    let stem = modified(file).map_or(stem.clone(), |d| format!("{stem} ({d})"));
+    let mut dest = stem.clone();
     let mut n = 2;
-    while dest.exists() { dest = dir.join(format!("{n} - {name}")); n += 1; }
-    fs::rename(file, dest).map_err(|e| e.to_string())
+    while ["mp4", "m4v", "srt", "vtt"].iter().any(|x| dir.join(format!("{dest}.{x}")).exists()) { dest = format!("{stem} {n}"); n += 1; }
+    for ext in ["srt", "vtt"] {
+        let sub = file.with_extension(ext);
+        if sub.is_file() { let _ = fs::rename(&sub, dir.join(format!("{dest}.{ext}"))); }
+    }
+    let ext = file.extension().unwrap_or_default().to_string_lossy().into_owned();
+    fs::rename(file, dir.join(format!("{dest}.{ext}"))).map_err(|e| e.to_string())
 }
 
 /// Ok(None) : interrompu. Ok(Some(reprise)) : vidéo complète.
@@ -138,7 +166,11 @@ fn video(job: &Job, root: &Path, limit: u64, cancel: &AtomicBool, progress: &mut
         if cancel.load(Ordering::Relaxed) { return Ok(None); }
         let len = part_len(&part);
         if job.size == 0 || len == job.size {
-            if job.replace && job.target.exists() { set_aside(root, &job.target)?; }
+            if job.replace {
+                if let Some(old) = job.old.as_ref().filter(|p| p.is_file()) { set_aside(root, &job.target, old)?; }
+                // Un autre fichier porte déjà le nouveau nom : le garder aussi.
+                if job.target.is_file() { set_aside(root, &job.target, &job.target)?; }
+            }
             fs::rename(&part, &job.target).map_err(|e| e.to_string())?;
             return Ok(Some(resumed));
         }

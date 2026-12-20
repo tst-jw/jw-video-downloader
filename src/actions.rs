@@ -1,6 +1,6 @@
 //! Menu du clic droit sur une vidéo, et dossiers « à part » (retirées, doublons…).
 use crate::i18n::{t};
-use crate::{analyse, api::Media, extras, settings::Settings};
+use crate::{convert, analyse, api::Media, extras, settings::Settings};
 use eframe::egui;
 use std::{path::{Path, PathBuf}, process::Command};
 
@@ -59,6 +59,11 @@ pub fn video_menu(ui: &mut egui::Ui, lang: &str, m: &Media, file: Option<&Path>)
 
 fn file_entries(ui: &mut egui::Ui, p: &Path) {
     if entry(ui, "▶", "Ouvrir la vidéo") { extras::open(p); }
+    let subtitle = convert::subtitle_of(p);
+    ui.add_enabled_ui(subtitle.is_some(), |ui| {
+        if entry(ui, "📝", "Ouvrir les sous-titres") { ui.ctx().data_mut(|d| d.insert_temp(edit_id(), subtitle.clone().unwrap_or_default())); }
+        if entry(ui, "🔄", "Convertir les sous-titres…") { ui.ctx().data_mut(|d| d.insert_temp(convert_id(), subtitle.clone().unwrap_or_default())); }
+    });
     if entry(ui, "📄", "Copier le fichier (pour l'envoyer)") { copy_file(p); }
     if entry(ui, "📁", "Afficher le fichier dans le dossier") { show_file(p); }
     ui.separator();
@@ -75,26 +80,51 @@ pub fn file_menu(ui: &mut egui::Ui, p: &Path) {
 
 /// Demande de suppression faite depuis un menu.
 pub fn delete_id() -> egui::Id { egui::Id::new("delete_request") }
+pub fn edit_id() -> egui::Id { egui::Id::new("edit_request") }
+pub fn convert_id() -> egui::Id { egui::Id::new("convert_request") }
 
-/// Met la vidéo et ses sous-titres à la corbeille de Windows (jamais de suppression définitive voulue).
-pub fn recycle(p: &Path) -> bool {
-    for f in [p.with_extension("srt"), p.with_extension("vtt"), p.to_path_buf()] {
-        if !f.is_file() { continue; }
-        let mut c = Command::new("powershell");
-        c.args(["-NoProfile", "-Command", "Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($env:JW_FILE,'OnlyErrorDialogs','SendToRecycleBin')"]).env("JW_FILE", &f);
-        #[cfg(windows)]
-        { use std::os::windows::process::CommandExt; c.creation_flags(0x0800_0000); }
-        let _ = c.status();
+/// Le dossier est synchronisé ou en réseau : Windows n'y garde rien dans sa corbeille.
+fn synced(p: &Path) -> bool {
+    let p = p.to_string_lossy().to_lowercase();
+    p.starts_with("\\\\") || ["\\box\\", "onedrive", "dropbox", "google drive", "mon drive"].iter().any(|x| p.contains(x))
+}
+
+/// Met un fichier à la corbeille de Windows. D'un dossier synchronisé, il passe d'abord par
+/// « Vidéos\JW - corbeille » : c'est là que « Restaurer » le remettra.
+fn to_bin(f: &Path) {
+    let mut f = f.to_path_buf();
+    if synced(&f) {
+        if let (Some(dir), Some(name)) = (dirs::video_dir().map(|d| d.join("JW - corbeille")), f.file_name()) {
+            let staged = dir.join(name);
+            let moved = std::fs::create_dir_all(&dir).is_ok() && !staged.exists()
+                && (std::fs::rename(&f, &staged).is_ok() || (std::fs::copy(&f, &staged).is_ok() && std::fs::remove_file(&f).is_ok()));
+            if moved { f = staged; }
+        }
+    }
+    let mut c = Command::new("powershell");
+    c.args(["-NoProfile", "-Command", "Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($env:JW_FILE,'OnlyErrorDialogs','SendToRecycleBin')"]).env("JW_FILE", &f);
+    #[cfg(windows)]
+    { use std::os::windows::process::CommandExt; c.creation_flags(0x0800_0000); }
+    let _ = c.status();
+}
+
+/// Supprime la vidéo, avec ou sans ses sous-titres : à la corbeille ou définitivement.
+pub fn delete(p: &Path, subtitles: bool, forever: bool) -> bool {
+    let mut files = vec![p.to_path_buf()];
+    if subtitles { files.extend(["srt", "vtt"].iter().map(|x| p.with_extension(x))); }
+    for f in files.iter().filter(|f| f.is_file()) {
+        if forever { let _ = std::fs::remove_file(f); } else { to_bin(f); }
     }
     !p.exists()
 }
+
 /// Contenu des dossiers « _ » de la racine.
 pub fn aside(s: &Settings) -> Vec<(&'static str, Vec<PathBuf>)> {
     let root = PathBuf::from(s.dossier.trim());
     if s.dossier.trim().is_empty() { return Vec::new(); }
     [("Retirées de jw.org", analyse::RETIRED), ("Anciennes versions (remplacées)", analyse::REPLACED), ("Doublons", "_Doublons"), ("Non reconnues", "_Non reconnues")]
         .into_iter().map(|(name, dir)| {
-            let dirs = if dir == analyse::RETIRED { analyse::retired_dirs(&root) } else { vec![root.join(dir)] };
+            let dirs = if dir == analyse::RETIRED || dir == analyse::REPLACED { analyse::lang_dirs(&root, dir) } else { vec![root.join(dir)] };
             (name, dirs.iter().flat_map(|d| analyse::videos(d).0).map(|x| x.0).collect::<Vec<_>>())
         })
         .filter(|x| !x.1.is_empty()).collect()

@@ -51,7 +51,7 @@ pub fn jobs(s: &Settings, videos: Vec<(Media, Vec<String>)>) -> Vec<Job> {
         let target = found.map(Path::to_path_buf).unwrap_or_else(||
             s.lang_root().join(names::target_dir(&path, s, &m.published)).join(names::target_name(&m, f, &s.regles)));
         if subs_only && (sub_url.is_none() || target.with_extension(&s.format_sous_titres).exists()) { continue; }
-        jobs.push(Job { title: m.title.clone(), category: path.join(", "), url: f.url.clone(), size: f.filesize, target, sub_url, subs_only, replace: false });
+        jobs.push(Job { title: m.title.clone(), category: path.join(", "), url: f.url.clone(), size: f.filesize, target, sub_url, subs_only, replace: false, old: None });
     }
     jobs
 }
