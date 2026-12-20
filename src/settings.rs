@@ -39,6 +39,9 @@ pub struct Settings {
     pub nom_langue: String,
     /// Éditeur des sous-titres (.exe) ; vide : le premier trouvé.
     pub editeur: String,
+    /// Journal des opérations, et son format : csv / txt / html.
+    pub journal: bool,
+    pub journal_format: String,
     /// auto (comme Windows) / fr / en / es / pt / de / it / nl
     pub langue_interface: String,
     /// systeme / clair / sombre
@@ -82,6 +85,8 @@ impl Default for Settings {
             theme: "systeme".into(),
             langue_interface: "auto".into(),
             editeur: String::new(),
+            journal: true,
+            journal_format: "csv".into(),
             noms_langues: BTreeMap::new(),
         }
     }

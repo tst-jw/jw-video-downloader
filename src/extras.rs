@@ -16,7 +16,7 @@ pub struct Panels {
     pub ask_news: bool,
     news: Option<(Videos, String)>,
     settings: bool,
-    page: u8, // 0 : téléchargement, 1 : renommage
+    page: u8, // 0 : téléchargement, 1 : renommage, 2 : journal
     manual: bool,
     submenu: u32,
     about: bool,
@@ -423,9 +423,11 @@ impl App {
             // Changer d'identifiant referme le sous-menu quand la souris passe ailleurs.
             let a = ui.add_enabled(idle, egui::Button::new(ic("⬇", "Téléchargement…")));
             let b = ui.add_enabled(idle, egui::Button::new(ic("✏", "Renommage des fichiers…")));
+            let c = ui.add_enabled(idle, egui::Button::new(ic("📋", "Journal…")));
+            if c.clicked() { self.open_settings(2); ui.close_menu(); }
             if a.clicked() { self.open_settings(0); ui.close_menu(); }
             if b.clicked() { self.open_settings(1); ui.close_menu(); }
-            let mut away = a.hovered() || b.hovered();
+            let mut away = a.hovered() || b.hovered() || c.hovered();
             ui.separator();
             ui.weak(t("Apparence"));
             for (key, name) in [("systeme", t("Comme Windows")), ("clair", t("Clair")), ("sombre", t("Sombre"))] {
@@ -901,6 +903,17 @@ impl App {
                             for (k, n) in choices { ui.selectable_value(&mut s.scan_demarrage, k.to_string(), t(n)); }
                         });
                     });
+                }); }
+                if page == 2 { section(ui, t("Journal"), |ui| {
+                    ui.checkbox(&mut s.journal, t("Tenir un journal des opérations"));
+                    hint(ui, t("Le journal note chaque téléchargement, sous-titre, déplacement et erreur, avec la date, le titre, le fichier, la taille, la langue et le lien."));
+                    ui.add_enabled_ui(s.journal, |ui| {
+                        ui.label(t("Format du journal :"));
+                        for (key, name) in [("csv", "CSV : tableau à ouvrir dans Excel"), ("txt", "Texte (.txt) : une ligne lisible par opération"), ("html", "Page web (.html) : tableau à ouvrir dans le navigateur")] {
+                            ui.radio_value(&mut s.journal_format, key.to_string(), t(name));
+                        }
+                    });
+                    hint(ui, t("Le journal est enregistré dans le dossier racine. Changer de format commence un nouveau fichier ; l'ancien est gardé."));
                 }); }
                 if page == 1 { section(ui, "Renommage des fichiers", |ui| {
                     for (key, name) in [
