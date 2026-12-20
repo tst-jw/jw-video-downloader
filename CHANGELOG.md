@@ -1,6 +1,7 @@
 # Historique
 
 ## 4.6.0
+- Aide : signaler un bug ou proposer une amélioration.
 - La partie « Vidéos à part » se redimensionne en faisant glisser son bord.
 - La liste relit le dossier au retour dans la fenêtre et au contrôle des fichiers.
 - Sous-titres : ouverture dans l'éditeur choisi, conversion en Word ou PDF.

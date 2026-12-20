@@ -289,3 +289,10 @@ Mettre à la corbeille¦Move to Recycle Bin¦Enviar a la papelera¦Mover para a 
 Supprimer définitivement¦Delete permanently¦Eliminar definitivamente¦Excluir definitivamente¦Endgültig löschen¦Elimina definitivamente¦Definitief verwijderen
 Vidéo supprimée : {0}¦Video deleted: {0}¦Video eliminado: {0}¦Vídeo excluído: {0}¦Video gelöscht: {0}¦Video eliminato: {0}¦Video verwijderd: {0}
 À ranger dans le dossier « {0} ».¦Belongs in the “{0}” folder.¦Va en la carpeta «{0}».¦Vai para a pasta “{0}”.¦Gehört in den Ordner „{0}“.¦Va nella cartella «{0}».¦Hoort in de map “{0}”.
+Signaler un bug ou proposer une amélioration…¦Report a bug or suggest an improvement…¦Informar de un error o sugerir una mejora…¦Relatar um erro ou sugerir uma melhoria…¦Fehler melden oder Verbesserung vorschlagen…¦Segnala un errore o suggerisci un miglioramento…¦Een fout melden of verbetering voorstellen…
+Bug ou amélioration¦Bug or improvement¦Error o mejora¦Erro ou melhoria¦Fehler oder Verbesserung¦Errore o miglioramento¦Fout of verbetering
+Signaler un bug¦Report a bug¦Informar de un error¦Relatar um erro¦Fehler melden¦Segnala un errore¦Fout melden
+Proposer une amélioration¦Suggest an improvement¦Sugerir una mejora¦Sugerir uma melhoria¦Verbesserung vorschlagen¦Suggerisci un miglioramento¦Verbetering voorstellen
+Votre message :¦Your message:¦Su mensaje:¦Sua mensagem:¦Ihre Nachricht:¦Il tuo messaggio:¦Uw bericht:
+Envoyer par e-mail¦Send by e-mail¦Enviar por correo¦Enviar por e-mail¦Per E-Mail senden¦Invia per e-mail¦Per e-mail versturen
+Ouvrir sur GitHub¦Open on GitHub¦Abrir en GitHub¦Abrir no GitHub¦Auf GitHub öffnen¦Apri su GitHub¦Openen op GitHub

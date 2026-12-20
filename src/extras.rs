@@ -20,6 +20,8 @@ pub struct Panels {
     manual: bool,
     submenu: u32,
     about: bool,
+    /// (amélioration plutôt que bug, message)
+    feedback: Option<(bool, String)>,
     backup: Option<Settings>,
     sample: String,
     notice: Option<(&'static str, String)>,
@@ -464,6 +466,7 @@ impl App {
                 if p.exists() { open(&p); } else { self.status = t("Le journal est vide pour l'instant.").into(); }
             }
             if item(ui, true, &ic("🕘", "Historique des versions")) { self.ui.history = true; }
+            if item(ui, true, &ic("🐞", "Signaler un bug ou proposer une amélioration…")) { self.ui.feedback = Some((false, String::new())); }
             if item(ui, true, &ic("ℹ", "À propos")) { self.ui.about = true; }
         });
     }
@@ -551,6 +554,7 @@ impl App {
         self.export_window(ctx);
         self.delete_window(ctx);
         self.subtitle_windows(ctx);
+        self.feedback_window(ctx);
         if self.ui.history {
             let mut close = false;
             egui::Window::new(t("Historique des versions")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).open(&mut self.ui.history).collapsible(false).resizable(false).show(ctx, |ui| {
@@ -692,6 +696,27 @@ impl App {
         } else { tf("Suppression impossible : {0}", &[&path.display()]) };
         self.index = present::scan(&self.s.dossier);
         self.refresh();
+    }
+
+    fn feedback_window(&mut self, ctx: &egui::Context) {
+        let Some((idea, text)) = self.ui.feedback.as_mut() else { return };
+        let (mut mail, mut github, mut close, mut open_flag) = (false, false, false, true);
+        egui::Window::new(t("Bug ou amélioration")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).open(&mut open_flag).collapsible(false).resizable(false).show(ctx, |ui| {
+            ui.horizontal(|ui| {
+                ui.radio_value(idea, false, t("Signaler un bug"));
+                ui.radio_value(idea, true, t("Proposer une amélioration"));
+            });
+            ui.label(t("Votre message :"));
+            ui.add(egui::TextEdit::multiline(text).desired_width(600.0).desired_rows(8));
+            ui.horizontal(|ui| {
+                let ready = !text.trim().is_empty();
+                mail = big(ui, ready, ic("✉", "Envoyer par e-mail"));
+                github = big(ui, ready, ic("🌐", "Ouvrir sur GitHub"));
+                close = close_button(ui);
+            });
+        });
+        if mail || github { actions::feedback(*idea, text, mail); }
+        if mail || github || close || !open_flag { self.ui.feedback = None; }
     }
 
     /// Ouverture des sous-titres et outil de conversion.
