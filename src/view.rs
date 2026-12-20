@@ -9,10 +9,12 @@ const DARK_ORANGE: Color32 = Color32::from_rgb(200, 100, 0);
 const LINK_BLUE: Color32 = Color32::from_rgb(0, 110, 255);
 const COLUMNS: [&str; 9] = ["Titre", "Abréviation", "Catégorie", "Durée", "Publiée le", "Taille", "État", "Sous-titres", "Fichier"];
 
-/// « pub-jwb-142_4_VIDEO » -> « jwb-142 ».
-fn short(key: &str) -> &str {
-    let k = key.strip_prefix("pub-").unwrap_or(key);
-    k.split('_').next().unwrap_or(k)
+/// Nom d'origine jw.org sans la langue ni la qualité : « pkon_F_035_r720P » -> « pkon_035 ».
+fn short(m: &api::Media, lang: &str) -> String {
+    let code = m.files.iter().find(|f| !f.url.is_empty())
+        .map_or("", |f| f.url.rsplit('/').next().unwrap_or("").split('.').next().unwrap_or(""));
+    let code = code.rsplit_once("_r").map_or(code, |x| x.0);
+    code.split('_').filter(|p| !p.eq_ignore_ascii_case(lang) && *p != "cnt").collect::<Vec<_>>().join("_")
 }
 
 fn file_name(r: &Row, s: &crate::settings::Settings) -> String {
@@ -102,7 +104,7 @@ impl App {
         let s = &self.s;
         match column {
             0 => self.rows.sort_by_cached_key(|r| api::natural_key(&r.m.title)),
-            1 => self.rows.sort_by_cached_key(|r| api::natural_key(short(&r.m.key))),
+            1 => self.rows.sort_by_cached_key(|r| api::natural_key(&short(&r.m, &s.langue))),
             2 => self.rows.sort_by_cached_key(|r| api::natural_key(&r.path.join(", "))),
             3 => self.rows.sort_by(|x, y| x.m.duration.total_cmp(&y.m.duration)),
             4 => self.rows.sort_by(|x, y| x.m.published.cmp(&y.m.published)),
@@ -219,7 +221,7 @@ impl App {
                         };
                         response.context_menu(|ui| actions::video_menu(ui, &s.langue, &r.m, r.found.as_deref()));
                     });
-                    line.col(|ui| { ui.label(short(&r.m.key)); });
+                    line.col(|ui| { ui.label(short(&r.m, &s.langue)); });
                     line.col(|ui| { ui.label(r.path.join(", ")); });
                     line.col(|ui| { let d = r.m.duration as u64; ui.label(format!("{}:{:02}", d / 60, d % 60)); });
                     line.col(|ui| {
