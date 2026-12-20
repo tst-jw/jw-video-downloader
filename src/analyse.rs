@@ -232,8 +232,40 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
         rows.push(Proposal { kind, src: file.clone(), dest: dest.clone(), actionable: !conflict, checked: !conflict, why, job: None, orphan: None });
         subtitle_row(&mut rows, s, &c.media[&key].title, &f, &file, if conflict { &file } else { &dest });
     }
+    for dir in emptied(&root, &rows) {
+        rows.push(Proposal { kind: "Dossier vide", src: dir, dest: PathBuf::new(), actionable: true, checked: true,
+            why: t("Dossier vide après le rangement : il sera supprimé.").into(), job: None, orphan: None });
+    }
     let summary = tf("{0} vidéo(s) analysée(s), {1} déjà en ordre, {2} proposition(s), {3} téléchargement(s) interrompu(s).", &[&total, &ok, &rows.len(), &parts]);
     Ok(Report { title: "Analyse du dossier : propositions", root, rows, summary })
+}
+
+/// Dossiers qui seront vides une fois les lignes appliquées, les plus profonds d'abord.
+fn emptied(root: &Path, rows: &[Proposal]) -> Vec<PathBuf> {
+    let mut leaving = HashSet::new();
+    for r in rows.iter().filter(|r| r.checked && r.actionable && r.job.is_none()) {
+        leaving.insert(r.src.clone());
+        for x in ["srt", "vtt"] { leaving.insert(r.src.with_extension(x)); }
+    }
+    let arriving: Vec<&Path> = rows.iter().filter(|r| r.checked && r.actionable).map(|r| r.dest.as_path()).collect();
+    fn visit(dir: &Path, leaving: &HashSet<PathBuf>, arriving: &[&Path], out: &mut Vec<PathBuf>) -> bool {
+        let Ok(rd) = fs::read_dir(dir) else { return false };
+        let mut empty = !arriving.iter().any(|d| d.starts_with(dir));
+        for e in rd.flatten() {
+            let p = e.path();
+            let gone = if e.file_type().map_or(false, |t| t.is_dir()) { visit(&p, leaving, arriving, out) } else { leaving.contains(&p) };
+            empty &= gone;
+        }
+        if empty { out.push(dir.to_path_buf()); }
+        empty
+    }
+    let mut out = Vec::new();
+    let Ok(rd) = fs::read_dir(root) else { return out };
+    for e in rd.flatten() {
+        let special = [DUPLICATES, RETIRED, UNKNOWN, REPLACED].iter().any(|s| e.file_name() == *s);
+        if !special && e.file_type().map_or(false, |t| t.is_dir()) { visit(&e.path(), &leaving, &arriving, &mut out); }
+    }
+    out
 }
 
 /// Déplace sans jamais écraser.
@@ -269,9 +301,17 @@ fn subtitle_row(rows: &mut Vec<Proposal>, s: &Settings, title: &str, f: &VFile, 
 /// Applique les lignes cochées ; les sous-titres du même nom suivent la vidéo.
 /// Renvoie le bilan et les téléchargements à lancer ensuite.
 pub fn apply(report: &Report, lang: &str) -> (String, Vec<Job>) {
-    let (mut done, mut errors) = (0, 0);
+    let (mut done, mut errors, mut removed) = (0, 0, 0);
     let mut jobs = Vec::new();
     for r in report.rows.iter().filter(|r| r.checked && r.actionable) {
+        // remove_dir refuse un dossier qui contient encore quelque chose.
+        if r.kind == "Dossier vide" {
+            if fs::remove_dir(&r.src).is_ok() {
+                removed += 1;
+                download::log_line(&report.root, lang, r.kind, "", "", "", 0, &r.src.to_string_lossy(), "");
+            }
+            continue;
+        }
         if let Some(job) = &r.job {
             let mut job = job.clone();
             // La vidéo a pu rester à son ancienne place.
@@ -301,7 +341,8 @@ pub fn apply(report: &Report, lang: &str) -> (String, Vec<Job>) {
             Err(e) => { errors += 1; download::log_line(&report.root, lang, "Erreur analyse", "", "", &file, 0, &format!("{from} : {e}"), ""); }
         }
     }
-    (tf("Appliqué : {0} fichier(s) rangé(s), {1} erreur(s). Rien n'a été supprimé.", &[&done, &errors]), jobs)
+    let extra = if removed > 0 { tf(" {0} dossier(s) vide(s) supprimé(s).", &[&removed]) } else { String::new() };
+    (tf("Appliqué : {0} fichier(s) rangé(s), {1} erreur(s). Rien n'a été supprimé.", &[&done, &errors]) + &extra, jobs)
 }
 
 #[cfg(test)]

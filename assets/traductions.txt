@@ -259,3 +259,6 @@ Copier le lien JW Library¦Copy JW Library link¦Copiar enlace de JW Library¦Co
 Ouvrir dans JW Library¦Open in JW Library¦Abrir en JW Library¦Abrir no JW Library¦In JW Library öffnen¦Apri in JW Library¦Openen in JW Library
 Dossier¦Folder¦Carpeta¦Pasta¦Ordner¦Cartella¦Map
 Retour à la liste des vidéos¦Back to the video list¦Volver a la lista¦Voltar à lista¦Zurück zur Videoliste¦Torna all'elenco¦Terug naar de lijst
+Dossier vide¦Empty folder¦Carpeta vacía¦Pasta vazia¦Leerer Ordner¦Cartella vuota¦Lege map
+Dossier vide après le rangement : il sera supprimé.¦Folder empty after filing: it will be removed.¦Carpeta vacía tras ordenar: se eliminará.¦Pasta vazia após organizar: será removida.¦Nach dem Einsortieren leer: wird entfernt.¦Cartella vuota dopo il riordino: verrà rimossa.¦Map leeg na opruimen: wordt verwijderd.
+ {0} dossier(s) vide(s) supprimé(s).¦ {0} empty folder(s) removed.¦ {0} carpeta(s) vacía(s) eliminada(s).¦ {0} pasta(s) vazia(s) removida(s).¦ {0} leere(r) Ordner entfernt.¦ {0} cartelle vuote rimosse.¦ {0} lege map(pen) verwijderd.

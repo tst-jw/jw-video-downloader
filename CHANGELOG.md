@@ -1,6 +1,7 @@
 # Historique
 
 ## 4.5.0
+- L'analyse propose de supprimer les dossiers vides après le rangement.
 - Les vidéos de périodiques (« mwbv_F_202607_02 ») ne sont plus prises pour une autre langue.
 - Les vidéos à part s'affichent en liste à colonnes dans la fenêtre.
 - Clic droit : lien JW Library (copier, ouvrir).
