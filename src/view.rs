@@ -127,6 +127,23 @@ impl App {
     }
 
     /// Entrées « À part » en bas du panneau de gauche ; la liste s'affiche dans la fenêtre.
+    fn language_picker(&mut self, ui: &mut egui::Ui, lang_changed: &mut bool) {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let cur = self.langs.iter().find(|l| l.code == self.s.langue).map(|l| l.label()).unwrap_or(self.s.langue.clone());
+                    // Avant la liste et l'étiquette, pour qu'elles aient la même hauteur et le même centre.
+                    ui.spacing_mut().interact_size.y = 36.0;
+                    egui::ComboBox::from_id_salt("lang").selected_text(cur).width(190.0).show_ui(ui, |ui| {
+                        ui.spacing_mut().interact_size.y = 20.0;
+                        for l in &self.langs {
+                            if ui.selectable_label(l.code == self.s.langue, l.label()).clicked() && l.code != self.s.langue {
+                                self.s.langue = l.code.clone(); *lang_changed = true;
+                            }
+                        }
+                    });
+                    ui.label(t("Langue :"));
+                });
+    }
+
     fn aside_section(&mut self, ui: &mut egui::Ui) {
         let groups = self.aside_groups();
         if groups.is_empty() { return; }
@@ -142,34 +159,56 @@ impl App {
     }
 
     fn aside_table(&mut self, ui: &mut egui::Ui, name: &'static str) {
-        let files = self.aside_groups().into_iter().find(|g| g.0 == name).map(|g| g.1).unwrap_or_default();
+        let mut files = self.aside_groups().into_iter().find(|g| g.0 == name).map(|g| g.1).unwrap_or_default();
         ui.horizontal(|ui| {
             ui.label(RichText::new(format!("{} ({})", t(name), files.len())).size(16.0).strong());
             if ui.button(t("Retour à la liste des vidéos")).clicked() { self.aside_view = None; }
         });
         ui.separator();
         let root = std::path::PathBuf::from(self.s.dossier.trim());
+        let title_of = |p: &std::path::Path| {
+            let stem = p.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+            stem.rsplit_once(" (").map_or(stem.clone(), |x| x.0.to_string())
+        };
+        let folder_of = |p: &std::path::Path| p.parent().and_then(|d| d.strip_prefix(&root).ok()).map_or(String::new(), |d| d.display().to_string());
+        let size_of = |p: &std::path::Path| p.metadata().map_or(0, |m| m.len());
+        if let Some((column, asc)) = self.aside_sort {
+            match column {
+                0 => files.sort_by_cached_key(|p| api::natural_key(&title_of(p))),
+                1 => files.sort_by_cached_key(|p| api::natural_key(&folder_of(p))),
+                2 => files.sort_by_cached_key(|p| size_of(p)),
+                _ => files.sort_by_cached_key(|p| api::natural_key(&p.file_name().unwrap_or_default().to_string_lossy())),
+            }
+            if !asc { files.reverse(); }
+        }
+        let sort = &mut self.aside_sort;
         egui::ScrollArea::horizontal().show(ui, |ui| {
             ui.style_mut().interaction.selectable_labels = false;
             let mut table = TableBuilder::new(ui).striped(true).resizable(true).sense(egui::Sense::click())
                 .cell_layout(egui::Layout::left_to_right(egui::Align::Center));
             for width in [360.0, 320.0, 90.0, 360.0] { table = table.column(Column::initial(width).at_least(60.0).clip(true)); }
             table.header(24.0, |mut header| {
-                for column in ["Titre", "Dossier", "Taille", "Fichier"] { header.col(|ui| { ui.strong(t(column)); }); }
+                for (i, column) in ["Titre", "Dossier", "Taille", "Fichier"].into_iter().enumerate() {
+                    let sorted = sort.and_then(|(c, asc)| (c == i).then_some(asc));
+                    let cell = header.col(|ui| {
+                        ui.add(egui::Label::new(RichText::new(t(column)).strong()).selectable(false));
+                        arrows(ui, sorted);
+                    }).1;
+                    if cell.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() { *sort = Some((i, sorted != Some(true))); }
+                }
             })
             .body(|body| {
                 body.rows(20.0, files.len(), |mut line| {
                     let p = &files[line.index()];
                     let file = p.file_name().unwrap_or_default().to_string_lossy().into_owned();
-                    let stem = p.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-                    let title = stem.rsplit_once(" (").map_or(stem.clone(), |x| x.0.to_string());
+                    let title = title_of(p);
                     line.col(|ui| {
                         let link = egui::Label::new(RichText::new(title).color(LINK_BLUE).underline()).sense(egui::Sense::click());
                         let response = ui.add(link).on_hover_cursor(egui::CursorIcon::PointingHand);
                         if response.clicked() { extras::open(p); }
                         response.context_menu(|ui| actions::file_menu(ui, p));
                     });
-                    line.col(|ui| { ui.label(p.parent().and_then(|d| d.strip_prefix(&root).ok()).map_or(String::new(), |d| d.display().to_string())); });
+                    line.col(|ui| { ui.label(folder_of(p)); });
                     line.col(|ui| { if let Ok(md) = p.metadata() { ui.label(format!("{:.1} Mo", md.len() as f64 / 1048576.0)); } });
                     line.col(|ui| { ui.label(file); });
                     line.response().context_menu(|ui| actions::file_menu(ui, p));
@@ -255,25 +294,15 @@ impl eframe::App for App {
             egui::menu::bar(ui, |ui| self.menu(ui));
         });
         egui::TopBottomPanel::top("tools").frame(theme::bar(ctx)).show(ctx, |ui| {
+            let mut fits = false;
             ui.horizontal(|ui| {
                 theme::logo(ui);
                 ui.add_space(6.0);
                 self.action_buttons(ui);
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let cur = self.langs.iter().find(|l| l.code == self.s.langue).map(|l| l.label()).unwrap_or(self.s.langue.clone());
-                    // Avant la liste et l'étiquette, pour qu'elles aient la même hauteur et le même centre.
-                    ui.spacing_mut().interact_size.y = 36.0;
-                    egui::ComboBox::from_id_salt("lang").selected_text(cur).width(190.0).show_ui(ui, |ui| {
-                        ui.spacing_mut().interact_size.y = 20.0;
-                        for l in &self.langs {
-                            if ui.selectable_label(l.code == self.s.langue, l.label()).clicked() && l.code != self.s.langue {
-                                self.s.langue = l.code.clone(); lang_changed = true;
-                            }
-                        }
-                    });
-                    ui.label(t("Langue :"));
-                });
+                // Sur une fenêtre étroite, la langue passe à la ligne au lieu d'être recouverte.
+                if ui.available_width() >= 340.0 { fits = true; self.language_picker(ui, &mut lang_changed); }
             });
+            if !fits { ui.horizontal(|ui| self.language_picker(ui, &mut lang_changed)); }
         });
         egui::TopBottomPanel::bottom("bottom").frame(theme::bar(ctx)).show(ctx, |ui| {
             ui.horizontal(|ui| {

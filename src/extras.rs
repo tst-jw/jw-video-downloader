@@ -474,7 +474,7 @@ impl App {
     fn help_windows(&mut self, ctx: &egui::Context) {
         if ctx.input(|i| i.key_pressed(egui::Key::F1)) { self.ui.manual = true; }
         let mut close = false;
-        egui::Window::new(t("Mode d'emploi")).open(&mut self.ui.manual).collapsible(false).default_size([640.0, 480.0]).show(ctx, |ui| {
+        egui::Window::new(t("Mode d'emploi")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).open(&mut self.ui.manual).collapsible(false).default_size([640.0, 480.0]).show(ctx, |ui| {
             egui::ScrollArea::vertical().max_height(ui.available_height() - 40.0).show(ui, |ui| {
                 for line in include_str!("../MODE-EMPLOI.md").lines().skip(1) {
                     match line.strip_prefix("## ") {
@@ -489,7 +489,7 @@ impl App {
         });
         if close { self.ui.manual = false; }
         let mut close = false;
-        egui::Window::new(t("À propos")).open(&mut self.ui.about).collapsible(false).resizable(false).show(ctx, |ui| {
+        egui::Window::new(t("À propos")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).open(&mut self.ui.about).collapsible(false).resizable(false).show(ctx, |ui| {
             ui.vertical_centered(|ui| {
                 ui.heading(crate::APP_NAME);
                 ui.label(format!("Version {}", crate::VERSION));
@@ -547,7 +547,7 @@ impl App {
         self.export_window(ctx);
         if self.ui.history {
             let mut close = false;
-            egui::Window::new(t("Historique des versions")).open(&mut self.ui.history).collapsible(false).default_size([600.0, 400.0]).show(ctx, |ui| {
+            egui::Window::new(t("Historique des versions")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).open(&mut self.ui.history).collapsible(false).default_size([600.0, 400.0]).show(ctx, |ui| {
                 egui::ScrollArea::vertical().max_height(ui.available_height() - 40.0).show(ui, |ui| { ui.label(include_str!("../CHANGELOG.md").replace('→', ">")); });
                 ui.separator();
                 close = close_button(ui);
@@ -562,7 +562,7 @@ impl App {
         let busy = self.busy.is_some();
         let mut open = true;
         let sort = &mut self.ui.report_sort;
-        egui::Window::new(t(report.title)).id(egui::Id::new("report")).open(&mut open).default_size([1000.0, 520.0]).collapsible(false).show(ctx, |ui| {
+        egui::Window::new(t(report.title)).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).id(egui::Id::new("report")).open(&mut open).default_size([1000.0, 520.0]).collapsible(false).show(ctx, |ui| {
             ui.label(&report.summary);
             ui.label(t("Seules les lignes cochées seront appliquées. Survolez une ligne pour l'explication. Rien n'est supprimé."));
             ui.horizontal(|ui| {
@@ -570,6 +570,7 @@ impl App {
                 close = close_button(ui);
             });
             ui.separator();
+            if report.rows.is_empty() { return; }
             let root = report.root.clone();
             let short = |p: &Path| p.strip_prefix(&root).unwrap_or(p).display().to_string();
             let dest = |r: &analyse::Proposal| if r.dest.as_os_str().is_empty() || r.dest == r.src { String::new() } else { short(&r.dest) };
@@ -620,7 +621,7 @@ impl App {
         if let Some((i, title, sub)) = self.ui.title.as_mut() {
             let (mut ok, mut cancel) = (false, false);
             let mut open = true;
-            egui::Window::new(t("Titre de la vidéo")).open(&mut open).collapsible(false).show(ctx, |ui| {
+            egui::Window::new(t("Titre de la vidéo")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).open(&mut open).collapsible(false).show(ctx, |ui| {
                 ui.label(t("Titre :"));
                 ui.add(egui::TextEdit::singleline(title).desired_width(450.0));
                 ui.label(t("Sous-dossier (facultatif, niveaux séparés par « \\ ») :"));
@@ -656,7 +657,7 @@ impl App {
         let Some((_, text)) = &self.ui.confirm else { return };
         let (mut yes, mut no) = (false, false);
         let mut open = true;
-        egui::Window::new(t("Lancer le téléchargement ?")).open(&mut open).collapsible(false).show(ctx, |ui| {
+        egui::Window::new(t("Lancer le téléchargement ?")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).open(&mut open).collapsible(false).show(ctx, |ui| {
             ui.label(text);
             ui.horizontal(|ui| { yes = ui.add_enabled(self.busy.is_none(), egui::Button::new(t("Télécharger"))).clicked(); no = ui.button(t("Annuler")).clicked(); });
         });
@@ -669,7 +670,8 @@ impl App {
         if self.ui.ask_news {
             let (mut yes, mut no, mut never) = (false, false, false);
             let mut open = true;
-            egui::Window::new(t("Nouveautés")).open(&mut open).collapsible(false).show(ctx, |ui| {
+            egui::Window::new(t("Nouveautés")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).open(&mut open).collapsible(false).show(ctx, |ui| {
+                ui.set_min_size(egui::vec2(640.0, 180.0));
                 ui.label(t("Rechercher les nouvelles vidéos et les vidéos mises à jour sur jw.org ?"));
                 ui.horizontal(|ui| {
                     yes = ui.button(t("Oui")).clicked();
@@ -685,7 +687,8 @@ impl App {
         let Some((list, text)) = &self.ui.news else { return };
         let (mut show, mut close) = (false, false);
         let mut open = true;
-        egui::Window::new(t("Nouveautés")).id(egui::Id::new("news_result")).open(&mut open).collapsible(false).show(ctx, |ui| {
+        egui::Window::new(t("Nouveautés")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).id(egui::Id::new("news_result")).open(&mut open).collapsible(false).show(ctx, |ui| {
+            ui.set_min_size(egui::vec2(640.0, 320.0));
             ui.label(text);
             ui.horizontal(|ui| { show = ui.add_enabled(!list.is_empty(), egui::Button::new(t("Les afficher dans la liste"))).clicked(); close = close_button(ui); });
         });
@@ -703,7 +706,7 @@ impl App {
         let Some((title, text)) = &self.ui.notice else { return };
         let mut ok = false;
         let mut open = true;
-        egui::Window::new(*title).id(egui::Id::new("notice")).open(&mut open).collapsible(false).show(ctx, |ui| {
+        egui::Window::new(*title).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).id(egui::Id::new("notice")).open(&mut open).collapsible(false).show(ctx, |ui| {
             ui.label(text);
             ok = close_button(ui);
         });
@@ -714,7 +717,7 @@ impl App {
         if !self.ui.settings { return; }
         let (mut open_flag, mut save, mut cancel) = (true, false, false);
         let height = ctx.screen_rect().height() - 120.0;
-        egui::Window::new(format!("{} - Paramètres", crate::APP_NAME)).id(egui::Id::new("settings"))
+        egui::Window::new(format!("{} - Paramètres", crate::APP_NAME)).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).id(egui::Id::new("settings"))
             .open(&mut open_flag).collapsible(false).default_width(860.0).show(ctx, |ui| {
             let page = self.ui.page;
             let s = &mut self.s;
@@ -821,7 +824,7 @@ impl App {
         let Some(text) = self.ui.links.as_mut() else { return };
         let (mut show, mut close) = (false, false);
         let mut open = true;
-        egui::Window::new(t("Télécharger un lien jw.org")).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
+        egui::Window::new(t("Télécharger un lien jw.org")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).open(&mut open).collapsible(false).resizable(false).show(ctx, |ui| {
             ui.label(t("Collez un ou plusieurs liens de vidéos ou de catégories (un par ligne)."));
             ui.add(egui::TextEdit::multiline(text).desired_width(900.0).desired_rows(20));
             let (v, c) = parse_links(text);
@@ -837,7 +840,7 @@ impl App {
         let Some((mut source, mut filter, mut retired, mut unknown)) = self.ui.export else { return };
         let (mut go, mut close) = (false, false);
         let mut open = true;
-        egui::Window::new(t("Exporter une liste")).open(&mut open).collapsible(false).show(ctx, |ui| {
+        egui::Window::new(t("Exporter une liste")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).open(&mut open).collapsible(false).show(ctx, |ui| {
             ui.label(t("Quelles vidéos ?"));
             ui.radio_value(&mut source, Source::Shown, tf("Les vidéos affichées dans la liste ({0})", &[&self.rows.len()]));
             ui.radio_value(&mut source, Source::Checked, t("Les vidéos cochées"));
