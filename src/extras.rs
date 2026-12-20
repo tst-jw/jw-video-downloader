@@ -404,7 +404,7 @@ impl App {
         };
         ui.menu_button(t("Fichier"), |ui| {
             roomy(ui);
-            if item(ui, idle, t("Exporter…")) { self.ui.export = Some((Source::Shown, Filter::All, true, true)); }
+            if item(ui, idle, t("Exporter une liste…")) { self.ui.export = Some((Source::Shown, Filter::All, true, true)); }
             if item(ui, true, t("Journal")) {
                 let p = download::log_path(Path::new(self.s.dossier.trim()));
                 if p.exists() { open(&p); } else { self.status = t("Le journal est vide pour l'instant.").into(); }

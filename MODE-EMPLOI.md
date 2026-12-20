@@ -43,7 +43,7 @@
 - « Outils > Nouveautés » montre les vidéos apparues depuis votre dernière visite.
 
 ## 8. Exports PDF et Excel
-- « Fichier > Exporter… » : choisissez les vidéos, le format et le dossier.
+- « Fichier > Exporter une liste… » : choisissez les vidéos, le format et le dossier.
 - Le PDF est créé avec Microsoft Edge.
 
 ## 9. Dépannage
