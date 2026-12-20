@@ -498,6 +498,12 @@ impl App {
                 ui.label("Une idée, un problème ? Signalez-le sur la page GitHub du projet.");
                 ui.label("Projet personnel, gratuit et non officiel.");
                 ui.hyperlink_to("Projet sur GitHub", "https://github.com/tst-jw/jw-video-downloader");
+                ui.separator();
+                ui.label("Application codée avec l'aide de Claude, l'IA d'Anthropic.");
+                ui.hyperlink_to("claude.com", "https://claude.com");
+                ui.label("Écrite en langage Rust.");
+                ui.hyperlink_to("rust-lang.org", "https://www.rust-lang.org/fr/");
+                ui.separator();
                 ui.label("© tst");
             });
         });
