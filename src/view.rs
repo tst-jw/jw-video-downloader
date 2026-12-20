@@ -25,7 +25,7 @@ fn file_name(r: &Row, s: &crate::settings::Settings) -> String {
 }
 
 /// Les deux flèches de tri ; celle du sens actif est en couleur.
-fn arrows(ui: &mut egui::Ui, sorted: Option<bool>) {
+pub(crate) fn arrows(ui: &mut egui::Ui, sorted: Option<bool>) {
     let (rect, _) = ui.allocate_exact_size(egui::vec2(11.0, 16.0), egui::Sense::hover());
     let (x, y) = (rect.center().x, rect.center().y);
     let color = |on: bool| if on { ui.visuals().hyperlink_color } else { Color32::from_gray(160) };

@@ -3,6 +3,7 @@ use crate::i18n::{t, tf};
 use crate::{analyse, api::{self, Media}, catalog::{self, Catalog}, download, export::{self, Filter, Source}, find, names, names_of, picks_of, plan, present, set_checked, theme, i18n,
             settings::Settings, verify, App, Msg};
 use eframe::egui;
+use egui_extras::{Column, TableBuilder};
 use std::{collections::HashSet, path::{Path, PathBuf}, sync::{atomic::AtomicBool, mpsc, Arc, Mutex}, thread};
 
 pub type Videos = Vec<(Media, Vec<String>)>;
@@ -24,6 +25,7 @@ pub struct Panels {
     notice: Option<(&'static str, String)>,
     links: Option<String>,
     history: bool,
+    report_sort: Option<(usize, bool)>,
     export: Option<(Source, Filter, bool, bool)>,
     title: Option<(usize, String, String)>,
 }
@@ -444,15 +446,17 @@ impl App {
                 if r.clicked() { self.s.theme = key.into(); theme::choose(ui.ctx(), key); let _ = self.s.save(); }
             }
             ui.separator();
-            ui.weak(t("Langue de l'application"));
-            for (code, name) in std::iter::once(("auto", t("Comme Windows"))).chain(i18n::LANGUAGES) {
-                let r = ui.radio(self.s.langue_interface == code, name);
-                away |= r.hovered();
-                if r.clicked() { self.s.langue_interface = code.into(); i18n::set(code); let _ = self.s.save(); }
-            }
-            ui.separator();
             if away { self.ui.submenu += 1; }
-            ui.push_id(self.ui.submenu, |ui| ui.add_enabled_ui(idle, |ui| {
+            ui.push_id(self.ui.submenu, |ui| {
+            ui.menu_button(t("Langue de l'application"), |ui| {
+                roomy(ui);
+                for (code, name) in std::iter::once(("auto", t("Comme Windows"))).chain(i18n::LANGUAGES) {
+                    if ui.radio(self.s.langue_interface == code, name).clicked() {
+                        self.s.langue_interface = code.into(); i18n::set(code); let _ = self.s.save(); ui.close_menu();
+                    }
+                }
+            });
+            ui.add_enabled_ui(idle, |ui| {
                 ui.menu_button(t("Langue des vidéos"), |ui| {
                     roomy(ui);
                     let mut chosen = None;
@@ -463,7 +467,7 @@ impl App {
                     });
                     if let Some(code) = chosen { self.s.langue = code; self.reset_language(); ui.close_menu(); }
                 });
-            }));
+            }); });
         });
         ui.menu_button(t("Aide"), |ui| {
             roomy(ui);
@@ -483,17 +487,21 @@ impl App {
 
     fn help_windows(&mut self, ctx: &egui::Context) {
         if ctx.input(|i| i.key_pressed(egui::Key::F1)) { self.ui.manual = true; }
-        egui::Window::new(t("Mode d'emploi")).open(&mut self.ui.manual).default_size([640.0, 480.0]).show(ctx, |ui| {
-            egui::ScrollArea::vertical().show(ui, |ui| {
+        let mut close = false;
+        egui::Window::new(t("Mode d'emploi")).open(&mut self.ui.manual).collapsible(false).default_size([640.0, 480.0]).show(ctx, |ui| {
+            egui::ScrollArea::vertical().max_height(ui.available_height() - 40.0).show(ui, |ui| {
                 for line in include_str!("../MODE-EMPLOI.md").lines().skip(1) {
                     match line.strip_prefix("## ") {
                         Some(title) => { ui.add_space(8.0); ui.strong(title); }
-                        None if !line.is_empty() => { ui.label(line.replacen("- ", "• ", 1)); }
+                        None if !line.is_empty() => { ui.label(line.replacen("- ", "• ", 1).replace('→', ">")); }
                         None => {}
                     }
                 }
             });
+            ui.separator();
+            close = ui.button(format!("✖  {}", t("Fermer"))).clicked();
         });
+        if close { self.ui.manual = false; }
         egui::Window::new(t("À propos")).open(&mut self.ui.about).collapsible(false).resizable(false).show(ctx, |ui| {
             ui.vertical_centered(|ui| {
                 ui.heading(crate::APP_NAME);
@@ -548,9 +556,13 @@ impl App {
         self.links_window(ctx);
         self.export_window(ctx);
         if self.ui.history {
-            egui::Window::new(t("Historique des versions")).open(&mut self.ui.history).default_size([600.0, 400.0]).show(ctx, |ui| {
-                egui::ScrollArea::vertical().show(ui, |ui| { ui.label(include_str!("../CHANGELOG.md")); });
+            let mut close = false;
+            egui::Window::new(t("Historique des versions")).open(&mut self.ui.history).collapsible(false).default_size([600.0, 400.0]).show(ctx, |ui| {
+                egui::ScrollArea::vertical().max_height(ui.available_height() - 40.0).show(ui, |ui| { ui.label(include_str!("../CHANGELOG.md").replace('→', ">")); });
+                ui.separator();
+                close = ui.button(format!("✖  {}", t("Fermer"))).clicked();
             });
+            if close { self.ui.history = false; }
         }
     }
 
@@ -558,29 +570,59 @@ impl App {
         let Some(report) = self.report.as_mut() else { return };
         let (mut apply, mut close, mut edit) = (false, false, None);
         let busy = self.busy.is_some();
-        egui::Window::new(t(report.title)).id(egui::Id::new("report")).default_size([950.0, 500.0]).collapsible(false).show(ctx, |ui| {
+        let mut open = true;
+        let sort = &mut self.ui.report_sort;
+        egui::Window::new(t(report.title)).id(egui::Id::new("report")).open(&mut open).default_size([1000.0, 520.0]).collapsible(false).show(ctx, |ui| {
             ui.label(&report.summary);
             ui.label(t("Seules les lignes cochées seront appliquées. Survolez une ligne pour l'explication. Rien n'est supprimé."));
             ui.horizontal(|ui| {
                 apply = ui.add_enabled(!busy, egui::Button::new(t("Appliquer les lignes cochées"))).clicked();
-                close = ui.button(t("Fermer")).clicked();
+                close = ui.button(format!("✖  {}", t("Fermer"))).clicked();
             });
             ui.separator();
-            egui::ScrollArea::both().show(ui, |ui| {
-                egui::Grid::new("report_rows").striped(true).num_columns(5).spacing([14.0, 4.0]).show(ui, |ui| {
-                    let root = &report.root;
-                    let short = |p: &Path| p.strip_prefix(root).unwrap_or(p).display().to_string();
-                    for (i, r) in report.rows.iter_mut().enumerate() {
-                        ui.add_enabled(r.actionable, egui::Checkbox::new(&mut r.checked, ""));
-                        ui.label(t(r.kind)).on_hover_text(&r.why);
-                        ui.label(short(&r.src)).on_hover_text(&r.why);
-                        ui.label(if r.dest.as_os_str().is_empty() || r.dest == r.src { String::new() } else { format!("→ {}", short(&r.dest)) }).on_hover_text(&r.why);
-                        if r.orphan.is_some() && ui.button(t("Modifier le titre…")).clicked() { edit = Some(i); }
-                        ui.end_row();
+            let root = report.root.clone();
+            let short = |p: &Path| p.strip_prefix(&root).unwrap_or(p).display().to_string();
+            let dest = |r: &analyse::Proposal| if r.dest.as_os_str().is_empty() || r.dest == r.src { String::new() } else { short(&r.dest) };
+            // On trie l'affichage seulement : l'ordre d'application des lignes ne change pas.
+            let mut order: Vec<usize> = (0..report.rows.len()).collect();
+            if let Some((column, asc)) = *sort {
+                order.sort_by_cached_key(|&i| {
+                    let r = &report.rows[i];
+                    crate::api::natural_key(&match column { 0 => t(r.kind).to_string(), 1 => short(&r.src), _ => dest(r) })
+                });
+                if !asc { order.reverse(); }
+            }
+            egui::ScrollArea::horizontal().show(ui, |ui| {
+                let mut table = TableBuilder::new(ui).striped(true).resizable(true).cell_layout(egui::Layout::left_to_right(egui::Align::Center));
+                for width in [28.0, 170.0, 420.0, 420.0, 130.0] { table = table.column(Column::initial(width).at_least(24.0).clip(true)); }
+                table.header(24.0, |mut header| {
+                    header.col(|_| {});
+                    for (i, name) in ["Proposition", "Fichier", "Destination"].into_iter().enumerate() {
+                        let sorted = sort.and_then(|(c, asc)| (c == i).then_some(asc));
+                        let cell = header.col(|ui| {
+                            ui.add(egui::Label::new(egui::RichText::new(t(name)).strong()).selectable(false));
+                            crate::view::arrows(ui, sorted);
+                        }).1;
+                        if cell.interact(egui::Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                            *sort = Some((i, sorted != Some(true)));
+                        }
                     }
+                    header.col(|_| {});
+                })
+                .body(|body| {
+                    body.rows(22.0, order.len(), |mut line| {
+                        let i = order[line.index()];
+                        let r = &mut report.rows[i];
+                        line.col(|ui| { ui.add_enabled(r.actionable, egui::Checkbox::new(&mut r.checked, "")); });
+                        line.col(|ui| { ui.label(t(r.kind)).on_hover_text(&r.why); });
+                        line.col(|ui| { ui.label(short(&r.src)).on_hover_text(&r.why); });
+                        line.col(|ui| { ui.label(dest(r)).on_hover_text(&r.why); });
+                        line.col(|ui| { if r.orphan.is_some() && ui.button(t("Modifier le titre…")).clicked() { edit = Some(i); } });
+                    });
                 });
             });
         });
+        close |= !open;
         if let Some(i) = edit {
             let stem = report.rows[i].src.file_stem().unwrap_or_default().to_string_lossy().into_owned();
             self.ui.title = Some((i, stem, String::new()));
@@ -738,8 +780,8 @@ impl App {
                 if page == 1 { section(ui, "Renommage des fichiers", |ui| {
                     for (key, name) in [
                         ("SupprExclam", "Supprimer les points d'exclamation « ! »"),
-                        ("DeuxPointsVirgule", "Remplacer les deux-points par une virgule : « Jésus : sa vie » → « Jésus, sa vie » (sinon par un tiret)"),
-                        ("QuestionVirgule", "Remplacer un point d'interrogation suivi d'un texte par une virgule : « Évolution ou conception ? La peau du requin » → « Évolution ou conception, La peau du requin »"),
+                        ("DeuxPointsVirgule", "Remplacer les deux-points par une virgule : « Jésus : sa vie » -> « Jésus, sa vie » (sinon par un tiret)"),
+                        ("QuestionVirgule", "Remplacer un point d'interrogation suivi d'un texte par une virgule : « Évolution ou conception ? La peau du requin » -> « Évolution ou conception, La peau du requin »"),
                         ("CodeOrigine", "Ajouter le nom d'origine jw.org entre parenthèses, ex. « (jwb-142_F_04_r720P) »"),
                         ("SupprGuillemets", "Supprimer les guillemets « » et “ ”"),
                         ("EspacesNormaux", "Remplacer les espaces insécables (devant « : », « ? », « ! ») par des espaces normaux"),
