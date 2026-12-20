@@ -1,5 +1,9 @@
 # Historique
 
+## 4.1.0
+- Couleurs de l'arbre, liste en vraies colonnes (dont Sous-titres), menu Fichier, Paramètres, Aide.
+- Double-clic pour tout déplier, boutons pour tout cocher, gros boutons d'action.
+
 ## 4.0.1
 - Liens jw.org : plus de formats reconnus, et un message quand rien n'est trouvé.
 - Nouveautés : le résultat s'affiche toujours.

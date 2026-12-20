@@ -11,11 +11,13 @@ mod plan;
 mod present;
 mod settings;
 mod subs;
+mod treestate;
 mod verify;
+mod view;
 use api::{Language, Media};
-use eframe::egui::{self, Color32, RichText};
+use eframe::egui::{self, Color32};
 use settings::Settings;
-use std::{collections::{BTreeMap, HashMap, HashSet}, path::Path, sync::{atomic::{AtomicBool, Ordering}, mpsc, Arc}, thread};
+use std::{collections::{BTreeMap, HashMap, HashSet}, path::PathBuf, sync::{atomic::AtomicBool, mpsc, Arc}, thread};
 
 pub const APP_NAME: &str = "JW Video Downloader";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -30,6 +32,7 @@ struct Node {
     checked: bool,
     children: Option<Vec<Node>>, // None = pas encore lu
     loading: bool,
+    expand: bool, // déplier tout (double-clic)
 }
 
 enum Msg {
@@ -38,6 +41,7 @@ enum Msg {
     Media(String, Result<Vec<Media>, String>),
     Download(download::Event),
     Status(String),
+    Tree(String, treestate::TreeData),
     Planned(Vec<download::Job>),
     Failed(String),
     Found(extras::Videos, String, bool),
@@ -45,7 +49,7 @@ enum Msg {
     Analysis(Result<analyse::Report, String>),
 }
 
-struct Row { m: Media, path: Vec<String>, checked: bool, present: bool, size: u64 }
+struct Row { m: Media, path: Vec<String>, checked: bool, found: Option<PathBuf>, subs: &'static str, size: u64 }
 
 struct App {
     s: Settings,
@@ -62,6 +66,8 @@ struct App {
     excluded: HashSet<String>, // décochées dans une catégorie cochée
     report: Option<analyse::Report>,
     ui: extras::Panels,
+    tree: treestate::TreeData,
+    colors: HashMap<String, treestate::State>,
     busy: Option<Arc<AtomicBool>>, // téléchargement en cours (drapeau d'arrêt)
     progress: (f32, String),
     tx: mpsc::Sender<Msg>,
@@ -112,12 +118,13 @@ impl App {
         let mut a = App {
             s: Settings::load(), langs: vec![], roots: vec![], rows: vec![], current: String::new(),
             status: "Lecture de jw.org…".into(), sort: None, media_cache: HashMap::new(),
-            index: HashMap::new(), rows_key: String::new(), chosen: BTreeMap::new(), excluded: HashSet::new(), report: None, ui: extras::Panels::default(), busy: None, progress: (0.0, String::new()), tx, rx, ctx,
+            index: HashMap::new(), rows_key: String::new(), chosen: BTreeMap::new(), excluded: HashSet::new(), report: None, ui: extras::Panels::default(), tree: Default::default(), colors: HashMap::new(), busy: None, progress: (0.0, String::new()), tx, rx, ctx,
         };
         a.index = present::scan(&a.s.dossier);
         let (tx, c) = (a.tx.clone(), a.ctx.clone());
         thread::spawn(move || { let _ = tx.send(Msg::Languages(api::languages())); c.request_repaint(); });
         a.load_children("VideoOnDemand");
+        a.load_tree();
         match a.s.scan_demarrage.as_str() { "toujours" => a.start_news(), "demander" => a.ui.ask_news = true, _ => {} }
         a
     }
@@ -128,6 +135,12 @@ impl App {
             if let Some(n) = find(&mut self.roots, key) { if n.loading { return; } n.loading = true; }
         }
         thread::spawn(move || { let r = api::subcategories(&lang, &k, ad); let _ = tx.send(Msg::Children(k, r)); c.request_repaint(); });
+    }
+
+    /// Lit en arrière-plan ce qu'il faut pour colorer l'arbre.
+    fn load_tree(&mut self) {
+        let (tx, c, s) = (self.tx.clone(), self.ctx.clone(), self.s.clone());
+        thread::spawn(move || { let t = treestate::load(&s); let _ = tx.send(Msg::Tree(s.langue, t)); c.request_repaint(); });
     }
 
     fn load_media(&mut self, key: &str) {
@@ -146,16 +159,20 @@ impl App {
     }
 
     fn set_rows(&mut self, list: extras::Videos) {
-        self.rows = list.into_iter().map(|(m, path)| Row { m, path, checked: false, present: false, size: 0 }).collect();
+        self.rows = list.into_iter().map(|(m, path)| Row { m, path, checked: false, found: None, subs: "", size: 0 }).collect();
         self.refresh();
         self.sort = None;
     }
 
     /// Recalcule « Présente / À télécharger » sans toucher aux cases cochées.
     fn refresh(&mut self) {
+        self.colors = self.tree.states(&self.s, &self.index);
         for r in &mut self.rows {
             let f = r.m.pick(&self.s.qualite, self.s.sous_titres);
-            r.present = f.map_or(false, |f| present::find(&self.index, &f.url, f.filesize).is_some());
+            r.found = f.and_then(|f| present::find(&self.index, &f.url, f.filesize).map(|p| p.to_path_buf()));
+            let available = r.m.files.iter().any(|f| f.subtitles.as_ref().map_or(false, |s| !s.url.is_empty()));
+            r.subs = if r.found.as_ref().map_or(false, |p| ["srt", "vtt"].iter().any(|x| p.with_extension(x).exists())) { "Téléchargés" }
+                else if available { "Disponibles" } else { "Aucun" };
             r.size = f.map_or(0, |f| f.filesize);
         }
     }
@@ -185,6 +202,9 @@ impl App {
     fn reset_language(&mut self) {
         self.roots.clear(); self.rows.clear(); self.media_cache.clear(); self.current.clear(); self.chosen.clear(); self.excluded.clear();
         self.load_children("VideoOnDemand");
+        self.tree = Default::default();
+        self.colors.clear();
+        self.load_tree();
     }
 
     fn poll(&mut self) {
@@ -199,7 +219,7 @@ impl App {
                     let parent_checked = find(&mut self.roots, &key).map_or(false, |n| n.checked);
                     let nodes: Vec<Node> = list.into_iter().map(|s| Node {
                         key: s.key, name: s.name, container: s.kind == "container",
-                        checked: parent_checked, children: None, loading: false,
+                        checked: parent_checked, children: None, loading: false, expand: false,
                     }).collect();
                     if key == "VideoOnDemand" { self.roots = nodes; if self.status.starts_with("Lecture") { self.status.clear(); } }
                     else if let Some(n) = find(&mut self.roots, &key) { n.children = Some(nodes); n.loading = false; }
@@ -212,6 +232,7 @@ impl App {
                     Err(e) => self.status = format!("Erreur de chargement : {e}"),
                 },
                 Msg::Status(t) => self.status = t,
+                Msg::Tree(lang, t) => if lang == self.s.langue { self.tree = t; self.refresh(); },
                 Msg::Planned(jobs) => { self.busy = None; self.planned(jobs); }
                 Msg::Failed(m) => { self.busy = None; self.status = m; }
                 Msg::Found(list, m, check) => { self.busy = None; self.show_list(list, m, check); }
@@ -238,169 +259,6 @@ impl App {
             }
         }
     }
-}
-
-enum Act { Open(String), Media(String), Checked }
-
-fn draw(ui: &mut egui::Ui, n: &mut Node, acts: &mut Vec<Act>, selected: &str) {
-    if n.container {
-        let id = ui.make_persistent_id(&n.key);
-        egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, false)
-            .show_header(ui, |ui| {
-                let was = n.checked;
-                ui.checkbox(&mut n.checked, "");
-                if was != n.checked { let v = n.checked; set_checked(n, v); acts.push(Act::Checked); }
-                ui.label(&n.name);
-            })
-            .body(|ui| {
-                if n.children.is_none() && !n.loading { acts.push(Act::Open(n.key.clone())); }
-                match n.children.as_mut() {
-                    None => { ui.label("(chargement…)"); }
-                    Some(c) => for x in c { draw(ui, x, acts, selected); },
-                }
-            });
-    } else {
-        ui.horizontal(|ui| {
-            ui.add_space(18.0);
-            if ui.checkbox(&mut n.checked, "").changed() { acts.push(Act::Checked); }
-            if ui.selectable_label(selected == n.key, &n.name).clicked() { acts.push(Act::Media(n.key.clone())); }
-        });
-    }
-}
-
-impl eframe::App for App {
-    fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
-        self.poll();
-        let mut acts = Vec::new();
-        let mut lang_changed = false;
-
-        egui::TopBottomPanel::top("top").show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                ui.heading(format!("{APP_NAME} {VERSION}"));
-                ui.label("Langue :");
-                let cur = self.langs.iter().find(|l| l.code == self.s.langue).map(|l| l.label()).unwrap_or(self.s.langue.clone());
-                egui::ComboBox::from_id_salt("lang").selected_text(cur).width(260.0).show_ui(ui, |ui| {
-                    for l in &self.langs {
-                        if ui.selectable_label(l.code == self.s.langue, l.label()).clicked() && l.code != self.s.langue {
-                            self.s.langue = l.code.clone(); lang_changed = true;
-                        }
-                    }
-                });
-            });
-            let mut changed = false;
-            ui.add_enabled_ui(self.busy.is_none(), |ui| {
-                ui.horizontal(|ui| {
-                    ui.label("Qualité :");
-                    egui::ComboBox::from_id_salt("quality").selected_text(self.s.qualite.clone()).show_ui(ui, |ui| {
-                        for q in QUALITIES {
-                            changed |= ui.selectable_value(&mut self.s.qualite, q.to_string(), q).changed();
-                        }
-                    });
-                    ui.checkbox(&mut self.s.sous_titres_fichier, "Sous-titres en fichier séparé");
-                    for f in ["srt", "vtt"] {
-                        ui.radio_value(&mut self.s.format_sous_titres, f.to_string(), format!(".{f}"));
-                    }
-                    ui.separator();
-                    ui.checkbox(&mut self.s.limite_vitesse, "Limiter la vitesse à");
-                    ui.add(egui::DragValue::new(&mut self.s.vitesse_max).range(0.5..=100.0).speed(0.5).suffix(" Mo/s"));
-                    ui.separator();
-                    ui.label("En parallèle :");
-                    ui.add(egui::DragValue::new(&mut self.s.simultanes).range(1..=4));
-                });
-            });
-            if changed { self.refresh(); }
-        });
-        egui::TopBottomPanel::bottom("bottom").show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                match &self.busy {
-                    Some(c) => if ui.button("Arrêter").clicked() { c.store(true, Ordering::Relaxed); },
-                    None => {
-                        if ui.button("Télécharger la sélection").clicked() { self.start_download(); }
-                        if ui.button("Analyser le dossier racine").clicked() { self.start_analysis(); }
-                    }
-                }
-                if ui.button("Journal").clicked() {
-                    let p = download::log_path(Path::new(self.s.dossier.trim()));
-                    if p.exists() { let _ = std::process::Command::new("explorer").arg(p).spawn(); }
-                    else { self.status = "Le journal est vide pour l'instant.".into(); }
-                }
-                self.extra_buttons(ui);
-                if self.busy.is_some() && !self.progress.1.is_empty() {
-                    ui.add(egui::ProgressBar::new(self.progress.0).text(self.progress.1.clone()));
-                }
-            });
-            let mut picks = Vec::new();
-            picks_of(&self.roots, &[], &mut picks);
-            let (sel, cats) = (self.chosen.len(), picks.len());
-            ui.label(format!("{}   |   Cochées : {sel} vidéo(s), {cats} catégorie(s)   |   Dossier : {}", self.status, self.s.dossier));
-        });
-        egui::SidePanel::left("tree").default_width(520.0).min_width(250.0).resizable(true).show(ctx, |ui| {
-            egui::ScrollArea::both().show(ui, |ui| {
-                let cur = self.current.clone();
-                for n in self.roots.iter_mut() { draw(ui, n, &mut acts, &cur); }
-            });
-        });
-        self.sync_rows();
-        egui::CentralPanel::default().show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                let f = self.ui.filter.clone();
-                if ui.button("Tout cocher").clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = true; } }
-                if ui.button("Tout décocher").clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = false; } }
-                if ui.button("Cocher à télécharger").clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = !r.present && r.size > 0; } }
-                if ui.button("Vider la sélection").clicked() {
-                    self.chosen.clear(); self.excluded.clear();
-                    for n in &mut self.roots { set_checked(n, false); }
-                    for r in &mut self.rows { r.checked = false; }
-                }
-                if ui.button("Relire le dossier").clicked() {
-                    self.index = present::scan(&self.s.dossier);
-                    self.refresh();
-                }
-            });
-            ui.separator();
-            self.filter_bar(ui);
-            let mut clicked: Option<u8> = None;
-            ui.horizontal(|ui| {
-                ui.add_space(30.0);
-                for (i, name) in ["Titre", "Durée", "Statut"].iter().enumerate() {
-                    let arrow = match self.sort { Some((c, a)) if c as usize == i => if a { " ▲" } else { " ▼" }, _ => "" };
-                    if ui.button(format!("{name}{arrow}")).clicked() { clicked = Some(i as u8); }
-                }
-            });
-            if let Some(c) = clicked {
-                let asc = match self.sort { Some((o, a)) if o == c => !a, _ => true };
-                self.sort = Some((c, asc));
-                match c {
-                    0 => self.rows.sort_by_key(|r| api::natural_key(&r.m.title)),
-                    1 => self.rows.sort_by(|x, y| x.m.duration.total_cmp(&y.m.duration)),
-                    _ => self.rows.sort_by_key(|r| (r.size == 0, !r.present)),
-                }
-                if !asc { self.rows.reverse(); }
-            }
-            egui::ScrollArea::vertical().show(ui, |ui| {
-                egui::Grid::new("rows").striped(true).num_columns(4).spacing([16.0, 4.0]).show(ui, |ui| {
-                    let f = self.ui.filter.clone();
-                    for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) {
-                        ui.checkbox(&mut r.checked, "");
-                        ui.label(&r.m.title);
-                        ui.label(format!("{}:{:02}", r.m.duration as u64 / 60, r.m.duration as u64 % 60));
-                        if r.size == 0 { ui.label(""); }
-                        else if r.present { ui.label(RichText::new("Présente").color(GREEN)); }
-                        else { ui.label(RichText::new("À télécharger").color(DARK_RED)); }
-                        ui.end_row();
-                    }
-                });
-            });
-        });
-
-        self.keep_rows();
-        self.windows(ctx);
-        for a in acts {
-            match a { Act::Open(k) => self.load_children(&k), Act::Media(k) => self.load_media(&k), Act::Checked => self.excluded.clear() }
-        }
-        if lang_changed { self.reset_language(); }
-    }
-    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) { let _ = self.s.save(); }
 }
 
 fn main() -> eframe::Result {

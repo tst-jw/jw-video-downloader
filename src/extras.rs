@@ -118,7 +118,7 @@ fn browse(dir: &mut String, title: &str) {
 
 fn gb(b: u64) -> String { format!("{:.2} Go", b as f64 / (1u64 << 30) as f64) }
 
-fn open(p: &Path) { let _ = std::process::Command::new("explorer").arg(p).spawn(); }
+pub fn open(p: &Path) { let _ = std::process::Command::new("explorer").arg(p).spawn(); }
 
 impl App {
     /// Lance un travail en arrière-plan (un seul à la fois, « Arrêter » l'interrompt).
@@ -331,15 +331,46 @@ impl App {
         self.status = message;
     }
 
-    pub(crate) fn extra_buttons(&mut self, ui: &mut egui::Ui) {
+    pub(crate) fn menu(&mut self, ui: &mut egui::Ui) {
         let idle = self.busy.is_none();
-        ui.separator();
-        if ui.add_enabled(idle, egui::Button::new("Vérifier sur jw.org")).clicked() { self.start_verify(); }
-        if ui.add_enabled(idle, egui::Button::new("Nouveautés")).clicked() { self.start_news(); }
-        if ui.add_enabled(idle, egui::Button::new("Liens jw.org…")).clicked() { self.ui.links = Some(String::new()); }
-        if ui.add_enabled(idle, egui::Button::new("Exporter…")).clicked() { self.ui.export = Some((Source::Shown, Filter::All, true, true)); }
-        if ui.add_enabled(idle, egui::Button::new("Paramètres…")).clicked() { self.ui.settings = true; self.ui.backup = Some(self.s.clone()); if self.ui.sample.is_empty() { self.ui.sample = SAMPLE.into(); } }
-        if ui.button("Historique").clicked() { self.ui.history = true; }
+        ui.menu_button("Fichier", |ui| {
+            if ui.add_enabled(idle, egui::Button::new("Liens jw.org…")).clicked() { self.ui.links = Some(String::new()); ui.close_menu(); }
+            if ui.add_enabled(idle, egui::Button::new("Exporter…")).clicked() { self.ui.export = Some((Source::Shown, Filter::All, true, true)); ui.close_menu(); }
+            if ui.button("Historique").clicked() { self.ui.history = true; ui.close_menu(); }
+            if ui.button("Journal").clicked() {
+                let p = download::log_path(Path::new(self.s.dossier.trim()));
+                if p.exists() { open(&p); } else { self.status = "Le journal est vide pour l'instant.".into(); }
+                ui.close_menu();
+            }
+            ui.separator();
+            if ui.button("Quitter").clicked() { ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close); }
+        });
+        ui.menu_button("Paramètres", |ui| {
+            if ui.add_enabled(idle, egui::Button::new("Paramètres…")).clicked() {
+                self.ui.settings = true;
+                self.ui.backup = Some(self.s.clone());
+                if self.ui.sample.is_empty() { self.ui.sample = SAMPLE.into(); }
+                ui.close_menu();
+            }
+        });
+        ui.menu_button("Aide", |ui| {
+            if ui.button("À propos").clicked() {
+                self.ui.notice = Some(("À propos", format!("{}\nVersion {}", crate::APP_NAME, crate::VERSION)));
+                ui.close_menu();
+            }
+        });
+    }
+
+    pub(crate) fn action_buttons(&mut self, ui: &mut egui::Ui) {
+        let big = |text: &str| egui::Button::new(egui::RichText::new(text).size(17.0)).min_size(egui::vec2(250.0, 38.0));
+        if let Some(c) = &self.busy {
+            if ui.add(big("Arrêter")).clicked() { c.store(true, std::sync::atomic::Ordering::Relaxed); }
+            return;
+        }
+        if ui.add(big("Télécharger la sélection")).clicked() { self.start_download(); }
+        if ui.add(big("Analyser le dossier racine")).clicked() { self.start_analysis(); }
+        if ui.add(big("Vérifier sur jw.org")).clicked() { self.start_verify(); }
+        if ui.button("Nouveautés").clicked() { self.start_news(); }
     }
 
     pub(crate) fn filter_bar(&mut self, ui: &mut egui::Ui) {
@@ -586,7 +617,7 @@ impl App {
         let _ = self.s.save();
         self.index = present::scan(&self.s.dossier);
         self.refresh();
-        if old.audiodescription != self.s.audiodescription { self.reset_language(); }
+        if old.audiodescription != self.s.audiodescription { self.reset_language(); } else { self.load_tree(); }
         self.status = if old.regles != self.s.regles || old.rangement != self.s.rangement || old.modele_dossier != self.s.modele_dossier {
             "Règles de nommage ou rangement modifiés. Cliquez sur « Analyser le dossier racine » pour renommer ou déplacer les vidéos déjà présentes.".into()
         } else { "Paramètres enregistrés.".into() };
