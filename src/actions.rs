@@ -100,10 +100,10 @@ fn synced(p: &Path) -> bool {
     p.starts_with("\\\\") || ["\\box\\", "onedrive", "dropbox", "google drive", "mon drive"].iter().any(|x| p.contains(x))
 }
 
-/// Met des fichiers à la corbeille de Windows. D'un dossier synchronisé, ils passent d'abord par
-/// « Vidéos\JW - corbeille » : c'est là que « Restaurer » les remettra.
+/// Met des fichiers à la corbeille de Windows. D'un dossier synchronisé, ils passent d'abord par un
+/// dossier local, effacé aussitôt après : « Restaurer » le recrée et y remet les fichiers.
 fn to_bin(files: &[std::path::PathBuf]) {
-    let stage = dirs::video_dir().map(|d| d.join("JW - corbeille"));
+    let stage = dirs::home_dir().map(|d| d.join("JW - fichiers supprimés"));
     let files: Vec<String> = files.iter().map(|f| {
         if let (true, Some(dir), Some(name)) = (synced(f), stage.as_ref(), f.file_name()) {
             let staged = dir.join(name);
@@ -121,6 +121,8 @@ fn to_bin(files: &[std::path::PathBuf]) {
         { use std::os::windows::process::CommandExt; c.creation_flags(0x0800_0000); }
         let _ = c.status();
     }
+    // Ne réussit que si le dossier est vide.
+    if let Some(dir) = stage { let _ = std::fs::remove_dir(dir); }
 }
 
 /// Supprime les vidéos, leurs sous-titres, ou les deux : à la corbeille ou définitivement.

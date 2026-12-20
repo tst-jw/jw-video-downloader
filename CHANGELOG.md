@@ -1,5 +1,8 @@
 # Historique
 
+## 4.8.1
+- Corbeille : plus de dossier « JW - corbeille » ; les fichiers passent par un dossier local temporaire.
+
 ## 4.8.0
 - Suppression de plusieurs vidéos et sous-titres cochés en une fois.
 
