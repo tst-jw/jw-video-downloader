@@ -1,5 +1,5 @@
 //! Étapes 5 à 7 : vérification, nouveautés, recherche, liens, exports, paramètres, historique.
-use crate::{analyse, api::{self, Media}, catalog::{self, Catalog}, download, export::{self, Filter, Source}, find, names, names_of, picks_of, plan, present, set_checked,
+use crate::{analyse, api::{self, Media}, catalog::{self, Catalog}, download, export::{self, Filter, Source}, find, names, names_of, picks_of, plan, present, set_checked, theme,
             settings::Settings, verify, App, Msg};
 use eframe::egui;
 use std::{collections::HashSet, path::{Path, PathBuf}, sync::{atomic::AtomicBool, mpsc, Arc, Mutex}, thread};
@@ -441,15 +441,17 @@ impl App {
     }
 
     pub(crate) fn action_buttons(&mut self, ui: &mut egui::Ui) {
-        let big = |text: &str| egui::Button::new(egui::RichText::new(text).size(17.0)).min_size(egui::vec2(250.0, 38.0));
+        let size = egui::vec2(0.0, 36.0);
+        let big = |text: &str| egui::Button::new(egui::RichText::new(text).size(15.0)).min_size(size);
+        let main = |text: &str| egui::Button::new(egui::RichText::new(text).size(15.0).color(egui::Color32::WHITE)).fill(theme::NAVY).min_size(size);
         if let Some(c) = &self.busy {
-            if ui.add(big("Arrêter")).clicked() { c.store(true, std::sync::atomic::Ordering::Relaxed); }
+            if ui.add(main("Arrêter")).clicked() { c.store(true, std::sync::atomic::Ordering::Relaxed); }
             return;
         }
-        if ui.add(big("Télécharger la sélection")).clicked() { self.start_download(); }
+        if ui.add(main("Télécharger la sélection")).clicked() { self.start_download(); }
         if ui.add(big("Analyser le dossier racine")).clicked() { self.start_analysis(); }
         if ui.add(big("Vérifier sur jw.org")).clicked() { self.start_verify(); }
-        if ui.button("Nouveautés").clicked() { self.start_news(); }
+        if ui.add(big("Nouveautés")).clicked() { self.start_news(); }
     }
 
     pub(crate) fn filter_bar(&mut self, ui: &mut egui::Ui) {

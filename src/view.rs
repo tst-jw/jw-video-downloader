@@ -1,5 +1,5 @@
 //! La fenêtre principale : menu, arbre des catégories, liste en colonnes.
-use crate::{api, extras, picks_of, present, set_checked, treestate::State, App, Node, Row, DARK_RED, GREEN};
+use crate::{api, extras, picks_of, present, set_checked, theme, treestate::State, App, Node, Row, DARK_RED, GREEN};
 use eframe::egui::{self, Color32, RichText};
 use egui_extras::{Column, TableBuilder};
 use std::{collections::HashMap, sync::atomic::Ordering};
@@ -133,12 +133,17 @@ impl eframe::App for App {
         let mut acts = Vec::new();
         let mut lang_changed = false;
 
-        egui::TopBottomPanel::top("menu").show(ctx, |ui| {
-            egui::menu::bar(ui, |ui| {
-                self.menu(ui);
+        egui::TopBottomPanel::top("menu").frame(theme::bar()).show(ctx, |ui| {
+            egui::menu::bar(ui, |ui| self.menu(ui));
+        });
+        egui::TopBottomPanel::top("tools").frame(theme::bar()).show(ctx, |ui| {
+            ui.horizontal(|ui| {
+                theme::logo(ui);
+                ui.add_space(6.0);
+                self.action_buttons(ui);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let cur = self.langs.iter().find(|l| l.code == self.s.langue).map(|l| l.label()).unwrap_or(self.s.langue.clone());
-                    egui::ComboBox::from_id_salt("lang").selected_text(cur).width(260.0).show_ui(ui, |ui| {
+                    egui::ComboBox::from_id_salt("lang").selected_text(cur).width(190.0).show_ui(ui, |ui| {
                         for l in &self.langs {
                             if ui.selectable_label(l.code == self.s.langue, l.label()).clicked() && l.code != self.s.langue {
                                 self.s.langue = l.code.clone(); lang_changed = true;
@@ -149,21 +154,19 @@ impl eframe::App for App {
                 });
             });
         });
-        egui::TopBottomPanel::bottom("bottom").show(ctx, |ui| {
-            ui.add_space(4.0);
+        egui::TopBottomPanel::bottom("bottom").frame(theme::bar()).show(ctx, |ui| {
             ui.horizontal(|ui| {
-                self.action_buttons(ui);
                 if self.busy.is_some() && !self.progress.1.is_empty() {
-                    ui.add(egui::ProgressBar::new(self.progress.0).text(self.progress.1.clone()));
+                    ui.add(egui::ProgressBar::new(self.progress.0).desired_width(300.0).fill(theme::SKY).text(self.progress.1.clone()));
                 }
+                let mut picks = Vec::new();
+                picks_of(&self.roots, &[], &mut picks);
+                let (sel, cats) = (self.chosen.len(), picks.len());
+                ui.label(format!("{}   |   Cochées : {sel} vidéo(s), {cats} catégorie(s)   |   Dossier : {}", self.status, self.s.dossier));
             });
-            let mut picks = Vec::new();
-            picks_of(&self.roots, &[], &mut picks);
-            let (sel, cats) = (self.chosen.len(), picks.len());
-            ui.label(format!("{}   |   Cochées : {sel} vidéo(s), {cats} catégorie(s)   |   Dossier : {}", self.status, self.s.dossier));
         });
-        egui::SidePanel::left("tree").default_width(420.0).min_width(250.0).resizable(true).show(ctx, |ui| {
-            ui.strong("Vidéos de jw.org par catégorie");
+        egui::SidePanel::left("tree").frame(theme::side()).default_width(420.0).min_width(250.0).resizable(true).show(ctx, |ui| {
+            ui.label(RichText::new("Vidéos de jw.org par catégorie").size(15.0).strong().color(theme::NAVY));
             ui.horizontal(|ui| {
                 let mut all = None;
                 if ui.button("Tout cocher").clicked() { all = Some(true); }
@@ -182,7 +185,7 @@ impl eframe::App for App {
         // La case de l'arbre qui vient de changer doit valoir avant de relire la liste.
         if acts.iter().any(|a| matches!(a, Act::Checked)) { self.excluded.clear(); }
         self.sync_rows();
-        egui::CentralPanel::default().show(ctx, |ui| {
+        egui::CentralPanel::default().frame(theme::center()).show(ctx, |ui| {
             ui.horizontal(|ui| {
                 let f = self.ui.filter.clone();
                 if ui.button("Cocher les vidéos").clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = true; } }

@@ -1,5 +1,8 @@
 # Historique
 
+## 4.3.0
+- Nouvel habillage clair aux couleurs du logo, barre d'outils.
+
 ## 4.2.1
 - À propos : auteur « tst », contact, projet personnel non officiel.
 
