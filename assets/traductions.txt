@@ -83,7 +83,7 @@ Export terminé : {0} vidéo(s). {1}¦Export done: {0} video(s). {1}¦Exportaci�
 Export impossible : {0}¦Export failed: {0}¦No se pudo exportar: {0}¦Falha ao exportar: {0}¦Export nicht möglich: {0}¦Esportazione impossibile: {0}¦Export mislukt: {0}
 Liens jw.org…¦jw.org links…¦Enlaces de jw.org…¦Links do jw.org…¦jw.org-Links…¦Link di jw.org…¦jw.org-links…
 Exporter une liste…¦Export a list…¦Exportar una lista…¦Exportar uma lista…¦Liste exportieren…¦Esporta un elenco…¦Lijst exporteren…
-Journal¦Log¦Registro¦Registro¦Protokoll¦Registro¦Logboek
+Afficher le journal¦Show log¦Mostrar el registro¦Mostrar o registro¦Protokoll anzeigen¦Mostra il registro¦Logboek tonen
 Le journal est vide pour l'instant.¦The log is empty for now.¦El registro está vacío por ahora.¦O registro está vazio por enquanto.¦Das Protokoll ist noch leer.¦Il registro è ancora vuoto.¦Het logboek is nog leeg.
 Ouvrir le dossier des vidéos¦Open video folder¦Abrir la carpeta de videos¦Abrir a pasta de vídeos¦Videoordner öffnen¦Apri la cartella dei video¦Videomap openen
 Le dossier racine n'existe pas encore.¦The root folder does not exist yet.¦La carpeta raíz aún no existe.¦A pasta raiz ainda não existe.¦Der Stammordner existiert noch nicht.¦La cartella principale non esiste ancora.¦De hoofdmap bestaat nog niet.

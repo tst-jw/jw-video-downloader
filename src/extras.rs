@@ -405,10 +405,6 @@ impl App {
         ui.menu_button(t("Fichier"), |ui| {
             roomy(ui);
             if item(ui, idle, t("Exporter une liste…")) { self.ui.export = Some((Source::Shown, Filter::All, true, true)); }
-            if item(ui, true, t("Journal")) {
-                let p = download::log_path(Path::new(self.s.dossier.trim()));
-                if p.exists() { open(&p); } else { self.status = t("Le journal est vide pour l'instant.").into(); }
-            }
             if item(ui, true, t("Ouvrir le dossier des vidéos")) {
                 let p = PathBuf::from(self.s.dossier.trim());
                 if p.is_dir() { open(&p); } else { self.status = t("Le dossier racine n'existe pas encore.").into(); }
@@ -473,6 +469,10 @@ impl App {
             roomy(ui);
             if item(ui, true, t("Mode d'emploi    F1")) { self.ui.manual = true; }
             if item(ui, true, t("Site jw.org")) { ui.ctx().open_url(egui::OpenUrl::new_tab("https://www.jw.org/")); }
+            if item(ui, true, t("Afficher le journal")) {
+                let p = download::log_path(Path::new(self.s.dossier.trim()));
+                if p.exists() { open(&p); } else { self.status = t("Le journal est vide pour l'instant.").into(); }
+            }
             if item(ui, true, t("Historique des versions")) { self.ui.history = true; }
             if item(ui, true, t("À propos")) { self.ui.about = true; }
         });

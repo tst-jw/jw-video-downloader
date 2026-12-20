@@ -49,4 +49,4 @@
 ## 9. Dépannage
 - Windows Defender peut bloquer un programme récent et non signé. Vérifiez l'historique de protection.
 - Après une coupure, relancez le même téléchargement : il reprend.
-- Le journal (« Fichier > Journal ») liste les téléchargements et les erreurs.
+- Le journal (« Aide > Afficher le journal ») liste les téléchargements et les erreurs.
