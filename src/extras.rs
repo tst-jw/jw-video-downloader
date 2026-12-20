@@ -499,9 +499,10 @@ impl App {
                 }
             });
             ui.separator();
-            close = ui.button(format!("✖  {}", t("Fermer"))).clicked();
+            close = close_button(ui);
         });
         if close { self.ui.manual = false; }
+        let mut close = false;
         egui::Window::new(t("À propos")).open(&mut self.ui.about).collapsible(false).resizable(false).show(ctx, |ui| {
             ui.vertical_centered(|ui| {
                 ui.heading(crate::APP_NAME);
@@ -521,8 +522,11 @@ impl App {
                 ui.hyperlink_to("rust-lang.org", "https://www.rust-lang.org/fr/");
                 ui.separator();
                 ui.label("© tst");
+                ui.add_space(8.0);
+                close = close_button(ui);
             });
         });
+        if close { self.ui.about = false; }
     }
 
     pub(crate) fn action_buttons(&mut self, ui: &mut egui::Ui) {
@@ -560,7 +564,7 @@ impl App {
             egui::Window::new(t("Historique des versions")).open(&mut self.ui.history).collapsible(false).default_size([600.0, 400.0]).show(ctx, |ui| {
                 egui::ScrollArea::vertical().max_height(ui.available_height() - 40.0).show(ui, |ui| { ui.label(include_str!("../CHANGELOG.md").replace('→', ">")); });
                 ui.separator();
-                close = ui.button(format!("✖  {}", t("Fermer"))).clicked();
+                close = close_button(ui);
             });
             if close { self.ui.history = false; }
         }
@@ -577,7 +581,7 @@ impl App {
             ui.label(t("Seules les lignes cochées seront appliquées. Survolez une ligne pour l'explication. Rien n'est supprimé."));
             ui.horizontal(|ui| {
                 apply = ui.add_enabled(!busy, egui::Button::new(t("Appliquer les lignes cochées"))).clicked();
-                close = ui.button(format!("✖  {}", t("Fermer"))).clicked();
+                close = close_button(ui);
             });
             ui.separator();
             let root = report.root.clone();
@@ -629,13 +633,15 @@ impl App {
         }
         if let Some((i, title, sub)) = self.ui.title.as_mut() {
             let (mut ok, mut cancel) = (false, false);
-            egui::Window::new(t("Titre de la vidéo")).collapsible(false).show(ctx, |ui| {
+            let mut open = true;
+            egui::Window::new(t("Titre de la vidéo")).open(&mut open).collapsible(false).show(ctx, |ui| {
                 ui.label(t("Titre :"));
                 ui.add(egui::TextEdit::singleline(title).desired_width(450.0));
                 ui.label(t("Sous-dossier (facultatif, niveaux séparés par « \\ ») :"));
                 ui.add(egui::TextEdit::singleline(sub).desired_width(450.0));
                 ui.horizontal(|ui| { ok = ui.button("OK").clicked(); cancel = ui.button(t("Annuler")).clicked(); });
             });
+            cancel |= !open;
             if ok && !title.trim().is_empty() {
                 if let Some(r) = report.rows.get_mut(*i) {
                     if let Some((folder, code)) = &r.orphan {
@@ -663,10 +669,12 @@ impl App {
     fn confirm_window(&mut self, ctx: &egui::Context) {
         let Some((_, text)) = &self.ui.confirm else { return };
         let (mut yes, mut no) = (false, false);
-        egui::Window::new(t("Lancer le téléchargement ?")).collapsible(false).show(ctx, |ui| {
+        let mut open = true;
+        egui::Window::new(t("Lancer le téléchargement ?")).open(&mut open).collapsible(false).show(ctx, |ui| {
             ui.label(text);
             ui.horizontal(|ui| { yes = ui.add_enabled(self.busy.is_none(), egui::Button::new(t("Télécharger"))).clicked(); no = ui.button(t("Annuler")).clicked(); });
         });
+        no |= !open;
         if yes { if let Some((jobs, _)) = self.ui.confirm.take() { self.run_jobs(jobs); } }
         if no { self.ui.confirm = None; self.status = t("Téléchargement non lancé.").into(); }
     }
@@ -674,7 +682,8 @@ impl App {
     fn news_windows(&mut self, ctx: &egui::Context) {
         if self.ui.ask_news {
             let (mut yes, mut no, mut never) = (false, false, false);
-            egui::Window::new(t("Nouveautés")).collapsible(false).show(ctx, |ui| {
+            let mut open = true;
+            egui::Window::new(t("Nouveautés")).open(&mut open).collapsible(false).show(ctx, |ui| {
                 ui.label(t("Rechercher les nouvelles vidéos et les vidéos mises à jour sur jw.org ?"));
                 ui.horizontal(|ui| {
                     yes = ui.button(t("Oui")).clicked();
@@ -682,16 +691,19 @@ impl App {
                     never = ui.button(t("Ne plus demander")).clicked();
                 });
             });
+            no |= !open;
             if never { self.s.scan_demarrage = "jamais".into(); let _ = self.s.save(); }
             if yes || no || never { self.ui.ask_news = false; }
             if yes && self.busy.is_none() { self.start_news(); }
         }
         let Some((list, text)) = &self.ui.news else { return };
         let (mut show, mut close) = (false, false);
-        egui::Window::new(t("Nouveautés")).id(egui::Id::new("news_result")).collapsible(false).show(ctx, |ui| {
+        let mut open = true;
+        egui::Window::new(t("Nouveautés")).id(egui::Id::new("news_result")).open(&mut open).collapsible(false).show(ctx, |ui| {
             ui.label(text);
-            ui.horizontal(|ui| { show = ui.add_enabled(!list.is_empty(), egui::Button::new(t("Les afficher dans la liste"))).clicked(); close = ui.button(t("Fermer")).clicked(); });
+            ui.horizontal(|ui| { show = ui.add_enabled(!list.is_empty(), egui::Button::new(t("Les afficher dans la liste"))).clicked(); close = close_button(ui); });
         });
+        close |= !open;
         if show {
             if let Some((list, _)) = self.ui.news.take() {
                 let msg = tf("Nouveautés depuis votre dernière visite : {0} vidéo(s).", &[&list.len()]);
@@ -704,11 +716,12 @@ impl App {
     fn notice_window(&mut self, ctx: &egui::Context) {
         let Some((title, text)) = &self.ui.notice else { return };
         let mut ok = false;
-        egui::Window::new(*title).id(egui::Id::new("notice")).collapsible(false).show(ctx, |ui| {
+        let mut open = true;
+        egui::Window::new(*title).id(egui::Id::new("notice")).open(&mut open).collapsible(false).show(ctx, |ui| {
             ui.label(text);
-            ok = ui.button("OK").clicked();
+            ok = close_button(ui);
         });
-        if ok { self.ui.notice = None; }
+        if ok || !open { self.ui.notice = None; }
     }
 
     fn settings_window(&mut self, ctx: &egui::Context) {
@@ -802,7 +815,7 @@ impl App {
                 if ui.button(t("Règles par défaut")).clicked() { s.regles.clear(); }
                 ui.add_space(30.0);
                 save = ui.button(t("Enregistrer")).clicked();
-                cancel = ui.button(t("Annuler")).clicked();
+                cancel = ui.button(format!("✖  {}", t("Annuler"))).clicked();
             });
         });
         if !(save || cancel || !open_flag) { return; }
@@ -827,7 +840,7 @@ impl App {
             ui.add(egui::TextEdit::multiline(text).desired_width(900.0).desired_rows(20));
             let (v, c) = parse_links(text);
             ui.label(tf("{0} lien(s) reconnu(s).", &[&(v.len() + c.len() + page_links(text).len())]));
-            ui.horizontal(|ui| { show = ui.button(t("Afficher")).clicked(); close = ui.button(format!("✖  {}", t("Fermer"))).clicked(); });
+            ui.horizontal(|ui| { show = ui.button(t("Afficher")).clicked(); close = close_button(ui); });
         });
         close |= !open;
         if show && self.busy.is_none() { if let Some(t) = self.ui.links.take() { self.open_links(&t); } }
@@ -837,7 +850,8 @@ impl App {
     fn export_window(&mut self, ctx: &egui::Context) {
         let Some((mut source, mut filter, mut retired, mut unknown)) = self.ui.export else { return };
         let (mut go, mut close) = (false, false);
-        egui::Window::new(t("Exporter une liste")).collapsible(false).show(ctx, |ui| {
+        let mut open = true;
+        egui::Window::new(t("Exporter une liste")).open(&mut open).collapsible(false).show(ctx, |ui| {
             ui.label(t("Quelles vidéos ?"));
             ui.radio_value(&mut source, Source::Shown, tf("Les vidéos affichées dans la liste ({0})", &[&self.rows.len()]));
             ui.radio_value(&mut source, Source::Checked, t("Les vidéos cochées"));
@@ -878,8 +892,9 @@ impl App {
                 ui.checkbox(&mut self.s.pdf_resume, t("Résumé"));
                 ui.checkbox(&mut self.s.pdf_sommaire, t("Sommaire"));
             });
-            ui.horizontal(|ui| { go = ui.button(t("Exporter")).clicked(); close = ui.button(t("Fermer")).clicked(); });
+            ui.horizontal(|ui| { go = ui.button(t("Exporter")).clicked(); close = close_button(ui); });
         });
+        close |= !open;
         self.ui.export = Some((source, filter, retired, unknown));
         if go && self.busy.is_none() { self.ui.export = None; let _ = self.s.save(); self.start_export(source, filter, retired, unknown); }
         if close { self.ui.export = None; }
@@ -890,6 +905,8 @@ impl App {
     pub(crate) fn whole_checked(&mut self) -> bool { find(&mut self.roots, &self.rows_key).map_or(false, |n| n.checked) }
 
 }
+
+fn close_button(ui: &mut egui::Ui) -> bool { ui.button(format!("✖  {}", t("Fermer"))).clicked() }
 
 #[cfg(test)]
 mod tests {
