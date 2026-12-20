@@ -338,7 +338,7 @@ impl App {
         if ui.add_enabled(idle, egui::Button::new("Nouveautés")).clicked() { self.start_news(); }
         if ui.add_enabled(idle, egui::Button::new("Liens jw.org…")).clicked() { self.ui.links = Some(String::new()); }
         if ui.add_enabled(idle, egui::Button::new("Exporter…")).clicked() { self.ui.export = Some((Source::Shown, Filter::All, true, true)); }
-        if ui.add_enabled(idle, egui::Button::new("Paramètres…")).clicked() { self.ui.settings = true; }
+        if ui.add_enabled(idle, egui::Button::new("Paramètres…")).clicked() { self.ui.settings = true; self.ui.backup = Some(self.s.clone()); if self.ui.sample.is_empty() { self.ui.sample = SAMPLE.into(); } }
         if ui.button("Historique").clicked() { self.ui.history = true; }
     }
 
