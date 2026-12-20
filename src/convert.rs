@@ -105,13 +105,14 @@ fn html(d: &Sheet) -> String {
     let mut h = format!("<!DOCTYPE html><html lang=\"fr\"><head><meta charset=\"utf-8\"><title>{}</title><style>\
 @page{{size:A4;margin:10mm 10mm 16mm 10mm;\
 @bottom-left{{content:\"{}\";font:8pt 'Noto Sans',sans-serif;color:#7f7f7f}}\
-@bottom-right{{content:counter(page) \" / \" counter(pages);font:12pt 'Noto Sans',sans-serif;color:#7f7f7f;border-top:1px solid #d9d9d9}}}}\
+@bottom-right{{content:counter(page) \" / \" counter(pages);font:bold 12pt 'Noto Sans',sans-serif;color:#7f7f7f;border-top:1px solid #d9d9d9}}}}\
 body{{font:12pt/1.2 'Noto Sans','Segoe UI',sans-serif;margin:0;color:#000}}\
 .title{{font-weight:bold;background:#d9d9d9;line-height:1.38}}.info{{color:#7f7f7f}}.info b{{color:#000;font-weight:normal}}\
 .rule{{border-bottom:1px solid #d9d9d9;padding-bottom:1pt;min-height:1.2em}}a{{color:#0563c1}}p{{margin:6pt 0 0}}.t{{color:#7f7f7f}}\
-</style></head><body><div class=\"title\">{}</div><br><div class=\"info\">{}</div><div class=\"rule\">&nbsp;</div>",
+</style></head><body><div class=\"title\">{}</div><br><div class=\"info\">{}</div><div>&nbsp;</div>",
         esc(&d.title), copyright(&d.year), esc(&d.title), d.info.iter().map(|x| esc(x)).collect::<Vec<_>>().join(" <b>|</b> "));
-    if !d.link.is_empty() { h.push_str(&format!("<div class=\"rule\"><a href=\"{0}\">{0}</a></div><div class=\"rule\">&nbsp;</div>", esc(&d.link))); }
+    if !d.link.is_empty() { h.push_str(&format!("<div><a href=\"{0}\">{0}</a></div>", esc(&d.link))); }
+    h.push_str("<div class=\"rule\">&nbsp;</div>");
     for (start, text) in &d.paragraphs {
         let time = if d.times { format!("<span class=\"t\">[{}]</span> ", minutes(*start)) } else { String::new() };
         h.push_str(&format!("<p>{time}{}</p>", esc(text)));
@@ -143,13 +144,8 @@ fn docx(d: &Sheet) -> Vec<u8> {
     }
     let document = format!("{XML}<w:document {NS}><w:body>{body}<w:sectPr><w:footerReference w:type=\"default\" r:id=\"rFooter\"/>\
 <w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"567\" w:right=\"567\" w:bottom=\"567\" w:left=\"567\" w:header=\"567\" w:footer=\"567\" w:gutter=\"0\"/></w:sectPr></w:body></w:document>");
-    let field = |name: &str| format!("<w:fldSimple w:instr=\"{name}\">{}</w:fldSimple>", run("1", &format!("<w:b/>{GREY}")));
-    let cell = |width: u32, content: String| format!("<w:tc><w:tcPr><w:tcW w:w=\"{width}\" w:type=\"dxa\"/><w:vAlign w:val=\"center\"/></w:tcPr>{content}</w:tc>");
-    let footer = format!("{XML}<w:ftr {NS}>{}<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"9072\"/><w:gridCol w:w=\"1690\"/></w:tblGrid><w:tr>{}{}</w:tr></w:tbl>{}</w:ftr>",
-        para("<w:pBdr><w:bottom w:val=\"single\" w:sz=\"6\" w:space=\"1\" w:color=\"D8D8D8\"/></w:pBdr><w:spacing w:line=\"120\" w:lineRule=\"exact\"/><w:ind w:left=\"10090\"/>", ""),
-        cell(9072, para("", &run(&copyright(&d.year), &format!("{GREY}<w:sz w:val=\"16\"/>")))),
-        cell(1690, para("<w:jc w:val=\"right\"/>", &(field("PAGE") + &run(" / ", GREY) + &field("NUMPAGES")))),
-        para("<w:spacing w:line=\"20\" w:lineRule=\"exact\"/>", ""));
+    // Trait court et numéros de page : le XML du modèle.
+    let footer = include_str!("../assets/pied-de-page.xml").replace("{COPYRIGHT}", &esc(&copyright(&d.year)));
     let styles = format!("{XML}<w:styles {NS}><w:style w:type=\"paragraph\" w:default=\"1\" w:styleId=\"Normal\"><w:name w:val=\"Normal\"/>\
 <w:pPr><w:spacing w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr><w:rPr><w:rFonts w:ascii=\"Noto Sans\" w:hAnsi=\"Noto Sans\" w:cs=\"Noto Sans\"/><w:sz w:val=\"24\"/><w:szCs w:val=\"24\"/><w:lang w:val=\"fr-BE\"/></w:rPr></w:style></w:styles>");
     const REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -166,6 +162,20 @@ fn docx(d: &Sheet) -> Vec<u8> {
         ("word/styles.xml", styles), ("word/footer1.xml", footer), ("word/_rels/document.xml.rels", rels)])
 }
 
+/// Avec Microsoft Word, le PDF a exactement la mise en page du document.
+fn word_pdf(document: &[u8], dest: &Path) -> bool {
+    let source = std::env::temp_dir().join("JW-Video-Downloader-sous-titres.docx");
+    if fs::write(&source, document).is_err() { return false; }
+    let script = "$ErrorActionPreference='Stop'; $w = New-Object -ComObject Word.Application; try { $d = $w.Documents.Open($env:JW_IN, $false, $true); $d.ExportAsFixedFormat($env:JW_OUT, 17); $d.Close($false) } finally { $w.Quit() }";
+    let mut c = Command::new("powershell");
+    c.args(["-NoProfile", "-Command", script]).env("JW_IN", &source).env("JW_OUT", dest);
+    #[cfg(windows)]
+    { use std::os::windows::process::CommandExt; c.creation_flags(0x0800_0000); }
+    let done = c.status().map_or(false, |s| s.success()) && dest.is_file();
+    let _ = fs::remove_file(&source);
+    done
+}
+
 /// Écrit le document à côté du sous-titre, sans écraser un fichier existant.
 pub fn convert(file: &Path, word: bool, times: bool) -> Result<PathBuf, String> {
     let sheet = sheet(file, times)?;
@@ -175,6 +185,7 @@ pub fn convert(file: &Path, word: bool, times: bool) -> Result<PathBuf, String> 
     let mut n = 2;
     while dest.exists() { dest = file.with_file_name(format!("{stem} ({n}).{ext}")); n += 1; }
     if word { fs::write(&dest, docx(&sheet)).map_err(|e| e.to_string())?; return Ok(dest); }
+    if word_pdf(&docx(&sheet), &dest) { return Ok(dest); }
     export::pdf(&html(&sheet), &dest)
 }
 

@@ -1,5 +1,8 @@
 # Historique
 
+## 4.7.1
+- Conversion des sous-titres : pied de page et traits comme dans le modèle ; PDF produit par Word.
+
 ## 4.7.0
 - Mise à jour automatique depuis les versions publiées sur GitHub.
 
