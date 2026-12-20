@@ -60,9 +60,12 @@ pub fn key_from_code(code: &str) -> Option<(String, String)> {
     let track: u32 = p.last()?.parse().ok()?;
     if n >= 4 && p[n - 2].eq_ignore_ascii_case("cnt") {
         Some((p[n - 3].to_uppercase(), format!("docid-{}_{track}_VIDEO", p[..n - 3].join("_"))))
-    } else if n >= 3 {
-        Some((p[n - 2].to_uppercase(), format!("pub-{}_{track}_VIDEO", p[..n - 2].join("_"))))
-    } else { None }
+    } else {
+        // « pub_F_piste » ou, pour les périodiques, « pub_F_202607_piste » : la langue est faite de lettres.
+        let l = (1..n.saturating_sub(1)).rev().find(|&i| p[i].chars().all(|c| c.is_ascii_uppercase()) && !p[i].is_empty())?;
+        let publication: Vec<&str> = p[..n - 1].iter().enumerate().filter(|x| x.0 != l).map(|x| *x.1).collect();
+        Some((p[l].to_string(), format!("pub-{}_{track}_VIDEO", publication.join("_"))))
+    }
 }
 
 
@@ -102,7 +105,8 @@ fn without_language(path: &Path, root: &Path, s: &Settings) -> PathBuf {
     let rel = path.strip_prefix(root).unwrap_or(path);
     let mut parts = rel.components();
     let first = parts.next().map(|c| c.as_os_str().to_string_lossy().into_owned()).unwrap_or_default();
-    if first == s.lang_dir(&s.langue) || s.noms_langues.keys().any(|c| s.lang_dir(c) == first) { parts.as_path().to_path_buf() } else { rel.to_path_buf() }
+    // Un dossier tout en chiffres vient d'une ancienne erreur de détection.
+    if (!first.is_empty() && first.chars().all(|c| c.is_ascii_digit())) || first == s.lang_dir(&s.langue) || s.noms_langues.keys().any(|c| s.lang_dir(c) == first) { parts.as_path().to_path_buf() } else { rel.to_path_buf() }
 }
 
 pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Result<Report, String> {
@@ -307,6 +311,8 @@ mod tests {
     fn original_names() {
         assert_eq!(codes("Titre (jwb-142_F_04_r720P)"), ["jwb-142_F_04_r720P"]);
         assert_eq!(key_from_code("thv_F_01_r720P"), Some(("F".into(), "pub-thv_1_VIDEO".into())));
+        assert_eq!(key_from_code("mwbv_F_202607_02_r720P"), Some(("F".into(), "pub-mwbv_202607_2_VIDEO".into())));
+        assert_eq!(key_from_code("jwb-142_F_04_r720P"), Some(("F".into(), "pub-jwb-142_4_VIDEO".into())));
         assert_eq!(key_from_code("501100026_F_cnt_1_r720P"), Some(("F".into(), "docid-501100026_1_VIDEO".into())));
     }
 }
