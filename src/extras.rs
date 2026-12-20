@@ -468,7 +468,7 @@ impl App {
         ui.menu_button(t("Aide"), |ui| {
             roomy(ui);
             if item(ui, true, t("Mode d'emploi    F1")) { self.ui.manual = true; }
-            ui.hyperlink_to(t("Site jw.org"), "https://www.jw.org/");
+            if item(ui, true, t("Site jw.org")) { ui.ctx().open_url(egui::OpenUrl::new_tab("https://www.jw.org/")); }
             if item(ui, true, t("Historique des versions")) { self.ui.history = true; }
             if item(ui, true, t("À propos")) { self.ui.about = true; }
         });
