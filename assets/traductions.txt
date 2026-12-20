@@ -264,3 +264,4 @@ Dossier vide après le rangement : il sera supprimé.¦Folder empty after filing
  {0} dossier(s) vide(s) supprimé(s).¦ {0} empty folder(s) removed.¦ {0} carpeta(s) vacía(s) eliminada(s).¦ {0} pasta(s) vazia(s) removida(s).¦ {0} leere(r) Ordner entfernt.¦ {0} cartelle vuote rimosse.¦ {0} lege map(pen) verwijderd.
 Proposition¦Suggestion¦Propuesta¦Proposta¦Vorschlag¦Proposta¦Voorstel
 Destination¦Destination¦Destino¦Destino¦Ziel¦Destinazione¦Bestemming
+Vérifier les nouveautés sur jw.org¦Check jw.org for new videos¦Buscar novedades en jw.org¦Verificar novidades no jw.org¦Auf jw.org nach Neuem suchen¦Cerca novità su jw.org¦Nieuwe video's op jw.org zoeken

@@ -409,7 +409,7 @@ impl App {
             roomy(ui);
             if item(ui, idle, t("Analyser le dossier racine")) { self.start_analysis(); }
             if item(ui, idle, t("Vérifier sur jw.org")) { self.start_verify(); }
-            if item(ui, idle, t("Nouveautés")) { self.start_news(); }
+            if item(ui, idle, t("Vérifier les nouveautés sur jw.org")) { self.start_news(); }
             if item(ui, idle, t("Télécharger un lien jw.org")) { self.ui.links = Some(String::new()); }
         });
         ui.menu_button(t("Paramètres"), |ui| {
@@ -524,7 +524,7 @@ impl App {
         if icon_button(ui, Icon::Download, t("Télécharger la sélection"), true).clicked() { self.start_download(); }
         if icon_button(ui, Icon::Search, t("Analyser le dossier racine"), false).clicked() { self.start_analysis(); }
         if icon_button(ui, Icon::Check, t("Vérifier sur jw.org"), false).clicked() { self.start_verify(); }
-        if icon_button(ui, Icon::Star, t("Nouveautés"), false).clicked() { self.start_news(); }
+        if icon_button(ui, Icon::Star, t("Vérifier les nouveautés sur jw.org"), false).clicked() { self.start_news(); }
     }
 
     pub(crate) fn filter_bar(&mut self, ui: &mut egui::Ui) {

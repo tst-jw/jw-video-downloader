@@ -40,7 +40,7 @@
 ## 7. Liens, recherche et nouveautés
 - « Outils > Télécharger un lien jw.org » : collez des liens de vidéos ou de catégories.
 - « Filtrer » réduit la liste ; « Chercher dans tout jw.org » cherche dans tout le catalogue.
-- « Outils > Nouveautés » montre les vidéos apparues depuis votre dernière visite.
+- « Outils > Vérifier les nouveautés sur jw.org » montre les vidéos apparues depuis votre dernière visite.
 
 ## 8. Exports PDF et Excel
 - « Fichier > Exporter une liste… » : choisissez les vidéos, le format et le dossier.
