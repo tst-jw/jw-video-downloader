@@ -85,7 +85,7 @@ Liens jw.org…¦jw.org links…¦Enlaces de jw.org…¦Links do jw.org…¦jw.o
 Exporter une liste…¦Export a list…¦Exportar una lista…¦Exportar uma lista…¦Liste exportieren…¦Esporta un elenco…¦Lijst exporteren…
 Afficher le journal¦Show log¦Mostrar el registro¦Mostrar o registro¦Protokoll anzeigen¦Mostra il registro¦Logboek tonen
 Le journal est vide pour l'instant.¦The log is empty for now.¦El registro está vacío por ahora.¦O registro está vazio por enquanto.¦Das Protokoll ist noch leer.¦Il registro è ancora vuoto.¦Het logboek is nog leeg.
-Ouvrir le dossier des vidéos¦Open video folder¦Abrir la carpeta de videos¦Abrir a pasta de vídeos¦Videoordner öffnen¦Apri la cartella dei video¦Videomap openen
+Ouvrir le dossier racine¦Open root folder¦Abrir la carpeta raíz¦Abrir a pasta raiz¦Stammordner öffnen¦Apri la cartella principale¦Hoofdmap openen
 Le dossier racine n'existe pas encore.¦The root folder does not exist yet.¦La carpeta raíz aún no existe.¦A pasta raiz ainda não existe.¦Der Stammordner existiert noch nicht.¦La cartella principale non esiste ancora.¦De hoofdmap bestaat nog niet.
 Quitter¦Quit¦Salir¦Sair¦Beenden¦Esci¦Afsluiten
 Sélection¦Selection¦Selección¦Seleção¦Auswahl¦Selezione¦Selectie

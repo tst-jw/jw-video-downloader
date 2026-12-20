@@ -405,7 +405,7 @@ impl App {
         ui.menu_button(t("Fichier"), |ui| {
             roomy(ui);
             if item(ui, idle, t("Exporter une liste…")) { self.ui.export = Some((Source::Shown, Filter::All, true, true)); }
-            if item(ui, true, t("Ouvrir le dossier des vidéos")) {
+            if item(ui, true, t("Ouvrir le dossier racine")) {
                 let p = PathBuf::from(self.s.dossier.trim());
                 if p.is_dir() { open(&p); } else { self.status = t("Le dossier racine n'existe pas encore.").into(); }
             }
