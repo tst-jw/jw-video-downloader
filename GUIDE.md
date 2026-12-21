@@ -18,20 +18,33 @@ Pour télécharger : **cochez** des vidéos, puis cliquez sur **Télécharger la
 
 ## 🖱 | L'écran principal
 
-L'écran est simple. Il comprend cinq zones.
+L'écran principal est découpé en **10 zones, nommées par une lettre**. Quand vous parlez d'un endroit (pour signaler un problème ou demander un changement), utilisez cette lettre : par exemple « zone D » ou « le clic droit de la zone I ».
 
-- **La barre de menus**, tout en haut : **Fichier**, **Sélection**, **Outils**, **Paramètres**, **Aide**. Le raccourci clavier est affiché à droite de chaque entrée.
-- **Le panneau de gauche**, « Vidéos de jw.org par catégorie » : l'arbre des catégories.
-- **La liste de droite** : les vidéos de la catégorie choisie, avec un champ **Filtrer** et un bouton **Chercher dans toutes les vidéos**.
-- **Les boutons principaux**, sous les menus : **Langue : …**, **Télécharger la sélection**, **Analyser le dossier racine**, **Contrôler mes fichiers**, **Nouvelles vidéos** et **Activités**.
-- **Le clic droit** sur une vidéo de la liste : toutes les actions sur les vidéos sélectionnées.
+Du haut vers le bas :
 
-Tout en bas, la barre d'état affiche un message, le nombre de vidéos et de catégories cochées, puis « Dossier racine : » suivi du chemin.
+- **A, la barre de titre** : le nom de l'application et sa version, avec les boutons de Windows (réduire, agrandir, fermer).
+- **B, les menus** : **Fichier**, **Sélection**, **Outils**, **Paramètres**, **Aide**. Le raccourci clavier est affiché à droite de chaque entrée.
+- **C, les boutons principaux** : **Langue : …**, **Télécharger la sélection**, **Analyser le dossier racine**, **Contrôler mes fichiers**, **Nouvelles vidéos** et **Activités**. Pendant un travail, **Arrêter** et une barre de progression remplacent les quatre boutons du milieu.
 
+Le panneau de **gauche** :
+
+- **D, l'arbre des catégories** : titre « Vidéos de jw.org par catégorie », puis les catégories et sous-catégories avec leurs cases à cocher.
+- **E, les boutons de l'arbre** : **Tout replier**, **Tout déplier**, **Tout décocher**, **Tout cocher**.
+- **F, « Vidéos à part »** : les fichiers de votre dossier racine qui ne sont pas (ou plus) dans le catalogue de jw.org. Un clic sur un groupe affiche sa liste dans la zone I. Vous pouvez glisser le bord du haut pour agrandir ou réduire cette zone.
+
+Le panneau de **droite** :
+
+- **G, Filtrer et Chercher** : le champ **Filtrer** et le bouton **Chercher dans toutes les vidéos**.
+- **H, les en-têtes de colonnes** : la case qui coche toutes les vidéos affichées, puis les colonnes (Titre, Abréviation, Durée, Taille, Qualité, Publiée le, État, Sous-titres, Catégorie, Nom de fichier). Un clic sur un titre trie la liste.
+- **I, la liste des vidéos** : une ligne par vidéo. **Clic droit** sur une ou plusieurs vidéos sélectionnées : le menu contextuel avec toutes les actions. Tant qu'aucune sous-catégorie n'est choisie, la liste est vide et invite à en choisir une.
+
+Tout en bas :
+
+- **J, la barre d'état** : un message, le nombre de vidéos et de catégories cochées, puis « Dossier racine : » suivi du chemin.
 - **Cliquez sur « Dossier racine : »** pour ouvrir les Paramètres.
 - **Cliquez sur le chemin** pour l'ouvrir dans l'Explorateur.
 
-Toutes les fenêtres ont la même taille et leurs boutons en bas à droite. **Fermer** ou **Annuler** est toujours le plus à droite. Si le contenu est long, une barre de défilement apparaît.
+Les autres fenêtres (Paramètres, Activité, Guide, Nouvelles vidéos…) s'ouvrent par-dessus. Elles ont toutes la même taille et leurs boutons en bas à droite : **Fermer** ou **Annuler** est toujours le plus à droite. Si le contenu est long, une barre de défilement apparaît.
 
 ## ☑ | Choisir des vidéos (cocher)
 
