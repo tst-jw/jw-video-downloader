@@ -1,5 +1,8 @@
 # Historique
 
+## 4.13.4
+- « Supprimer les fichiers cochés » (plusieurs vidéos) s'ouvre aussi en fenêtre moyenne, comme « Supprimer la vidéo ? » : explication Corbeille / suppression définitive, avertissement rouge et boutons restent lisibles.
+
 ## 4.13.3
 - « Convertir des sous-titres », « Supprimer la vidéo ? » et « À propos » s'ouvrent en fenêtre moyenne (plus petite que les grandes, assez haute pour lire l'explication Corbeille / suppression définitive et voir les boutons).
 - « Activité » reste au centre.

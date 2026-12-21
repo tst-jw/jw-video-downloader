@@ -903,12 +903,12 @@ impl App {
         }
         let size: u64 = list.iter().filter_map(|p| p.metadata().ok()).map(|m| m.len()).sum();
         let ready = idle && !list.is_empty();
-        shell(ctx, t("Supprimer les fichiers cochés"), "many", &mut open_flag, true, |ui| {
+        shell_medium(ctx, t("Supprimer les fichiers cochés"), "many", &mut open_flag, |ui| {
             ui.radio_value(mode, 0, t("Vidéos et sous-titres"));
             ui.radio_value(mode, 1, t("Vidéos seules (garder les sous-titres)"));
             ui.radio_value(mode, 2, t("Sous-titres seuls (garder les vidéos)"));
             ui.label(theme::bold(ui, tf("{0} fichier(s), {1} Mo", &[&list.len(), &format!("{:.1}", size as f64 / 1048576.0)])));
-            egui::ScrollArea::vertical().id_salt("many_list").max_height(120.0).show(ui, |ui| {
+            egui::ScrollArea::vertical().id_salt("many_list").max_height(70.0).show(ui, |ui| {
                 for p in &list { ui.label(p.file_name().unwrap_or_default().to_string_lossy()); }
             });
             delete_help(ui);
@@ -1359,7 +1359,7 @@ pub(crate) fn shell_small(ctx: &egui::Context, title: &str, id: &str, open: &mut
     shell_sized(ctx, title, id, open, true, size, body, buttons);
 }
 
-/// Fenêtre un peu plus haute que la petite : Convertir, Supprimer une vidéo, À propos (explications et boutons toujours lisibles).
+/// Fenêtre un peu plus haute que la petite : Convertir, Supprimer une vidéo, Supprimer plusieurs fichiers, À propos (explications et boutons toujours lisibles).
 pub(crate) fn shell_medium(ctx: &egui::Context, title: &str, id: &str, open: &mut bool,
                            body: impl FnOnce(&mut egui::Ui), buttons: impl FnOnce(&mut egui::Ui)) {
     let screen = ctx.screen_rect().size();
