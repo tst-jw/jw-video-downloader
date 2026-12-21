@@ -1,5 +1,8 @@
 # Historique
 
+## 4.13.1
+- Les questions courtes (Oui/Non, confirmation du téléchargement, mise à jour, messages, titre de la vidéo) s'ouvrent dans une petite fenêtre, toujours de la même taille. Les autres fenêtres gardent la grande taille commune.
+
 ## 4.13.0
 - Sous-titres automatiques avec Whisper, intégré au programme (rien à installer, rien n'est envoyé sur internet) : « Générer les sous-titres » dans le clic droit, pour une ou plusieurs vidéos téléchargées qui n'ont aucun sous-titre (grisé sinon, avec la raison en bulle). Le fichier .srt est créé à côté de la vidéo, au même nom.
 - Le son est lu par Windows lui-même (Media Foundation), sans programme externe.
