@@ -52,6 +52,29 @@ fn tone(ui: &egui::Ui, c: Color32) -> Color32 {
     if ui.visuals().dark_mode { c.lerp_to_gamma(Color32::WHITE, 0.35) } else { c }
 }
 
+/// Ce que l'on sait d'une vidéo de « Vidéos à part » : propriétés de la vidéo et dates du fichier.
+#[derive(Clone, Default)]
+pub(crate) struct FileInfo { pub props: crate::meta::Props, pub size: u64, pub modified: Option<std::time::SystemTime>, pub created: Option<std::time::SystemTime> }
+
+impl FileInfo {
+    fn read(p: &std::path::Path) -> Self {
+        let md = p.metadata().ok();
+        let mut props = crate::meta::props(p);
+        if props.height == 0 {
+            // Pas de hauteur dans le fichier : celle du nom d'origine (« _r720P »).
+            let name = p.file_stem().map_or(String::new(), |n| n.to_string_lossy().to_lowercase());
+            if let Some(i) = name.rfind("_r") { props.height = name[i + 2..].chars().take_while(char::is_ascii_digit).collect::<String>().parse().unwrap_or(0); }
+        }
+        Self { props, size: md.as_ref().map_or(0, |m| m.len()), modified: md.as_ref().and_then(|m| m.modified().ok()), created: md.as_ref().and_then(|m| m.created().ok()) }
+    }
+}
+
+/// « 1:23:45 » ou « 4:05 ».
+fn clock(secs: f64) -> String {
+    let s = secs.round() as u64;
+    if s == 0 { String::new() } else if s >= 3600 { format!("{}:{:02}:{:02}", s / 3600, s % 3600 / 60, s % 60) } else { format!("{}:{:02}", s / 60, s % 60) }
+}
+
 enum Act { Open(String), Media(String), Checked }
 
 /// « Tout déplier ».
@@ -266,12 +289,20 @@ impl App {
             stem.rsplit_once(" (").map_or(stem.clone(), |x| x.0.to_string())
         };
         let folder_of = |p: &std::path::Path| p.parent().and_then(|d| d.strip_prefix(&root).ok()).map_or(String::new(), |d| d.display().to_string());
-        let size_of = |p: &std::path::Path| p.metadata().map_or(0, |m| m.len());
+        let cache = &mut self.props;
+        let known = |cache: &mut HashMap<std::path::PathBuf, FileInfo>, p: &std::path::Path| -> FileInfo {
+            cache.entry(p.to_path_buf()).or_insert_with(|| FileInfo::read(p)).clone()
+        };
         if let Some((column, asc)) = self.aside_sort {
             match column {
                 0 => files.sort_by_cached_key(|p| api::natural_key(&title_of(p))),
                 1 => files.sort_by_cached_key(|p| api::natural_key(&folder_of(p))),
-                2 => files.sort_by_cached_key(|p| size_of(p)),
+                2 => files.sort_by(|a, b| known(cache, a).props.duration.total_cmp(&known(cache, b).props.duration)),
+                3 => files.sort_by_key(|p| known(cache, p).props.height),
+                4 => files.sort_by_key(|p| known(cache, p).size),
+                5 => files.sort_by_key(|p| known(cache, p).modified),
+                6 => files.sort_by_key(|p| known(cache, p).created),
+                7 => files.sort_by_cached_key(|p| api::natural_key(&known(cache, p).props.album)),
                 _ => files.sort_by_cached_key(|p| api::natural_key(&p.file_name().unwrap_or_default().to_string_lossy())),
             }
             if !asc { files.reverse(); }
@@ -281,9 +312,9 @@ impl App {
             ui.style_mut().interaction.selectable_labels = false;
             let mut table = TableBuilder::new(ui).max_scroll_height(f32::INFINITY).striped(true).resizable(true).sense(egui::Sense::click())
                 .cell_layout(egui::Layout::left_to_right(egui::Align::Center));
-            for width in [360.0, 320.0, 90.0, 360.0] { table = table.column(Column::initial(width).at_least(60.0).clip(true)); }
+            for width in [320.0, 240.0, 70.0, 80.0, 90.0, 110.0, 110.0, 180.0, 360.0] { table = table.column(Column::initial(width).at_least(60.0).clip(true)); }
             table.header(24.0, |mut header| {
-                for (i, column) in ["Titre", "Dossier", "Taille", "Nom de fichier"].into_iter().enumerate() {
+                for (i, column) in ["Titre", "Dossier", "Durée", "Qualité", "Taille", "Modifiée le", "Créée le", "Album", "Nom de fichier"].into_iter().enumerate() {
                     let sorted = sort.and_then(|(c, asc)| (c == i).then_some(asc));
                     let cell = header.col(|ui| {
                         theme::header_cell(ui);
@@ -305,7 +336,13 @@ impl App {
                         response.context_menu(|ui| actions::file_menu(ui, p));
                     });
                     line.col(|ui| { ui.label(folder_of(p)); });
-                    line.col(|ui| { if let Ok(md) = p.metadata() { ui.label(format!("{:.1} Mo", md.len() as f64 / 1048576.0)); } });
+                    let info = known(cache, p);
+                    line.col(|ui| { ui.label(clock(info.props.duration)); });
+                    line.col(|ui| { if info.props.height > 0 { ui.label(format!("{}p", info.props.height)); } });
+                    line.col(|ui| { if info.size > 0 { ui.label(format!("{:.1} Mo", info.size as f64 / 1048576.0)); } });
+                    line.col(|ui| { ui.label(extras::dmy(info.modified)); });
+                    line.col(|ui| { ui.label(extras::dmy(info.created)); });
+                    line.col(|ui| { ui.label(&info.props.album); });
                     line.col(|ui| { ui.label(file); });
                     line.response().context_menu(|ui| actions::file_menu(ui, p));
                 });

@@ -12,7 +12,7 @@ pub enum Cmd {
     // Sélection
     CheckAll, UncheckAll, CheckList, UncheckList, CheckMissing, ShowSelection, SelectRows, ExpandAll, CollapseAll,
     // Outils
-    Download, Analyse, Verify, News, Links, Convert, Reread, Stop,
+    Download, Analyse, Verify, News, Links, Convert, Reread, Stop, Activity,
     // Paramètres, aide
     Settings, Guide, FocusFilter, SearchAll,
     // Lignes sélectionnées : plusieurs à la fois
@@ -57,7 +57,7 @@ impl Cmd {
             Export => keys::EXPORT, OpenRoot => keys::OPEN_ROOT, Quit => keys::QUIT,
             CheckAll => keys::CHECK_ALL, UncheckAll => keys::UNCHECK_ALL, ShowSelection => keys::SHOW_SELECTION, SelectRows => keys::SELECT_ROWS,
             Download => keys::DOWNLOAD, Analyse => keys::ANALYSE, Verify => keys::VERIFY, News => keys::NEWS, Links => keys::LINKS,
-            Convert => keys::CONVERT, Reread => keys::REREAD, Stop => keys::STOP, Settings => keys::SETTINGS, Guide => keys::GUIDE,
+            Convert => keys::CONVERT, Reread => keys::REREAD, Stop => keys::STOP, Activity => keys::ACTIVITY, Settings => keys::SETTINGS, Guide => keys::GUIDE,
             FocusFilter => keys::FILTER, SearchAll => keys::SEARCH_ALL, ToggleSel => keys::TOGGLE, CopyLinks => keys::COPY_LINKS,
             DeleteSel => keys::DELETE, OpenVideo => keys::OPEN,
             _ => return None,
@@ -75,7 +75,7 @@ impl Cmd {
             ExpandAll => ("▾", "Tout déplier"), CollapseAll => ("▴", "Tout replier"),
             Download => ("⬇", "Télécharger la sélection"), Analyse => ("🔍", "Analyser le dossier racine"), Verify => ("✔", "Contrôler mes fichiers"),
             News => ("⭐", "Nouvelles vidéos"), Links => ("🔗", "Télécharger un lien jw.org"), Convert => ("🔄", "Convertir des sous-titres…"),
-            Reread => ("🔄", "Relire le dossier"), Stop => ("⏹", "Arrêter"), Settings => ("⚙", "Paramètres…"), Guide => ("📖", "Guide"),
+            Reread => ("🔄", "Relire le dossier"), Stop => ("⏹", "Arrêter"), Activity => ("📜", "Activité"), Settings => ("⚙", "Paramètres…"), Guide => ("📖", "Guide"),
             FocusFilter => ("🔎", "Filtrer la liste"), SearchAll => ("🔍", "Chercher dans toutes les vidéos"),
             CheckSel => ("☑", "Cocher"), UncheckSel => ("☐", "Décocher"), ToggleSel => ("☑", "Cocher ou décocher"),
             DownloadSel => ("⬇", "Télécharger"), CopyLinks => ("🔗", "Copier les liens jw.org"), CopyLibraryLinks => ("📋", "Copier les liens JW Library"),
@@ -217,7 +217,8 @@ impl App {
             Links => if idle { self.ui.links = Some(String::new()); },
             Convert => self.ui.convert = Some((String::new(), true, true, String::new())),
             Reread => self.reread(),
-            Stop => if let Some(b) = &self.busy { b.store(true, std::sync::atomic::Ordering::Relaxed); },
+            Stop => if let Some(b) = &self.busy { b.store(true, std::sync::atomic::Ordering::Relaxed); self.note(t("Arrêt demandé…")); },
+            Activity => self.ui.activity = true,
             Settings => if idle { self.open_settings(0); },
             Guide => self.ui.manual = true,
             FocusFilter => self.ui.focus_filter = true,

@@ -13,7 +13,18 @@ pub(crate) struct News { list: Videos, days: i64, changed: usize, since_visit: u
 
 /// Date (AAAA-MM-JJ, UTC) d'il y a `n` jours.
 fn days_ago(n: i64) -> String {
-    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64) / 86400 - n;
+    ymd(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64) / 86400 - n)
+}
+
+/// « JJ/MM/AAAA » (UTC) d'une date de fichier ; vide si elle est inconnue.
+pub(crate) fn dmy(t: Option<std::time::SystemTime>) -> String {
+    let Some(secs) = t.and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs() as i64) else { return String::new() };
+    let d = ymd(secs / 86400);
+    format!("{}/{}/{}", &d[8..10], &d[5..7], &d[..4])
+}
+
+/// Date « AAAA-MM-JJ » d'un nombre de jours depuis 1970.
+fn ymd(now: i64) -> String {
     // Jour du calendrier grégorien d'après le nombre de jours depuis 1970.
     let z = now + 719468;
     let era = z.div_euclid(146097);
@@ -60,6 +71,13 @@ pub struct Panels {
     /// Commandes demandées (menus, barres, clic droit, raccourcis), exécutées en fin d'image.
     pub(crate) cmds: Vec<crate::commands::Cmd>,
     pub(crate) focus_filter: bool,
+    /// Fenêtre « Activité » ouverte, son journal et l'opération suivie (analyse ou contrôle).
+    pub(crate) activity: bool,
+    pub(crate) log: Vec<String>,
+    pub(crate) logging: bool,
+    /// La dernière ligne du journal est un avancement (« Analyse 5/300… ») : la suivante la remplace.
+    pub(crate) log_progress: bool,
+    pub(crate) log_start: Option<std::time::Instant>,
 }
 
 /// Onglets des Paramètres.
@@ -236,12 +254,79 @@ impl App {
         }));
     }
 
+    /// Ajoute une ligne au journal de la fenêtre « Activité » (si une opération est suivie).
+    pub(crate) fn note(&mut self, line: impl Into<String>) {
+        if !self.ui.logging { return; }
+        let at = self.ui.log_start.map_or(0, |s| s.elapsed().as_secs());
+        self.ui.log.push(format!("[{:02}:{:02}]  {}", at / 60, at % 60, line.into()));
+        self.ui.log_progress = false;
+        let extra = self.ui.log.len().saturating_sub(5000);
+        self.ui.log.drain(..extra);
+    }
+
+    /// Une ligne d'avancement (« Analyse 5/300… ») : elle remplace la précédente au lieu de s'ajouter.
+    pub(crate) fn note_progress(&mut self, line: String) {
+        if self.ui.log_progress { self.ui.log.pop(); }
+        self.note(line);
+        self.ui.log_progress = true;
+    }
+
+    /// Une opération longue commence : journal vidé, fenêtre « Activité » ouverte si le réglage le demande.
+    fn begin_activity(&mut self, what: &str) {
+        self.ui.log.clear();
+        self.ui.logging = true;
+        self.ui.log_start = Some(std::time::Instant::now());
+        self.ui.log_progress = false;
+        if self.s.activite_auto { self.ui.activity = true; }
+        self.note(what);
+    }
+
+    /// L'opération suivie est finie : on ajoute le bilan et on arrête de suivre.
+    pub(crate) fn end_activity(&mut self, summary: &str) {
+        for l in summary.lines().filter(|l| !l.trim().is_empty()) { self.note(l.trim()); }
+        self.ui.logging = false;
+    }
+
+    fn activity_window(&mut self, ctx: &egui::Context) {
+        if !self.ui.activity { return; }
+        let (mut close, mut cancel) = (false, false);
+        let mut open = true;
+        let following = self.ui.logging && self.busy.is_some();
+        let progress = self.progress.0;
+        let (log, fraction) = (&self.ui.log, progress);
+        egui::Window::new(t("Activité")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).id(egui::Id::new("activity")).open(&mut open)
+            .collapsible(false).default_size([760.0, 440.0]).show(ctx, |ui| {
+            ui.label(theme::bold(ui, if following { t("Opération en cours") } else if log.is_empty() { t("Aucune opération") } else { t("Dernière opération") }));
+            if following {
+                let text = if self.progress.1.is_empty() { t("…").to_string() } else { self.progress.1.clone() };
+                ui.add(egui::ProgressBar::new(fraction).desired_width(ui.available_width()).fill(theme::SKY).text(text));
+            }
+            ui.add_space(4.0);
+            let height = (ctx.screen_rect().height() - 300.0).clamp(160.0, 420.0);
+            egui::ScrollArea::vertical().max_height(height).min_scrolled_height(height).auto_shrink([false, false]).stick_to_bottom(true).show(ui, |ui| {
+                ui.set_min_width(700.0);
+                if log.is_empty() { ui.weak(t("Lancez « Analyser le dossier racine » ou « Contrôler mes fichiers » : le déroulement s'affiche ici en direct.")); }
+                for line in log { ui.add(egui::Label::new(egui::RichText::new(line).monospace()).wrap()); }
+            });
+            ui.separator();
+            ui.checkbox(&mut self.s.activite_auto, t("Ouvrir cette fenêtre toute seule au début d'une analyse ou d'un contrôle"));
+            bottom_right(ui, |ui| {
+                close = close_button(ui);
+                cancel = big(ui, following, format!("⏹  {}", t("Annuler l'opération")));
+            });
+        });
+        if cancel { self.ui.cmds.push(crate::commands::Cmd::Stop); }
+        if close || !open { self.ui.activity = false; let _ = self.s.save(); }
+    }
+
     pub(crate) fn start_analysis(&mut self) {
+        self.begin_activity(t("Analyse du dossier racine"));
         self.report = None;
         self.task(|s, cancel, send| send(Msg::Analysis(analyse::analyse(&s, &cancel, &|t| send(Msg::Status(t))))));
     }
 
     pub(crate) fn start_verify(&mut self) {
+        self.begin_activity(t("Contrôle de mes fichiers"));
         self.reread();
         self.report = None;
         self.task(|s, cancel, send| {
@@ -451,6 +536,7 @@ impl App {
             ui.separator();
             item(ui, Cmd::Convert, &sel, true, &mut out);
             item(ui, Cmd::Reread, &sel, true, &mut out);
+            item(ui, Cmd::Activity, &sel, true, &mut out);
         });
         ui.menu_button(t("Paramètres"), |ui| {
             roomy(ui);
@@ -558,6 +644,7 @@ impl App {
         self.report_window(ctx);
         self.confirm_window(ctx);
         self.news_windows(ctx);
+        self.activity_window(ctx);
         self.settings_window(ctx);
         self.notice_window(ctx);
         self.help_windows(ctx);
@@ -1062,6 +1149,9 @@ impl App {
                     });
                     }
                     5 => {
+                    ui.checkbox(&mut s.activite_auto, t("Ouvrir la fenêtre « Activité » toute seule au début d'une analyse ou d'un contrôle"));
+                    hint(ui, t("La fenêtre Activité (Outils › Activité, Ctrl+J) montre en direct le déroulement de l'analyse et du contrôle, avec la progression et un bouton Annuler."));
+                    ui.separator();
                     ui.checkbox(&mut s.journal, t("Tenir un journal des opérations"));
                     hint(ui, t("Le journal note chaque téléchargement, sous-titre, déplacement et erreur, avec la date, le titre, le fichier, la taille, la langue et le lien."));
                     ui.add_enabled_ui(s.journal, |ui| {

@@ -44,6 +44,8 @@ pub struct Settings {
     /// Journal des opérations, et son format : csv / txt / html.
     pub journal: bool,
     pub journal_format: String,
+    /// Ouvrir toute seule la fenêtre « Activité » au début d'une analyse ou d'un contrôle.
+    pub activite_auto: bool,
     /// auto (comme Windows) / fr / en / es / pt / de / it / nl
     pub langue_interface: String,
     /// systeme / clair / sombre
@@ -90,6 +92,7 @@ impl Default for Settings {
             editeur: String::new(),
             journal: true,
             journal_format: "csv".into(),
+            activite_auto: true,
             noms_langues: BTreeMap::new(),
         }
     }

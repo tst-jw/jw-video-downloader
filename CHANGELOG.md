@@ -1,5 +1,11 @@
 # Historique
 
+## 4.11.0
+- « Vidéos à part » : nouvelles colonnes Durée, Qualité, Modifiée le, Créée le et Album, lues dans les propriétés du fichier (comme « Détails » de Windows) pour toutes ces vidéos. Les colonnes se trient d'un clic.
+- Nouvelle fenêtre « Activité » (menu Outils, Ctrl+J) : journal en direct de l'analyse du dossier racine et du contrôle de mes fichiers, avec temps écoulé, barre de progression et bouton « Annuler l'opération ». Boutons en bas à droite, « Fermer » le plus à droite.
+- Paramètres › Journal : case pour ouvrir la fenêtre Activité toute seule (cochée par défaut).
+- Guide : nouvelle section « Activité », colonnes de « Vidéos à part », raccourci Ctrl+J.
+
 ## 4.10.0
 - Nouveau design, plus épuré : police de Windows (Segoe UI) avec un vrai gras, boutons qui ressortent, cases carrées, bords plus nets.
 - Plus de barre de boutons en haut : seulement les menus Fichier, Sélection (nouveau), Outils, Paramètres et Aide, plus espacés, avec les raccourcis clavier affichés à droite.

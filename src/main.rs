@@ -86,6 +86,8 @@ struct App {
     flagged: Vec<(&'static str, PathBuf)>, // signalées par la dernière analyse
     aside_view: Option<&'static str>, // liste « à part » affichée
     aside_sort: Option<(usize, bool)>,
+    /// Propriétés lues dans les vidéos de « Vidéos à part » (lues une seule fois).
+    props: HashMap<PathBuf, view::FileInfo>,
     focused: bool,
     /// Dernière ligne cliquée (Maj+clic sélectionne jusqu'à elle).
     anchor: Option<usize>,
@@ -95,6 +97,15 @@ struct App {
     tx: mpsc::Sender<Msg>,
     rx: mpsc::Receiver<Msg>,
     ctx: egui::Context,
+}
+
+/// « Analyse 5/300… » -> (avancement, 5, 300).
+fn fraction(text: &str) -> Option<(f32, u64, u64)> {
+    text.split_whitespace().find_map(|w| {
+        let (a, b) = w.trim_end_matches(['…', '.']).split_once('/')?;
+        let (a, b): (u64, u64) = (a.parse().ok()?, b.parse().ok()?);
+        (b > 0).then_some((a as f32 / b as f32, a, b))
+    })
 }
 
 fn find<'a>(nodes: &'a mut [Node], key: &str) -> Option<&'a mut Node> {
@@ -142,7 +153,7 @@ impl App {
         let mut a = App {
             s, langs: vec![], roots: vec![], rows: vec![], current: String::new(),
             status: t("Lecture de jw.org…").into(), sort: None, media_cache: HashMap::new(),
-            index: HashMap::new(), rows_key: String::new(), chosen: BTreeMap::new(), excluded: HashSet::new(), report: None, ui: extras::Panels::default(), tree: Default::default(), aside: Vec::new(), flagged: Vec::new(), aside_view: None, aside_sort: None, focused: true, anchor: None, colors: HashMap::new(), busy: None, progress: (0.0, String::new()), tx, rx, ctx,
+            index: HashMap::new(), rows_key: String::new(), chosen: BTreeMap::new(), excluded: HashSet::new(), report: None, ui: extras::Panels::default(), tree: Default::default(), aside: Vec::new(), flagged: Vec::new(), aside_view: None, aside_sort: None, props: HashMap::new(), focused: true, anchor: None, colors: HashMap::new(), busy: None, progress: (0.0, String::new()), tx, rx, ctx,
         };
         a.index = present::scan(&a.s.dossier);
         a.aside = actions::aside(&a.s);
@@ -292,17 +303,24 @@ impl App {
                     }
                     Err(e) => self.status = tf("Erreur de chargement : {0}", &[&e]),
                 },
-                Msg::Status(t) => self.status = t,
+                Msg::Status(t) => {
+                    // « Analyse 5/300… » : la barre avance, et le journal garde une seule ligne d'avancement.
+                    if self.ui.logging {
+                        if let Some(f) = fraction(&t) { self.progress = (f.0, format!("{} / {}", f.1, f.2)); self.note_progress(t.clone()); }
+                        else { self.note(t.clone()); }
+                    }
+                    self.status = t;
+                }
                 Msg::Tree(lang, t) => if lang == self.s.langue { self.tree = t; self.refresh(); },
                 Msg::Planned(jobs) => { self.busy = None; self.planned(jobs); }
-                Msg::Failed(m) => { self.busy = None; self.status = m; }
+                Msg::Failed(m) => { self.busy = None; self.end_activity(&m); self.status = m; }
                 Msg::Found(list, m, check) => { self.busy = None; self.show_list(list, m, check); }
                 Msg::News(list, updated, since) => { self.busy = None; self.news(list, updated, since); }
                 Msg::Analysis(r) => {
                     self.busy = None;
                     match r {
-                        Ok(r) => { self.status = r.summary.replace('\n', "  ");  self.flag(&r); self.report = Some(r); }
-                        Err(e) => self.status = tf("Analyse arrêtée : {0}", &[&e]),
+                        Ok(r) => { self.end_activity(&r.summary); self.status = r.summary.replace('\n', "  ");  self.flag(&r); self.report = Some(r); }
+                        Err(e) => { let m = tf("Analyse arrêtée : {0}", &[&e]); self.end_activity(&m); self.status = m; }
                     }
                 }
                 Msg::Download(download::Event::Progress(i, n, title, got, total)) => {

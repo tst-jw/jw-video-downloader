@@ -21,10 +21,9 @@ fn boxes(buf: &[u8]) -> Vec<([u8; 4], &[u8])> {
 
 fn child<'a>(buf: &'a [u8], name: &[u8; 4]) -> Option<&'a [u8]> { boxes(buf).into_iter().find(|b| &b.0 == name).map(|b| b.1) }
 
-/// « moov/udta/meta/ilst/©nam/data » (iTunes) ou « moov/udta/©nam » (QuickTime).
-fn title_in(moov: &[u8]) -> Option<String> {
+/// Texte d'une propriété : « moov/udta/meta/ilst/<tag>/data » (iTunes) ou « moov/udta/<tag> » (QuickTime).
+fn text_in(moov: &[u8], nam: [u8; 4]) -> Option<String> {
     let udta = child(moov, b"udta")?;
-    let nam = *b"\xa9nam";
     let text = if let Some(meta) = child(udta, b"meta") {
         // « meta » commence par 4 octets de version et d'options.
         let data = child(child(child(meta.get(4..)?, b"ilst")?, &nam)?, b"data")?;
@@ -37,8 +36,49 @@ fn title_in(moov: &[u8]) -> Option<String> {
     (!title.is_empty()).then_some(title)
 }
 
+fn title_in(moov: &[u8]) -> Option<String> { text_in(moov, *b"\xa9nam") }
+
+/// Ce que Windows affiche dans « Détails » d'une vidéo MP4.
+#[derive(Clone, Default, Debug, PartialEq)]
+pub struct Props {
+    /// Durée en secondes (0 : inconnue).
+    pub duration: f64,
+    /// Hauteur de l'image : 720, 480… (0 : inconnue).
+    pub height: u32,
+    pub album: String,
+}
+
+fn be32(b: &[u8], at: usize) -> Option<u32> { b.get(at..at + 4).map(|x| u32::from_be_bytes([x[0], x[1], x[2], x[3]])) }
+fn be64(b: &[u8], at: usize) -> Option<u64> { b.get(at..at + 8).map(|x| u64::from_be_bytes(x.try_into().unwrap_or([0; 8]))) }
+
+/// Durée en secondes : boîte « mvhd ».
+fn duration_in(moov: &[u8]) -> Option<f64> {
+    let mvhd = child(moov, b"mvhd")?;
+    let (scale, units) = if *mvhd.first()? == 1 { (be32(mvhd, 20)? as f64, be64(mvhd, 24)? as f64) } else { (be32(mvhd, 12)? as f64, be32(mvhd, 16)? as f64) };
+    (scale > 0.0).then_some(units / scale)
+}
+
+/// Hauteur de l'image : la plus grande de toutes les pistes (« tkhd », entier à virgule 16.16).
+fn height_in(moov: &[u8]) -> u32 {
+    boxes(moov).into_iter().filter(|b| &b.0 == b"trak").filter_map(|(_, trak)| {
+        let tkhd = child(trak, b"tkhd")?;
+        let at = if *tkhd.first()? == 1 { 92 } else { 76 };
+        be32(tkhd, at).map(|h| h >> 16)
+    }).max().unwrap_or(0)
+}
+
+fn props_in(moov: &[u8]) -> Props {
+    Props { duration: duration_in(moov).unwrap_or(0.0), height: height_in(moov), album: text_in(moov, *b"\xa9alb").unwrap_or_default() }
+}
+
+/// Durée, hauteur et album de la vidéo ; vides si le fichier n'est pas un MP4 lisible.
+pub fn props(path: &Path) -> Props { moov(path).map_or_else(Props::default, |m| props_in(&m)) }
+
 /// Titre des propriétés de la vidéo, s'il y en a un.
-pub fn title(path: &Path) -> Option<String> {
+pub fn title(path: &Path) -> Option<String> { title_in(&moov(path)?) }
+
+/// Le contenu de la boîte « moov » (les propriétés), sans lire les données vidéo.
+fn moov(path: &Path) -> Option<Vec<u8>> {
     let mut f = File::open(path).ok()?;
     let len = f.metadata().ok()?.len();
     let (mut at, mut head) = (0u64, [0u8; 16]);
@@ -56,7 +96,7 @@ pub fn title(path: &Path) -> Option<String> {
             let mut buf = vec![0u8; (size - header) as usize];
             f.seek(SeekFrom::Start(at + header)).ok()?;
             f.read_exact(&mut buf).ok()?;
-            return title_in(&buf);
+            return Some(buf);
         }
         at += size;
     }
@@ -80,5 +120,24 @@ mod tests {
         meta.extend(atom(b"ilst", &nam));
         let moov = atom(b"udta", &atom(b"meta", &meta));
         assert_eq!(super::title_in(&moov).as_deref(), Some("Jésus : sa vie"));
+    }
+    #[test]
+    fn reads_props() {
+        // mvhd v0 : échelle 1000, durée 90 500 -> 90,5 s.
+        let mut mvhd = vec![0u8; 20];
+        mvhd[12..16].copy_from_slice(&1000u32.to_be_bytes());
+        mvhd[16..20].copy_from_slice(&90_500u32.to_be_bytes());
+        let mut tkhd = vec![0u8; 84];
+        tkhd[72..76].copy_from_slice(&(1280u32 << 16).to_be_bytes());
+        tkhd[76..80].copy_from_slice(&(720u32 << 16).to_be_bytes());
+        let mut moov = atom(b"mvhd", &mvhd);
+        moov.extend(atom(b"trak", &atom(b"tkhd", &tkhd)));
+        let mut data = vec![0, 0, 0, 1, 0, 0, 0, 0];
+        data.extend("Les chants".as_bytes());
+        let mut meta = vec![0, 0, 0, 0];
+        meta.extend(atom(b"ilst", &atom(b"\xa9alb", &atom(b"data", &data))));
+        moov.extend(atom(b"udta", &atom(b"meta", &meta)));
+        let p = super::props_in(&moov);
+        assert_eq!((p.duration, p.height, p.album.as_str()), (90.5, 720, "Les chants"));
     }
 }

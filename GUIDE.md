@@ -195,7 +195,20 @@ Sous l'arbre des catégories, la partie **Vidéos à part** regroupe les fichier
 - **Retirées de jw.org**, **Anciennes versions (remplacées)**, **Doublons** et **Non reconnues**.
 - Après un contrôle : **Mises à jour sur jw.org**, **Abîmées** et **Incomplètes**.
 
-**Cliquez sur une ligne** pour afficher la liste de ces fichiers à droite. **Cliquez sur Retour à la liste des vidéos** pour revenir. Le bord de cette partie se fait glisser pour l'agrandir.
+**Cliquez sur une ligne** pour afficher la liste de ces fichiers à droite. Pour chaque vidéo, les colonnes **Durée**, **Qualité**, **Taille**, **Modifiée le**, **Créée le** et **Album** sont lues dans les propriétés du fichier, comme dans « Détails » de Windows. Les deux dates sont celles du fichier sur votre disque : la date de création est celle où il est arrivé sur votre ordinateur, la date de modification est souvent bien plus ancienne. Cliquez sur le titre d'une colonne pour trier. **Cliquez sur Retour à la liste des vidéos** pour revenir. Le bord de cette partie se fait glisser pour l'agrandir.
+
+## 📜 | Activité
+
+La fenêtre **Activité** montre en direct ce que fait l'application pendant **Analyser le dossier racine** et **Contrôler mes fichiers**.
+
+- **Ouvrez Outils › Activité** (**Ctrl+J**) pour l'afficher à tout moment.
+- Le journal indique chaque étape, avec le temps écoulé depuis le début. La ligne d'avancement (par exemple « Analyse 5/300… ») se met à jour sur place.
+- Une barre de progression montre où en est l'opération.
+- **Cliquez sur Annuler l'opération** (en bas à droite) pour l'interrompre. **Échap** fait la même chose.
+- **Cliquez sur Fermer** : l'opération continue en arrière-plan. Vous pouvez rouvrir la fenêtre ensuite.
+- Le bilan s'écrit à la fin du journal, qui reste lisible jusqu'à la prochaine opération.
+
+Dans **Paramètres › Journal**, la case **Ouvrir la fenêtre « Activité » toute seule** choisit si elle s'ouvre au début d'une analyse ou d'un contrôle. Cette case est aussi dans la fenêtre elle-même.
 
 ## 📝 | Sous-titres
 
@@ -252,7 +265,7 @@ Pour le PDF, vous choisissez aussi son contenu : titre, date, dossier racine, r�
 - **Sous-titres** : fichier séparé (.srt ou .vtt) et éditeur de sous-titres.
 - **Renommage** : règles de nommage des fichiers, avec un aperçu. **Règles par défaut** les remet à zéro.
 - **Démarrage** : rechercher une nouvelle version, signaler les nouvelles vidéos, rechercher sur jw.org. Pour chacun : toujours demander, toujours ou jamais.
-- **Journal** : format CSV, TXT ou HTML.
+- **Journal** : ouvrir la fenêtre Activité toute seule ou non, et format du journal des opérations (CSV, TXT ou HTML).
 - **Apparence** : thème et langue de l'application.
 
 En bas à droite, **cliquez sur Enregistrer** pour garder vos choix, ou sur **Annuler** pour les abandonner.
@@ -283,6 +296,7 @@ Voici la liste complète.
 - **Ctrl+R** : analyser le dossier racine.
 - **Ctrl+L** : télécharger un lien jw.org.
 - **Ctrl+T** : convertir des sous-titres.
+- **Ctrl+J** : ouvrir la fenêtre Activité.
 - **F5** : relire le dossier.
 - **Espace** : cocher ou décocher les lignes sélectionnées.
 - **Entrée** : ouvrir la vidéo.

@@ -13,6 +13,7 @@ pub const LINKS: KeyboardShortcut = ctrl(Key::L);
 pub const NEWS: KeyboardShortcut = ctrl(Key::N);
 pub const ANALYSE: KeyboardShortcut = ctrl(Key::R);
 pub const VERIFY: KeyboardShortcut = ctrl(Key::K);
+pub const ACTIVITY: KeyboardShortcut = ctrl(Key::J);
 pub const CONVERT: KeyboardShortcut = ctrl(Key::T);
 pub const SETTINGS: KeyboardShortcut = ctrl(Key::Comma);
 pub const GUIDE: KeyboardShortcut = bare(Key::F1);
