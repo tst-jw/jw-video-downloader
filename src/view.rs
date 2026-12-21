@@ -141,6 +141,31 @@ impl App {
         set.len()
     }
 
+    /// Toutes les vidéos cochées, toutes catégories confondues, dans la liste (décochables une à une).
+    /// Les cases des catégories sont remplacées par les vidéos elles-mêmes.
+    fn show_selection(&mut self) {
+        let mut picks = Vec::new();
+        picks_of(&self.roots, &[], &mut picks);
+        if picks.iter().any(|p| self.tree.keys(&p.key).is_none()) {
+            self.status = t("Les catégories sont encore en lecture : réessayez dans un instant.").into();
+            return;
+        }
+        let mut list: extras::Videos = self.chosen.values().cloned().collect();
+        let mut seen: std::collections::HashSet<String> = list.iter().map(|v| v.0.key.clone()).collect();
+        for p in &picks {
+            for k in self.tree.keys(&p.key).into_iter().flatten() {
+                if self.excluded.contains(k) || !seen.insert(k.clone()) { continue; }
+                if let Some((m, owner)) = self.tree.video(k) { list.push((m.clone(), plan::two(&crate::names_of(&self.roots, owner)))); }
+            }
+        }
+        if list.is_empty() { self.status = t("Aucune vidéo cochée.").into(); return; }
+        for n in &mut self.roots { set_checked(n, false); }
+        self.excluded.clear();
+        self.chosen = list.iter().map(|v| (v.0.key.clone(), v.clone())).collect();
+        let msg = tf("Sélection : {0} vidéo(s) cochée(s), toutes catégories.", &[&list.len()]);
+        self.show_list(list, msg, false);
+    }
+
     fn sort_rows(&mut self, column: usize) {
         let asc = match self.sort { Some((c, a)) if c as usize == column => !a, _ => true };
         self.sort = Some((column as u8, asc));
@@ -425,6 +450,7 @@ impl eframe::App for App {
                 if ui.button(ic("☑", "Cocher la liste")).on_hover_text(t("Coche toutes les vidéos affichées dans la liste")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = true; } }
                 if ui.button(ic("☐", "Décocher la liste")).on_hover_text(t("Décoche toutes les vidéos affichées dans la liste")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = false; } }
                 if ui.button(ic("⬇", "Cocher les non téléchargées")).on_hover_text(t("Coche seulement les vidéos de la liste qui ne sont pas encore dans votre dossier")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = r.found.is_none() && r.size > 0; } }
+                if ui.button(ic("👁", "Voir la sélection")).on_hover_text(t("Affiche dans la liste toutes les vidéos cochées, de toutes les catégories")).clicked() { self.show_selection(); }
                 if ui.button(ic("🗑", "Supprimer les fichiers cochés…")).clicked() { ui.ctx().data_mut(|d| d.insert_temp(actions::many_id(), true)); }
                 if ui.button(ic("🔄", "Relire le dossier")).clicked() {
                     self.index = present::scan(&self.s.dossier);

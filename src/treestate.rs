@@ -6,6 +6,8 @@ use std::collections::{HashMap, HashSet};
 pub struct TreeData {
     nodes: HashMap<String, Vec<String>>,
     media: HashMap<String, Media>,
+    /// Sous-catégorie qui contient chaque vidéo.
+    owner: HashMap<String, String>,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -22,6 +24,7 @@ fn walk(s: &Settings, key: &str, t: &mut TreeData) -> Vec<String> {
             let Ok(list) = api::category_media(&s.langue, &sub.key) else { continue };
             list.into_iter().filter(|m| !m.key.is_empty()).map(|m| {
                 let k = m.key.clone();
+                t.owner.entry(k.clone()).or_insert_with(|| sub.key.clone());
                 t.media.entry(k.clone()).or_insert(m);
                 k
             }).collect()
@@ -40,6 +43,10 @@ pub fn load(s: &Settings) -> TreeData {
 
 impl TreeData {
     /// Clés de toutes les vidéos sous une catégorie ou une sous-catégorie.
+    /// La vidéo et la sous-catégorie qui la contient.
+    pub fn video(&self, key: &str) -> Option<(&Media, &str)> {
+        Some((self.media.get(key)?, self.owner.get(key)?.as_str()))
+    }
     pub fn keys(&self, node: &str) -> Option<&Vec<String>> { self.nodes.get(node) }
 
     pub fn states(&self, s: &Settings, index: &present::Index) -> HashMap<String, State> {

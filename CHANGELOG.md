@@ -1,6 +1,7 @@
 # Historique
 
 ## 4.9.1
+- Bouton « Voir la sélection » : affiche dans la liste toutes les vidéos cochées, toutes catégories confondues (les cases des catégories sont alors remplacées par les vidéos).
 - Bouton « Vider la sélection » retiré (« Tout décocher » fait la même chose).
 
 ## 4.9.0
