@@ -399,7 +399,6 @@ impl eframe::App for App {
                     } else { self.clear_selection(); self.status.clear(); }
                     acts.push(Act::Checked);
                 }
-                if ui.button(ic("✖", "Vider la sélection")).clicked() { self.clear_selection(); self.status.clear(); }
             });
             ui.separator();
             // Tout en bas du panneau : « Tout déplier » puis « Tout replier » (le plus à droite).
@@ -426,7 +425,6 @@ impl eframe::App for App {
                 if ui.button(ic("☑", "Cocher la liste")).on_hover_text(t("Coche toutes les vidéos affichées dans la liste")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = true; } }
                 if ui.button(ic("☐", "Décocher la liste")).on_hover_text(t("Décoche toutes les vidéos affichées dans la liste")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = false; } }
                 if ui.button(ic("⬇", "Cocher les non téléchargées")).on_hover_text(t("Coche seulement les vidéos de la liste qui ne sont pas encore dans votre dossier")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = r.found.is_none() && r.size > 0; } }
-                if ui.button(ic("✖", "Vider la sélection")).clicked() { self.clear_selection(); }
                 if ui.button(ic("🗑", "Supprimer les fichiers cochés…")).clicked() { ui.ctx().data_mut(|d| d.insert_temp(actions::many_id(), true)); }
                 if ui.button(ic("🔄", "Relire le dossier")).clicked() {
                     self.index = present::scan(&self.s.dossier);

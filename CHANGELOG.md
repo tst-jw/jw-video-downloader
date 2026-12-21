@@ -1,5 +1,8 @@
 # Historique
 
+## 4.9.1
+- Bouton « Vider la sélection » retiré (« Tout décocher » fait la même chose).
+
 ## 4.9.0
 - Bouton « Langue » sur la ligne des boutons principaux, à gauche de « Télécharger la sélection ».
 - Arbre des catégories : un clic ouvre ou referme la catégorie, un double-clic sélectionne toutes ses vidéos (idem pour une sous-catégorie). Boutons « Tout déplier » et « Tout replier » en bas du panneau.
