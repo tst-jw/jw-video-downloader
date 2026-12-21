@@ -1,0 +1,309 @@
+# Guide
+
+## 🚀 | Premiers pas
+
+Bienvenue dans JW Video Downloader. Ce guide explique, pas à pas et simplement, toutes les actions de l'application.
+
+Pour commencer, ouvrez **Paramètres › Paramètres…** (**Ctrl+,**), puis l'onglet **Téléchargement**.
+
+- **Choisissez le dossier racine** avec le bouton **Parcourir…**. C'est là que seront rangées toutes vos vidéos.
+- **Choisissez la qualité** (720p est conseillée).
+- Cliquez sur **Enregistrer**.
+
+Ensuite, choisissez la langue des vidéos avec le bouton **Langue : …** en bas de la fenêtre. Chaque langue a son propre dossier sous le dossier racine.
+
+Pour télécharger : **cochez** des vidéos, puis cliquez sur **Télécharger la sélection** (**Ctrl+D**).
+
+À tout moment, appuyez sur **F1** pour rouvrir ce guide.
+
+## 🖱 | L'écran principal
+
+L'écran est simple. Il comprend cinq zones.
+
+- **La barre de menus**, tout en haut : **Fichier**, **Sélection**, **Outils**, **Paramètres**, **Aide**. Le raccourci clavier est affiché à droite de chaque entrée.
+- **Le panneau de gauche**, « Vidéos de jw.org par catégorie » : l'arbre des catégories.
+- **La liste de droite** : les vidéos de la catégorie choisie, avec un champ **Filtrer** et un bouton **Chercher dans toutes les vidéos**.
+- **La barre d'actions**, sous la liste : les boutons qui agissent sur les lignes sélectionnées. Ils sont alignés à droite.
+- **La barre du bas** : **Langue : …**, **Nouvelles vidéos**, **Contrôler mes fichiers**, **Analyser le dossier racine** et **Télécharger la sélection**.
+
+Tout en bas, la barre d'état affiche un message, le nombre de vidéos et de catégories cochées, puis « Dossier racine : » suivi du chemin.
+
+- **Cliquez sur « Dossier racine : »** pour ouvrir les Paramètres.
+- **Cliquez sur le chemin** pour l'ouvrir dans l'Explorateur.
+
+Toutes les fenêtres ont leurs boutons en bas à droite. **Fermer** ou **Annuler** est toujours le plus à droite.
+
+## ☑ | Choisir des vidéos (cocher)
+
+Cocher une vidéo, c'est dire : « je veux la télécharger ». Les cases cochées sont gardées quand vous changez de catégorie.
+
+### Dans le panneau de gauche
+
+- **Cliquez sur une catégorie** pour l'ouvrir ou la refermer.
+- **Double-cliquez sur une catégorie** pour cocher toutes ses vidéos.
+- **Cliquez sur une sous-catégorie** pour afficher ses vidéos à droite.
+- **Tout cocher**, **Tout décocher**, **Tout déplier** et **Tout replier** sont en bas du panneau, à droite.
+
+### Dans la liste de droite
+
+- **Cochez la case** au début d'une ligne pour cocher une vidéo.
+- **Cochez la case de l'en-tête** de la première colonne pour cocher ou décocher toutes les vidéos affichées.
+- **Cocher la liste** et **Décocher la liste** agissent sur toute la liste affichée.
+- **Cocher les non téléchargées** ne coche que les vidéos que vous n'avez pas encore.
+- **Voir la sélection** (**Ctrl+Maj+S**) affiche toutes les vidéos cochées, de toutes les catégories. Cliquez sur **Retour à la liste des vidéos** pour revenir.
+
+Les mêmes commandes existent dans le menu **Sélection** : **Tout cocher** (**Ctrl+Maj+A**), **Tout décocher** (**Ctrl+Maj+D**), et ainsi de suite.
+
+## 🔍 | Sélectionner des lignes et agir dessus
+
+Attention : cocher et sélectionner sont deux choses différentes. **Cocher** désigne ce qui sera téléchargé. **Sélectionner** une ligne la surligne en bleu, pour agir dessus.
+
+- **Cliquez sur une ligne** pour la sélectionner.
+- **Ctrl+clic** ajoute ou retire une ligne de la sélection.
+- **Maj+clic** sélectionne toute une plage de lignes.
+- **Ctrl+A** sélectionne toutes les lignes.
+
+Les boutons de la barre d'actions, sous la liste, portent sur les lignes sélectionnées. Quand plusieurs vidéos sont concernées, le bouton affiche leur nombre, par exemple « (3 vidéos) ».
+
+### Actions sur toute la sélection
+
+- **Cocher** (**Espace** bascule) et **Décocher**.
+- **Télécharger (N vidéos)**.
+- **Copier les liens jw.org** (**Ctrl+C**).
+- **Supprimer… (N vidéos)** (**Suppr**).
+
+### Actions pour une seule vidéo
+
+Ces boutons sont grisés si plusieurs lignes sont sélectionnées. Une bulle indique alors « Sélectionnez une seule vidéo ».
+
+- **Ouvrir la vidéo** (**Entrée**).
+- **Ouvrir sur jw.org**.
+- **Ouvrir dans JW Library**.
+- **Afficher dans le dossier**.
+
+### Le clic droit
+
+**Faites un clic droit sur une ligne** pour ouvrir le menu. Si la ligne n'était pas sélectionnée, elle est d'abord sélectionnée seule. Le menu propose : **Ouvrir dans JW Library**, **Copier le lien JW Library**, **Ouvrir sur jw.org**, **Copier le(s) lien(s) jw.org**, **Envoyer le(s) lien(s) par e-mail**, **Cocher** ou **Décocher**, **Télécharger**.
+
+Si la vidéo est présente sur votre ordinateur, il ajoute : **Ouvrir la vidéo**, **Ouvrir les sous-titres**, **Convertir les sous-titres…**, **Copier le fichier** (pour l'envoyer), **Afficher le fichier dans le dossier** et **Supprimer du dossier racine…**.
+
+## 🎨 | Couleurs et colonnes
+
+Les couleurs de l'arbre vous montrent d'un coup d'œil ce que vous avez déjà.
+
+- **Rouge** : aucune vidéo téléchargée.
+- **Orange** : une partie seulement.
+- **Vert** : tout est téléchargé.
+
+Passez la souris sur une catégorie : une bulle donne les chiffres, par exemple « 12 vidéos sur 30 téléchargées ».
+
+### Les colonnes de la liste
+
+- **Titre** : bleu et souligné si la vidéo est présente. **Cliquez dessus** pour l'ouvrir.
+- **Abréviation**, **Durée**, **Taille**, **Qualité**, **Publiée le**.
+- **État** : « Présente » en vert, « À télécharger » en rouge.
+- **Sous-titres** : « Téléchargés » (un lien qui ouvre le fichier), « Disponibles » ou « Aucun ».
+- **Catégorie** et **Nom de fichier**.
+
+**Cliquez sur le titre d'une colonne** pour trier la liste. Une flèche indique le sens du tri. **Faites glisser le bord d'une colonne** pour la redimensionner. **Faites glisser le bord du panneau de gauche** pour l'agrandir.
+
+## ⬇ | Télécharger
+
+Le téléchargement se fait en quelques gestes.
+
+- **Cochez** les vidéos voulues.
+- **Cliquez sur Télécharger la sélection** (**Ctrl+D**), le bouton bleu en bas à droite. Vous pouvez aussi utiliser **Télécharger (N vidéos)** pour les lignes sélectionnées.
+- **Vérifiez** la fenêtre de confirmation : elle donne la taille totale et l'espace libre sur le disque.
+- **Confirmez**.
+
+Une barre de progression apparaît pendant le travail. **Cliquez sur Arrêter** (**Échap**) pour interrompre.
+
+Si la connexion est coupée, ou si vous arrêtez, **relancez simplement le même téléchargement** : il reprend où il en était.
+
+Les vidéos déjà présentes ne sont pas téléchargées une seconde fois. Chaque langue est rangée dans son propre dossier sous le dossier racine.
+
+## 🌐 | Chercher, filtrer, liens jw.org
+
+### Filtrer
+
+- **Tapez dans le champ Filtrer** pour réduire la liste affichée. **Ctrl+F** place le curseur dans ce champ.
+
+### Chercher dans tout le catalogue
+
+- **Cliquez sur Chercher dans toutes les vidéos** (**Ctrl+Maj+F**), ou appuyez sur **Entrée** dans le champ. La recherche porte sur tout le catalogue de jw.org.
+
+### Télécharger un lien jw.org
+
+- Ouvrez **Outils › Télécharger un lien jw.org…** (**Ctrl+L**).
+- **Collez un ou plusieurs liens** : vidéos, catégories ou pages d'articles.
+- **Cliquez sur Afficher**. Les vidéos trouvées sont cochées.
+
+Un lien qui contient « wtlocale » change aussi la langue des vidéos.
+
+### Copier ou ouvrir des liens
+
+- **Copier les liens jw.org** (**Ctrl+C**) copie les liens des lignes sélectionnées.
+- **Ouvrir sur jw.org** ouvre la page de la vidéo.
+- **Ouvrir dans JW Library** ouvre la vidéo dans l'application JW Library.
+- **Envoyer le(s) lien(s) par e-mail** est dans le menu du clic droit.
+
+## ⭐ | Nouvelles vidéos
+
+Cette fonction vous montre ce qui vient d'être publié sur jw.org.
+
+- **Cliquez sur Nouvelles vidéos** (**Ctrl+N**), ou ouvrez **Outils › Nouvelles vidéos**.
+- **Choisissez la période** : Dernier jour, 7, 15 ou 30 derniers jours.
+- Les vidéos sont classées par date de publication.
+- **Cliquez sur Les afficher dans la liste** pour les voir dans la fenêtre principale et les cocher.
+
+Au démarrage, l'application peut vous poser la question toute seule. Une fenêtre propose **Oui**, **Non** ou **Ne plus demander**. Ce choix se règle dans **Paramètres › Démarrage**.
+
+## 📂 | Analyser le dossier racine
+
+Cette fonction met de l'ordre dans les vidéos que vous avez déjà. **Cliquez sur Analyser le dossier racine** (**Ctrl+R**).
+
+L'application reconnaît chaque vidéo d'abord par son nom d'origine, puis par sa taille et son empreinte MD5. Elle propose ensuite plusieurs actions.
+
+- **Renommer** les fichiers selon vos règles.
+- **Déplacer** les fichiers dans le bon dossier.
+- **Mettre les doublons** dans « _Doublons ».
+- **Mettre les vidéos retirées** de jw.org dans « _Retirées de jw.org ».
+- **Traiter les vidéos non reconnues**.
+
+Seules les **lignes cochées** sont appliquées. Décochez ce que vous ne voulez pas changer.
+
+Pour une vidéo non reconnue, **cliquez sur Modifier le titre…** et indiquez son vrai titre.
+
+**Rien n'est jamais supprimé** par l'analyse : les fichiers sont seulement déplacés. À la fin, l'application peut proposer de supprimer les dossiers devenus vides.
+
+## ✔ | Contrôler mes fichiers et Vidéos à part
+
+**Cliquez sur Contrôler mes fichiers** (**Ctrl+K**) pour vérifier vos vidéos. L'application les compare à jw.org et affiche un bilan.
+
+- **Identiques** : tout va bien.
+- **Mises à jour** : une version plus récente existe sur jw.org.
+- **Abîmées** : le fichier est endommagé.
+- **Retirées** : la vidéo n'est plus sur jw.org.
+- **Autre langue** et **Non reconnues**.
+
+Quand vous acceptez une mise à jour, l'ancienne version va dans « _Remplacées ». Elle est renommée avec le titre lu dans les propriétés de la vidéo, et sa date est ajoutée entre parenthèses.
+
+### Vidéos à part
+
+Sous l'arbre des catégories, la partie **Vidéos à part** regroupe les fichiers particuliers.
+
+- **Retirées de jw.org**, **Anciennes versions (remplacées)**, **Doublons** et **Non reconnues**.
+- Après un contrôle : **Mises à jour sur jw.org**, **Abîmées** et **Incomplètes**.
+
+**Cliquez sur une ligne** pour afficher la liste de ces fichiers à droite. **Cliquez sur Retour à la liste des vidéos** pour revenir. Le bord de cette partie se fait glisser pour l'agrandir.
+
+## 📝 | Sous-titres
+
+Les sous-titres peuvent être téléchargés dans un fichier séparé.
+
+- Dans **Paramètres › Sous-titres**, **cochez** le téléchargement des sous-titres dans un fichier séparé.
+- **Choisissez le format** : .srt ou .vtt.
+- La colonne **Sous-titres** indique : Téléchargés, Disponibles ou Aucun.
+- **Cliquez sur « Téléchargés »** pour ouvrir le fichier.
+- **Analyser le dossier racine** propose de rattraper les sous-titres manquants.
+
+### Ouvrir et convertir
+
+- Clic droit : **Ouvrir les sous-titres** les ouvre dans l'éditeur de votre choix. Il se règle dans **Paramètres › Sous-titres**.
+- Clic droit : **Convertir les sous-titres…**, ou **Outils › Convertir des sous-titres…** (**Ctrl+T**).
+- **Choisissez un fichier** .srt ou .vtt, puis Word ou PDF. Le document est créé à côté du fichier.
+- **Cochez « Retirer les minutages »** si vous voulez seulement le texte.
+
+## 🗑 | Supprimer des vidéos
+
+**Sélectionnez** les lignes, puis cliquez sur **Supprimer… (N vidéos)** (**Suppr**). Vous pouvez aussi utiliser le clic droit : **Supprimer du dossier racine…**.
+
+Une fenêtre vous demande comment faire.
+
+- **Mettre à la corbeille** : la vidéo est récupérable. Si votre dossier est dans Box, Box la garde aussi dans sa corbeille.
+- **Supprimer définitivement** : bouton rouge. La vidéo est **irrécupérable**.
+
+Pour une seule vidéo avec sous-titres, choisissez : **vidéo et sous-titres**, ou **vidéo seule**.
+
+Pour plusieurs vidéos, choisissez : **vidéos et sous-titres**, **vidéos seules** ou **sous-titres seuls**.
+
+Un fichier restauré depuis la corbeille est rangé dans « _Restaurés après suppression », dans le dossier de sa langue.
+
+**Annuler** ferme la fenêtre sans rien supprimer.
+
+## 📤 | Exporter une liste
+
+**Ouvrez Fichier › Exporter une liste…** (**Ctrl+E**) pour garder une liste de vidéos dans un document.
+
+- **Quelles vidéos ?** Les vidéos affichées, les cochées, tout le catalogue, celles présentes dans le dossier, ou les retirées et non reconnues.
+- **Quel état ?** **Toutes**, **Présentes** ou **À télécharger**.
+- **Grouper par catégorie** si vous le souhaitez.
+- **Quel format ?** PDF ou Excel.
+- **Choisissez le dossier des exports**.
+
+Pour le PDF, vous choisissez aussi son contenu : titre, date, dossier racine, résumé et sommaire.
+
+## ⚙ | Paramètres
+
+**Ouvrez Paramètres › Paramètres…** (**Ctrl+,**). La fenêtre a plusieurs onglets.
+
+- **Téléchargement** : dossier racine, qualité, sous-titres incrustés, téléchargements simultanés, limite de vitesse et Audiodescription.
+- **Rangement** : où ranger les sous-dossiers. Choisissez tout à la racine, « Catégorie, Sous-catégorie », Catégorie puis Sous-catégorie, catégorie seulement, ou un modèle personnalisé. Les balises sont {Catégorie}, {Sous-catégorie}, {Année} et {Langue}. Un exemple s'affiche.
+- **Sous-titres** : fichier séparé (.srt ou .vtt) et éditeur de sous-titres.
+- **Renommage** : règles de nommage des fichiers, avec un aperçu. **Règles par défaut** les remet à zéro.
+- **Démarrage** : rechercher une nouvelle version, signaler les nouvelles vidéos, rechercher sur jw.org. Pour chacun : toujours demander, toujours ou jamais.
+- **Journal** : format CSV, TXT ou HTML.
+- **Apparence** : thème et langue de l'application.
+
+En bas à droite, **cliquez sur Enregistrer** pour garder vos choix, ou sur **Annuler** pour les abandonner.
+
+Le thème (**Comme Windows**, **Clair** ou **Sombre**) et la langue se changent aussi dans le menu **Paramètres**.
+
+Les fichiers déjà présents ne changent de nom ou de dossier qu'après une analyse que vous validez.
+
+## ⌨ | Raccourcis clavier
+
+Voici la liste complète.
+
+- **F1** : ouvrir le guide.
+- **Ctrl+,** : ouvrir les Paramètres.
+- **Ctrl+O** : ouvrir le dossier racine.
+- **Ctrl+E** : exporter une liste.
+- **Ctrl+Q** : quitter.
+- **Ctrl+F** : aller dans le champ Filtrer.
+- **Ctrl+Maj+F** : chercher dans toutes les vidéos.
+- **Ctrl+A** : sélectionner toutes les lignes.
+- **Ctrl+Maj+A** : tout cocher.
+- **Ctrl+Maj+D** : tout décocher.
+- **Ctrl+Maj+S** : voir la sélection.
+- **Ctrl+C** : copier les liens jw.org.
+- **Ctrl+D** : télécharger la sélection.
+- **Ctrl+N** : nouvelles vidéos.
+- **Ctrl+K** : contrôler mes fichiers.
+- **Ctrl+R** : analyser le dossier racine.
+- **Ctrl+L** : télécharger un lien jw.org.
+- **Ctrl+T** : convertir des sous-titres.
+- **F5** : relire le dossier.
+- **Espace** : cocher ou décocher les lignes sélectionnées.
+- **Entrée** : ouvrir la vidéo.
+- **Suppr** : supprimer.
+- **Échap** : arrêter le travail en cours.
+
+## ❓ | Aide et dépannage
+
+Le menu **Aide** contient :
+
+- **Guide** (**F1**), **Site jw.org** et **Afficher le journal**.
+- **Historique des versions**.
+- **Signaler un bug ou proposer une amélioration…** : cela passe uniquement par GitHub.
+- **Rechercher une mise à jour** : une fenêtre donne toujours le résultat. Si une version existe, **cliquez sur Installer et redémarrer**.
+- **À propos**.
+
+### Si quelque chose ne va pas
+
+- **Windows Defender** peut signaler à tort un programme récent et non signé. Vérifiez l'historique de protection et autorisez l'application.
+- **Après une coupure**, relancez le même téléchargement : il reprend.
+- **La liste n'est pas à jour ?** Appuyez sur **F5** (**Relire le dossier**).
+- **Le journal** liste les téléchargements et les erreurs : **Aide › Afficher le journal**.
+
+L'application est écrite par tst. Pour toute idée ou tout problème, utilisez **Signaler un bug ou proposer une amélioration…**.

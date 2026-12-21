@@ -50,7 +50,7 @@ Choisissez une catégorie, cochez, téléchargez. L'application range, renomme e
 3. **Cochez et téléchargez** : cliquez sur une catégorie à gauche, cochez les vidéos, puis « Télécharger la sélection ».
 
 L'application vous prévient quand une nouvelle version est disponible et se met à jour toute seule.
-Le mode d'emploi complet s'ouvre avec la touche **F1** (aussi dans [MODE-EMPLOI.md](MODE-EMPLOI.md)).
+Le Guide complet s'ouvre avec la touche **F1** ou **Aide › Guide** (texte dans [GUIDE.md](GUIDE.md)).
 
 ## 🎨 Confort
 

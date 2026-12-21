@@ -370,3 +370,6 @@ Affiche dans la liste toutes les vidéos cochées, de toutes les catégories¦Sh
 Les catégories sont encore en lecture : réessayez dans un instant.¦Categories are still loading: try again in a moment.¦Las categorías aún se están leyendo: inténtelo de nuevo en un momento.¦As categorias ainda estão sendo lidas: tente de novo em instantes.¦Die Kategorien werden noch gelesen: bitte gleich erneut versuchen.¦Le categorie sono ancora in lettura: riprova tra poco.¦De categorieën worden nog gelezen: probeer het zo opnieuw.
 Aucune vidéo cochée.¦No video checked.¦Ningún video marcado.¦Nenhum vídeo marcado.¦Kein Video ausgewählt.¦Nessun video selezionato.¦Geen video aangevinkt.
 Sélection : {0} vidéo(s) cochée(s), toutes catégories.¦Selection: {0} video(s) checked, all categories.¦Selección: {0} video(s) marcados, todas las categorías.¦Seleção: {0} vídeo(s) marcados, todas as categorias.¦Auswahl: {0} Video(s), alle Kategorien.¦Selezione: {0} video, tutte le categorie.¦Selectie: {0} video('s) aangevinkt, alle categorieën.
+Guide¦Guide¦Guía¦Guia¦Anleitung¦Guida¦Handleiding
+Guide de JW Video Downloader¦JW Video Downloader guide¦Guía de JW Video Downloader¦Guia do JW Video Downloader¦Anleitung zu JW Video Downloader¦Guida di JW Video Downloader¦Handleiding van JW Video Downloader
+Paramètres…¦Settings…¦Configuración…¦Configurações…¦Einstellungen…¦Impostazioni…¦Instellingen…

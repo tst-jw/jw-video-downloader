@@ -3,12 +3,15 @@ mod actions;
 mod analyse;
 mod api;
 mod catalog;
+mod commands;
 mod update;
 mod convert;
 mod download;
 mod export;
 mod i18n;
 mod extras;
+mod guide;
+mod keys;
 mod md5;
 mod meta;
 mod names;
@@ -60,7 +63,8 @@ enum Msg {
     Updated(Result<(), String>),
 }
 
-struct Row { m: Media, path: Vec<String>, checked: bool, found: Option<PathBuf>, subs: &'static str, size: u64 }
+/// `checked` : case cochée (à télécharger) ; `selected` : ligne surlignée (les actions portent sur elle).
+struct Row { m: Media, path: Vec<String>, checked: bool, selected: bool, found: Option<PathBuf>, subs: &'static str, size: u64 }
 
 struct App {
     s: Settings,
@@ -83,7 +87,9 @@ struct App {
     aside_view: Option<&'static str>, // liste « à part » affichée
     aside_sort: Option<(usize, bool)>,
     focused: bool,
-    colors: HashMap<String, treestate::State>,
+    /// Dernière ligne cliquée (Maj+clic sélectionne jusqu'à elle).
+    anchor: Option<usize>,
+    colors: HashMap<String, (treestate::State, usize, usize)>,
     busy: Option<Arc<AtomicBool>>, // téléchargement en cours (drapeau d'arrêt)
     progress: (f32, String),
     tx: mpsc::Sender<Msg>,
@@ -136,7 +142,7 @@ impl App {
         let mut a = App {
             s, langs: vec![], roots: vec![], rows: vec![], current: String::new(),
             status: t("Lecture de jw.org…").into(), sort: None, media_cache: HashMap::new(),
-            index: HashMap::new(), rows_key: String::new(), chosen: BTreeMap::new(), excluded: HashSet::new(), report: None, ui: extras::Panels::default(), tree: Default::default(), aside: Vec::new(), flagged: Vec::new(), aside_view: None, aside_sort: None, focused: true, colors: HashMap::new(), busy: None, progress: (0.0, String::new()), tx, rx, ctx,
+            index: HashMap::new(), rows_key: String::new(), chosen: BTreeMap::new(), excluded: HashSet::new(), report: None, ui: extras::Panels::default(), tree: Default::default(), aside: Vec::new(), flagged: Vec::new(), aside_view: None, aside_sort: None, focused: true, anchor: None, colors: HashMap::new(), busy: None, progress: (0.0, String::new()), tx, rx, ctx,
         };
         a.index = present::scan(&a.s.dossier);
         a.aside = actions::aside(&a.s);
@@ -181,14 +187,15 @@ impl App {
     }
 
     fn set_rows(&mut self, list: extras::Videos) {
-        self.rows = list.into_iter().map(|(m, path)| Row { m, path, checked: false, found: None, subs: "", size: 0 }).collect();
+        self.rows = list.into_iter().map(|(m, path)| Row { m, path, checked: false, selected: false, found: None, subs: "", size: 0 }).collect();
         self.refresh();
         self.sort = None;
+        self.anchor = None;
     }
 
     /// Recalcule « Présente / À télécharger » sans toucher aux cases cochées.
     /// Relit le disque : des fichiers ont pu être déplacés ou supprimés hors de l'application.
-    fn reread(&mut self) {
+    pub(crate) fn reread(&mut self) {
         let back = actions::restored(&self.s.dossier);
         if back > 0 { self.status = tf("{0} fichier(s) restauré(s), rangé(s) dans « _Restaurés après suppression ».", &[&back]); }
         self.index = present::scan(&self.s.dossier);
@@ -210,7 +217,7 @@ impl App {
     }
 
     /// Cases de la liste d'après la sélection et l'arbre.
-    fn sync_rows(&mut self) {
+    pub(crate) fn sync_rows(&mut self) {
         let whole = self.whole_checked();
         for r in &mut self.rows {
             r.checked = self.chosen.contains_key(&r.m.key) || (whole && !self.excluded.contains(&r.m.key));
@@ -323,5 +330,5 @@ fn main() -> eframe::Result {
             .with_icon(egui::IconData { rgba: include_bytes!("../assets/icon.rgba").to_vec(), width: 256, height: 256 }),
         ..Default::default()
     };
-    eframe::run_native(APP_NAME, opts, Box::new(|cc| { theme::apply(&cc.egui_ctx, &Settings::load().theme); Ok(Box::new(App::new(cc.egui_ctx.clone()))) }))
+    eframe::run_native(APP_NAME, opts, Box::new(|cc| { theme::fonts(&cc.egui_ctx); theme::apply(&cc.egui_ctx, &Settings::load().theme); Ok(Box::new(App::new(cc.egui_ctx.clone()))) }))
 }

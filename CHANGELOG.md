@@ -1,5 +1,19 @@
 # Historique
 
+## 4.10.0
+- Nouveau design, plus épuré : police de Windows (Segoe UI) avec un vrai gras, boutons qui ressortent, cases carrées, bords plus nets.
+- Plus de barre de boutons en haut : seulement les menus Fichier, Sélection (nouveau), Outils, Paramètres et Aide, plus espacés, avec les raccourcis clavier affichés à droite.
+- Barre en bas de l'application, boutons à droite : Langue, Nouvelles vidéos, Contrôler mes fichiers, Analyser le dossier racine et Télécharger la sélection (Arrêter et la progression pendant un travail).
+- Panneau des catégories : boutons en bas (Tout cocher, Tout décocher, Tout déplier, Tout replier) ; bulle sur chaque catégorie qui explique sa couleur avec les chiffres (ex. « 12 vidéo(s) sur 30 téléchargée(s) »).
+- Liste : on sélectionne des lignes (clic, Ctrl+clic, Maj+clic, Ctrl+A), en plus des cases à cocher. Le clic droit et la barre sous la liste agissent sur toute la sélection, avec le nombre de vidéos ; les actions réservées à une seule vidéo sont grisées, avec la raison en bulle.
+- Barre sous la liste, boutons à droite : actions sur la sélection (Ouvrir, jw.org, JW Library, Afficher dans le dossier, Copier les liens, Cocher, Décocher, Télécharger, Supprimer) et sur la liste (Cocher la liste, Décocher la liste, Cocher les non téléchargées, Voir la sélection, Relire le dossier).
+- Case dans l'en-tête de la première colonne : coche ou décoche toutes les vidéos affichées. Titres de colonnes en gras sur fond coloré, dans toute l'application. Titres « Vidéos de jw.org par catégorie » et « Vidéos à part » en gras sur un bandeau de la même couleur.
+- Raccourcis clavier : Ctrl+D télécharger, Ctrl+E exporter, Ctrl+O dossier racine, Ctrl+Q quitter, Ctrl+L lien jw.org, Ctrl+N nouvelles vidéos, Ctrl+R analyser, Ctrl+K contrôler, Ctrl+T convertir, Ctrl+, paramètres, F1 guide, F5 relire, Ctrl+F filtrer, Ctrl+Maj+F chercher partout, Ctrl+Maj+A tout cocher, Ctrl+Maj+D tout décocher, Ctrl+Maj+S voir la sélection, Ctrl+A, Ctrl+C, Espace, Entrée, Suppr, Échap.
+- Paramètres en onglets (Téléchargement, Rangement, Sous-titres, Renommage, Démarrage, Journal, Apparence), taille fixe.
+- Toutes les fenêtres ont leurs boutons en bas à droite, « Fermer » ou « Annuler » le plus à droite (Paramètres, Exporter, Convertir, Confirmer le téléchargement, Nouvelles vidéos, tableau d'analyse, Titre de la vidéo).
+- Bulles d'aide sur les boutons utiles, dont « Filtrer » (la liste affichée) et « Chercher dans toutes les vidéos » (tout le catalogue).
+- Le mode d'emploi est remplacé par un Guide complet (F1) : sections à icônes à gauche, texte à droite, actions et raccourcis en gras.
+
 ## 4.9.1
 - Bouton « Voir la sélection » : affiche dans la liste toutes les vidéos cochées, toutes catégories confondues (les cases des catégories sont alors remplacées par les vidéos).
 - Bouton « Vider la sélection » retiré (« Tout décocher » fait la même chose).

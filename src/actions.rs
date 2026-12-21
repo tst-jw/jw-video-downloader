@@ -1,18 +1,18 @@
 //! Menu du clic droit sur une vidéo, et dossiers « à part » (retirées, doublons…).
 use crate::i18n::{t};
-use crate::{convert, analyse, api::Media, extras, settings::Settings};
+use crate::{convert, analyse, extras, settings::Settings};
 use eframe::egui;
 use std::path::{Path, PathBuf};
 
 pub fn link(lang: &str, key: &str) -> String { format!("https://www.jw.org/finder?wtlocale={lang}&lank={key}&srcid=share") }
 
 /// Lien qui ouvre la vidéo dans JW Library.
-fn library_link(lang: &str, key: &str) -> String { format!("https://www.jw.org/finder?srcid=jwlshare&wtlocale={lang}&lank={key}") }
+pub fn library_link(lang: &str, key: &str) -> String { format!("https://www.jw.org/finder?srcid=jwlshare&wtlocale={lang}&lank={key}") }
 
 /// Confie l'adresse à Windows (mailto:, jwlibrary:) : le navigateur ne les traite pas toujours.
-fn launch(url: &str) { crate::win::open_url(url); }
+pub fn launch(url: &str) { crate::win::open_url(url); }
 
-fn encode(t: &str) -> String {
+pub fn encode(t: &str) -> String {
     t.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
 }
 
@@ -25,9 +25,9 @@ pub fn feedback(idea: bool, text: &str) {
 }
 
 /// Copie le fichier lui-même dans le presse-papiers (à coller dans un mail ou une messagerie).
-fn copy_file(p: &Path) { crate::win::copy_file(p); }
+pub fn copy_file(p: &Path) { crate::win::copy_file(p); }
 
-fn show_file(p: &Path) {
+pub fn show_file(p: &Path) {
     #[cfg(windows)]
     { use std::os::windows::process::CommandExt; let _ = std::process::Command::new("explorer").raw_arg(format!("/select,\"{}\"", p.display())).spawn(); }
     #[cfg(not(windows))]
@@ -39,25 +39,6 @@ fn entry(ui: &mut egui::Ui, icon: &str, text: &'static str) -> bool {
     let hit = ui.button(format!("{icon}    {}", t(text))).clicked();
     if hit { ui.close_menu(); }
     hit
-}
-
-pub fn video_menu(ui: &mut egui::Ui, lang: &str, m: &Media, file: Option<&Path>) {
-    ui.set_min_width(300.0);
-    ui.spacing_mut().button_padding = egui::vec2(12.0, 7.0);
-    let url = link(lang, &m.key);
-    let library = library_link(lang, &m.key);
-    if entry(ui, "📖", "Ouvrir dans JW Library") { launch(&format!("jwlibrary:///finder?srcid=jwlshare&wtlocale={lang}&lank={}", m.key)); }
-    if entry(ui, "📋", "Copier le lien JW Library") { ui.output_mut(|o| o.copied_text = library.clone()); }
-    if entry(ui, "🌐", "Ouvrir sur jw.org") { ui.ctx().open_url(egui::OpenUrl::new_tab(url.clone())); }
-    if entry(ui, "🔗", "Copier le lien jw.org") { ui.output_mut(|o| o.copied_text = url.clone()); }
-    ui.separator();
-    if entry(ui, "✉", "Envoyer le lien par e-mail") { launch(&format!("mailto:?subject={}&body={}", encode(&m.title), encode(&library))); }
-    if entry(ui, "🗑", "Supprimer les fichiers cochés…") { ui.ctx().data_mut(|d| d.insert_temp(many_id(), true)); }
-    ui.separator();
-    match file {
-        Some(p) => file_menu(ui, p),
-        None => { ui.add_enabled_ui(false, |ui| file_entries(ui, Path::new(""))); }
-    }
 }
 
 fn file_entries(ui: &mut egui::Ui, p: &Path) {

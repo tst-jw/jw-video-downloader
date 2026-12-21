@@ -1,6 +1,6 @@
 //! La fenêtre principale : menu, arbre des catégories, liste en colonnes.
 use crate::i18n::{ic, t, tf};
-use crate::{actions, convert, api, extras, picks_of, plan, present, set_checked, theme, treestate::State, App, Node, Row, DARK_RED, GREEN};
+use crate::{actions, convert, api, extras, picks_of, plan, set_checked, theme, treestate::State, App, Node, Row, DARK_RED, GREEN};
 use eframe::egui::{self, Color32, RichText};
 use egui_extras::{Column, TableBuilder};
 use std::{collections::HashMap, sync::atomic::Ordering};
@@ -52,7 +52,13 @@ fn tone(ui: &egui::Ui, c: Color32) -> Color32 {
     if ui.visuals().dark_mode { c.lerp_to_gamma(Color32::WHITE, 0.35) } else { c }
 }
 
-enum Act { Open(String), Media(String), Checked, CollapseAll }
+enum Act { Open(String), Media(String), Checked }
+
+/// « Tout déplier ».
+pub(crate) fn expand_all(nodes: &mut [Node]) { set_expand(nodes, true); }
+
+/// « Tout replier ».
+pub(crate) fn collapse(ctx: &egui::Context, nodes: &mut [Node]) { set_expand(nodes, false); collapse_all(ctx, nodes); }
 
 /// Remet à `v` le drapeau « tout déplier » de tous les nœuds.
 fn set_expand(nodes: &mut [Node], v: bool) {
@@ -75,11 +81,23 @@ fn collapse_all(ctx: &egui::Context, nodes: &[Node]) {
     }
 }
 
-fn draw(ui: &mut egui::Ui, n: &mut Node, acts: &mut Vec<Act>, selected: &str, states: &HashMap<String, State>) {
+/// Bulle d'aide d'une catégorie : sa couleur expliquée, avec les chiffres.
+fn color_help(state: Option<&(State, usize, usize)>) -> String {
+    match state {
+        None => t("Couleur pas encore calculée (lecture de jw.org en cours).").into(),
+        Some((State::None, _, total)) => tf("Rouge : aucune des {0} vidéos n'est téléchargée.", &[total]),
+        Some((State::Partial, here, total)) => tf("Orange : {0} vidéo(s) sur {1} téléchargée(s), {2} à télécharger.", &[here, total, &(total - here)]),
+        Some((State::All, _, total)) => tf("Vert : les {0} vidéos sont toutes téléchargées.", &[total]),
+    }
+}
+
+fn draw(ui: &mut egui::Ui, n: &mut Node, acts: &mut Vec<Act>, selected: &str, states: &HashMap<String, (State, usize, usize)>) {
     let mut name = RichText::new(n.name.as_str());
-    if let Some(s) = states.get(&n.key) {
+    let state = states.get(&n.key);
+    if let Some((s, ..)) = state {
         name = name.color(tone(ui, match s { State::None => DARK_RED, State::Partial => DARK_ORANGE, State::All => GREEN }));
     }
+    let help = color_help(state);
     if n.container {
         let id = egui::Id::new("tree").with(&n.key);
         let mut state = egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, false);
@@ -94,10 +112,11 @@ fn draw(ui: &mut egui::Ui, n: &mut Node, acts: &mut Vec<Act>, selected: &str, st
         let (mut single, mut double) = (false, false);
         state.show_header(ui, |ui| {
             let was = n.checked;
-            ui.checkbox(&mut n.checked, "");
+            ui.checkbox(&mut n.checked, "").on_hover_text(t("Cocher toute la catégorie"));
             if was != n.checked { let v = n.checked; set_checked(n, v); acts.push(Act::Checked); }
             let response = ui.add(egui::Label::new(name).selectable(false).sense(egui::Sense::click()))
-                .on_hover_cursor(egui::CursorIcon::PointingHand);
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .on_hover_text(format!("{help}\n{}", t("Clic : ouvrir ou refermer. Double-clic : cocher toutes ses vidéos.")));
             double = response.double_clicked();
             single = response.clicked() && !double;
         })
@@ -119,8 +138,9 @@ fn draw(ui: &mut egui::Ui, n: &mut Node, acts: &mut Vec<Act>, selected: &str, st
         n.expand = false;
         ui.horizontal(|ui| {
             ui.add_space(18.0);
-            if ui.checkbox(&mut n.checked, "").changed() { acts.push(Act::Checked); }
-            let response = ui.selectable_label(selected == n.key, name);
+            if ui.checkbox(&mut n.checked, "").on_hover_text(t("Cocher toute la sous-catégorie")).changed() { acts.push(Act::Checked); }
+            let response = ui.selectable_label(selected == n.key, name)
+                .on_hover_text(format!("{help}\n{}", t("Clic : afficher ses vidéos. Double-clic : les cocher toutes.")));
             if response.clicked() { acts.push(Act::Media(n.key.clone())); }
             if response.double_clicked() { n.checked = true; acts.push(Act::Checked); }
         });
@@ -143,7 +163,7 @@ impl App {
 
     /// Toutes les vidéos cochées, toutes catégories confondues, dans la liste (décochables une à une).
     /// Les cases des catégories sont remplacées par les vidéos elles-mêmes.
-    fn show_selection(&mut self) {
+    pub(crate) fn show_selection(&mut self) {
         let mut picks = Vec::new();
         picks_of(&self.roots, &[], &mut picks);
         if picks.iter().any(|p| self.tree.keys(&p.key).is_none()) {
@@ -202,7 +222,7 @@ impl App {
         let cur = self.langs.iter().find(|l| l.code == self.s.langue).map(|l| l.label()).unwrap_or(self.s.langue.clone());
         let idle = self.busy.is_none();
         ui.add_enabled_ui(idle, |ui| {
-            ui.spacing_mut().interact_size.y = 36.0;
+            ui.spacing_mut().interact_size.y = 32.0;
             egui::ComboBox::from_id_salt("lang").selected_text(format!("{} {}", t("Langue :"), cur)).width(230.0).show_ui(ui, |ui| {
                 ui.spacing_mut().interact_size.y = 20.0;
                 for l in &self.langs {
@@ -220,11 +240,12 @@ impl App {
         let max = (ui.available_height() - 80.0).max(120.0);
         // Le bord du haut se fait glisser pour agrandir ou réduire la partie.
         egui::TopBottomPanel::bottom("aside").resizable(true).default_height(150.0).height_range(60.0..=max).show_inside(ui, |ui| {
-            ui.label(RichText::new(t("Vidéos à part")).size(15.0).strong().color(ui.visuals().hyperlink_color));
+            ui.add_space(4.0);
+            theme::band(ui, t("Vidéos à part"));
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                 for (name, files) in groups {
                     let chosen = self.aside_view == Some(name);
-                    if ui.selectable_label(chosen, format!("{} ({})", t(name), files.len())).clicked() {
+                    if ui.selectable_label(chosen, format!("{} ({})", t(name), files.len())).on_hover_text(t("Afficher ces fichiers dans la liste de droite")).clicked() {
                         self.aside_view = if chosen { None } else { Some(name) };
                     }
                 }
@@ -235,7 +256,7 @@ impl App {
     fn aside_table(&mut self, ui: &mut egui::Ui, name: &'static str) {
         let mut files = self.aside_groups().into_iter().find(|g| g.0 == name).map(|g| g.1).unwrap_or_default();
         ui.horizontal(|ui| {
-            ui.label(RichText::new(format!("{} ({})", t(name), files.len())).size(16.0).strong());
+            ui.label(theme::bold(ui, format!("{} ({})", t(name), files.len())).size(16.0));
             if ui.button(ic("⏴", "Retour à la liste des vidéos")).clicked() { self.aside_view = None; }
         });
         ui.separator();
@@ -265,7 +286,8 @@ impl App {
                 for (i, column) in ["Titre", "Dossier", "Taille", "Nom de fichier"].into_iter().enumerate() {
                     let sorted = sort.and_then(|(c, asc)| (c == i).then_some(asc));
                     let cell = header.col(|ui| {
-                        ui.add(egui::Label::new(RichText::new(t(column)).strong()).selectable(false));
+                        theme::header_cell(ui);
+                        ui.add(egui::Label::new(theme::bold(ui, t(column))).selectable(false));
                         arrows(ui, sorted);
                     }).1;
                     if cell.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() { *sort = Some((i, sorted != Some(true))); }
@@ -294,7 +316,14 @@ impl App {
     fn table(&mut self, ui: &mut egui::Ui) {
         let filter = self.ui.filter.clone();
         let visible: Vec<usize> = (0..self.rows.len()).filter(|&i| extras::matches(&self.rows[i].m.title, &filter)).collect();
+        let sel = self.sel_info();
+        let idle = self.busy.is_none();
         let mut clicked = None;
+        let mut cmds = Vec::new();
+        // (ligne visible, Ctrl, Maj, clic droit, double-clic)
+        let mut hit: Option<(usize, bool, bool, bool, bool)> = None;
+        let all = !visible.is_empty() && visible.iter().all(|&i| self.rows[i].checked);
+        let mut all_new = all;
         let (sort, rows, s) = (self.sort, &mut self.rows, &self.s);
         egui::ScrollArea::horizontal().auto_shrink([false, false]).show(ui, |ui| {
             // Sinon le texte sélectionnable capte le clic droit.
@@ -302,38 +331,44 @@ impl App {
             let mut table = TableBuilder::new(ui).max_scroll_height(f32::INFINITY).striped(true).resizable(true)
                 .cell_layout(egui::Layout::left_to_right(egui::Align::Center))
                 .sense(egui::Sense::click())
-                .column(Column::exact(24.0));
+                .column(Column::exact(26.0));
             for width in [320.0, 110.0, 70.0, 90.0, 80.0, 100.0, 120.0, 110.0, 200.0, 360.0] {
                 table = table.column(Column::initial(width).at_least(50.0).clip(true));
             }
-            table.header(24.0, |mut header| {
-                header.col(|_| {});
+            table.header(26.0, |mut header| {
+                // Case de l'en-tête : coche ou décoche toutes les vidéos affichées.
+                header.col(|ui| {
+                    theme::header_cell(ui);
+                    ui.checkbox(&mut all_new, "").on_hover_text(t("Cocher ou décocher toutes les vidéos affichées"));
+                });
                 for (i, name) in COLUMNS.iter().enumerate() {
                     let sorted = match sort { Some((c, a)) if c as usize == i => Some(a), _ => None };
                     // Tout l'en-tête de la colonne trie.
                     let cell = header.col(|ui| {
-                        ui.add(egui::Label::new(RichText::new(t(*name)).strong()).selectable(false));
+                        theme::header_cell(ui);
+                        ui.add(egui::Label::new(theme::bold(ui, t(name))).selectable(false));
                         arrows(ui, sorted);
                     }).1;
-                    if cell.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() { clicked = Some(i); }
+                    if cell.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(t("Cliquer pour trier")).clicked() { clicked = Some(i); }
                 }
             })
             .body(|body| {
-                body.rows(20.0, visible.len(), |mut line| {
-                    let r: &mut Row = &mut rows[visible[line.index()]];
-                    line.col(|ui| { ui.checkbox(&mut r.checked, ""); });
+                body.rows(22.0, visible.len(), |mut line| {
+                    let index = line.index();
+                    let r: &mut Row = &mut rows[visible[index]];
+                    line.set_selected(r.selected);
+                    line.col(|ui| { ui.checkbox(&mut r.checked, "").on_hover_text(t("Cochée : sera téléchargée avec « Télécharger la sélection »")); });
                     line.col(|ui| {
                         // Vidéo présente : titre souligné, un clic l'ouvre.
-                        let response = match &r.found {
-                            Some(p) => {
-                                let link = egui::Label::new(RichText::new(&r.m.title).color(LINK_BLUE).underline()).sense(egui::Sense::click());
-                                let response = ui.add(link).on_hover_cursor(egui::CursorIcon::PointingHand);
-                                if response.clicked() { extras::open(p); }
-                                response
-                            }
-                            None => ui.add(egui::Label::new(&r.m.title).sense(egui::Sense::click())),
-                        };
-                        response.context_menu(|ui| actions::video_menu(ui, &s.langue, &r.m, r.found.as_deref()));
+                        if let Some(p) = &r.found {
+                            let link = egui::Label::new(RichText::new(&r.m.title).color(LINK_BLUE).underline()).sense(egui::Sense::click());
+                            let response = ui.add(link).on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(t("Ouvrir la vidéo"));
+                            if response.clicked() { extras::open(p); }
+                            if response.secondary_clicked() { hit = Some((index, false, false, true, false)); }
+                            response.context_menu(|ui| crate::commands::row_menu(ui, &sel, idle, &mut cmds));
+                        } else {
+                            ui.label(&r.m.title);
+                        }
                     });
                     line.col(|ui| { ui.label(short(&r.m, &s.langue)); });
                     line.col(|ui| { let d = r.m.duration as u64; ui.label(format!("{}:{:02}", d / 60, d % 60)); });
@@ -345,8 +380,8 @@ impl App {
                     });
                     line.col(|ui| {
                         if r.size == 0 { return; }
-                        if r.found.is_some() { ui.label(RichText::new(t("Présente")).color(tone(ui, GREEN))); }
-                        else { ui.label(RichText::new(t("À télécharger")).color(tone(ui, DARK_RED))); }
+                        if r.found.is_some() { ui.label(RichText::new(t("Présente")).color(tone(ui, GREEN))).on_hover_text(t("Déjà dans votre dossier")); }
+                        else { ui.label(RichText::new(t("À télécharger")).color(tone(ui, DARK_RED))).on_hover_text(t("Pas encore dans votre dossier")); }
                     });
                     line.col(|ui| {
                         let file = if r.subs == "Téléchargés" { r.found.as_deref().and_then(convert::subtitle_of) } else { None };
@@ -356,16 +391,110 @@ impl App {
                                 let link = egui::Label::new(text.color(LINK_BLUE).underline()).sense(egui::Sense::click());
                                 if ui.add(link).on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(t("Ouvrir les sous-titres")).clicked() { convert::edit(s, &f); }
                             }
-                            None => { ui.label(text); }
+                            None => { ui.label(text).on_hover_text(match r.subs {
+                                "Disponibles" => t("jw.org propose des sous-titres, pas encore téléchargés"),
+                                _ => t("Pas de sous-titres sur jw.org pour cette vidéo"),
+                            }); }
                         }
                     });
                     line.col(|ui| { ui.label(r.path.join(", ")); });
                     line.col(|ui| { ui.label(file_name(r, s)); });
-                    line.response().context_menu(|ui| actions::video_menu(ui, &s.langue, &r.m, r.found.as_deref()));
+                    let response = line.response();
+                    if response.clicked() || response.secondary_clicked() || response.double_clicked() {
+                        let m = response.ctx.input(|i| i.modifiers);
+                        hit = Some((index, m.command, m.shift, response.secondary_clicked(), response.double_clicked()));
+                    }
+                    response.context_menu(|ui| crate::commands::row_menu(ui, &sel, idle, &mut cmds));
                 });
             });
         });
+        if all_new != all { for &i in &visible { self.rows[i].checked = all_new; } }
+        if let Some((index, ctrl, shift, right, double)) = hit {
+            let row = visible[index];
+            if right {
+                // Clic droit hors de la sélection : la ligne est sélectionnée seule.
+                if !self.rows[row].selected { for r in &mut self.rows { r.selected = false; } self.rows[row].selected = true; self.anchor = Some(row); }
+            } else if ctrl {
+                self.rows[row].selected = !self.rows[row].selected;
+                self.anchor = Some(row);
+            } else if shift {
+                let from = self.anchor.and_then(|a| visible.iter().position(|&v| v == a)).unwrap_or(index);
+                let (a, b) = (from.min(index), from.max(index));
+                for r in &mut self.rows { r.selected = false; }
+                for &v in &visible[a..=b] { self.rows[v].selected = true; }
+            } else {
+                for r in &mut self.rows { r.selected = false; }
+                self.rows[row].selected = true;
+                self.anchor = Some(row);
+                if double { if let Some(p) = &self.rows[row].found { extras::open(p); } }
+            }
+        }
+        self.ui.cmds.extend(cmds);
         if let Some(c) = clicked { self.sort_rows(c); }
+    }
+
+    /// Barre sous la liste : actions sur les lignes sélectionnées, puis sur toute la liste. Boutons à droite.
+    fn list_bar(&mut self, ui: &mut egui::Ui) {
+        use crate::commands::{button, icon, Cmd};
+        let sel = self.sel_info();
+        let idle = self.busy.is_none();
+        let mut out = Vec::new();
+        // Fenêtre étroite : les boutons secondaires n'ont plus que leur icône (nom en bulle).
+        let wide = ui.available_width() > 1000.0;
+        let add = |ui: &mut egui::Ui, c: Cmd, enabled: bool, help: &'static str, out: &mut Vec<Cmd>, full: bool| {
+            if full { button(ui, c, &sel, enabled, help, out); } else { icon(ui, c, &sel, help, out); }
+        };
+        ui.add_space(4.0);
+        theme::right_row(ui, |ui| {
+            // Le premier ajouté est le plus à droite.
+            add(ui, Cmd::DeleteSel, idle, "Mettre à la corbeille ou supprimer les fichiers des vidéos sélectionnées", &mut out, true);
+            add(ui, Cmd::DownloadSel, idle, "Télécharger tout de suite les vidéos sélectionnées", &mut out, true);
+            add(ui, Cmd::UncheckSel, true, "Décocher les vidéos sélectionnées", &mut out, wide);
+            add(ui, Cmd::CheckSel, true, "Cocher les vidéos sélectionnées (Espace coche ou décoche)", &mut out, wide);
+            add(ui, Cmd::CopyLinks, true, "Copier les liens jw.org des vidéos sélectionnées", &mut out, wide);
+            ui.add_space(8.0);
+            // Actions à une seule vidéo : icônes, avec leur nom en bulle.
+            for (c, help) in [(Cmd::ShowInFolder, "Afficher le fichier dans l'Explorateur"), (Cmd::OpenLibrary, "Ouvrir dans JW Library"),
+                              (Cmd::OpenJw, "Ouvrir la page de la vidéo sur jw.org"), (Cmd::OpenVideo, "Ouvrir la vidéo")] {
+                icon(ui, c, &sel, help, &mut out);
+            }
+        });
+        ui.add_space(4.0);
+        theme::right_row(ui, |ui| {
+            add(ui, Cmd::Reread, true, "Relire le dossier racine (fichiers ajoutés, déplacés ou supprimés hors de l'application)", &mut out, wide);
+            add(ui, Cmd::ShowSelection, true, "Afficher dans la liste toutes les vidéos cochées, de toutes les catégories", &mut out, wide);
+            add(ui, Cmd::CheckMissing, true, "Cocher seulement les vidéos de la liste qui ne sont pas encore dans votre dossier", &mut out, true);
+            add(ui, Cmd::UncheckList, true, "Décocher toutes les vidéos affichées dans la liste", &mut out, true);
+            add(ui, Cmd::CheckList, true, "Cocher toutes les vidéos affichées dans la liste", &mut out, true);
+        });
+        ui.add_space(2.0);
+        self.ui.cmds.extend(out);
+    }
+
+    /// Barre du bas de l'application : langue et actions principales, boutons à droite.
+    fn main_bar(&mut self, ui: &mut egui::Ui, lang_changed: &mut bool) {
+        use crate::commands::{button, Cmd};
+        let sel = self.sel_info();
+        let mut out = Vec::new();
+        theme::right_row(ui, |ui| {
+            if self.busy.is_some() {
+                let r = theme::primary(ui, true, format!("⏹  {}", t("Arrêter")));
+                if r.on_hover_text(format!("{}  ({})", t("Interrompre le travail en cours"), crate::keys::text(&crate::keys::STOP))).clicked() { out.push(Cmd::Stop); }
+                if !self.progress.1.is_empty() {
+                    ui.add(egui::ProgressBar::new(self.progress.0).desired_width(260.0).fill(theme::SKY).text(self.progress.1.clone()));
+                }
+            } else {
+                let r = theme::primary(ui, true, format!("⬇  {}", t("Télécharger la sélection")));
+                if r.on_hover_text(format!("{}  ({})", t("Télécharger toutes les vidéos cochées, de toutes les catégories"), crate::keys::text(&crate::keys::DOWNLOAD))).clicked() { out.push(Cmd::Download); }
+            }
+            let idle = self.busy.is_none();
+            button(ui, Cmd::Analyse, &sel, idle, "Reconnaître les vidéos du dossier racine et proposer de les renommer, déplacer ou ranger", &mut out);
+            button(ui, Cmd::Verify, &sel, idle, "Vérifier vos fichiers : abîmés, mis à jour ou retirés de jw.org", &mut out);
+            button(ui, Cmd::News, &sel, idle, "Vidéos publiées récemment sur jw.org", &mut out);
+            ui.add_space(8.0);
+            self.language_picker(ui, lang_changed);
+        });
+        self.ui.cmds.extend(out);
     }
 }
 
@@ -375,25 +504,17 @@ impl eframe::App for App {
         let focused = ctx.input(|i| i.focused);
         if focused && !self.focused { self.reread(); }
         self.focused = focused;
+        self.shortcuts(ctx);
         let mut acts = Vec::new();
         let mut lang_changed = false;
 
+        // En haut : seulement les menus.
         egui::TopBottomPanel::top("menu").frame(theme::bar(ctx)).show(ctx, |ui| {
             egui::menu::bar(ui, |ui| self.menu(ui));
         });
-        egui::TopBottomPanel::top("tools").frame(theme::bar(ctx)).show(ctx, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                theme::logo(ui);
-                ui.add_space(6.0);
-                self.language_picker(ui, &mut lang_changed);
-                self.action_buttons(ui);
-            });
-        });
-        egui::TopBottomPanel::bottom("bottom").frame(theme::bar(ctx)).show(ctx, |ui| {
+        // Tout en bas : la barre d'état.
+        egui::TopBottomPanel::bottom("status").frame(theme::status(ctx)).show(ctx, |ui| {
             ui.horizontal(|ui| {
-                if self.busy.is_some() && !self.progress.1.is_empty() {
-                    ui.add(egui::ProgressBar::new(self.progress.0).desired_width(300.0).fill(theme::SKY).text(self.progress.1.clone()));
-                }
                 let mut picks = Vec::new();
                 picks_of(&self.roots, &[], &mut picks);
                 let (sel, cats) = (self.checked_videos(&picks), picks.len());
@@ -407,32 +528,29 @@ impl eframe::App for App {
                 if ui.link(&self.s.dossier).on_hover_text(t("Ouvrir le dossier racine")).clicked() { extras::open(std::path::Path::new(self.s.dossier.trim())); }
             });
         });
-        egui::SidePanel::left("tree").frame(theme::side(ctx)).default_width(420.0).min_width(250.0).resizable(true).show(ctx, |ui| {
-            ui.label(RichText::new(t("Vidéos de jw.org par catégorie")).size(15.0).strong().color(ui.visuals().hyperlink_color));
-            ui.horizontal(|ui| {
-                let mut all = None;
-                if ui.button(ic("☑", "Tout cocher")).clicked() { all = Some(true); }
-                if ui.button(ic("☐", "Tout décocher")).clicked() { all = Some(false); }
-                if let Some(v) = all {
-                    // Toutes les vidéos de toutes les catégories (même celles pas encore ouvertes).
-                    if v {
-                        for n in &mut self.roots { set_checked(n, true); }
-                        self.excluded.clear();
-                        // Une liste libre (recherche, liens…) : ses vidéos sont cochées une à une.
-                        if self.rows_key.is_empty() { for r in &self.rows { self.chosen.insert(r.m.key.clone(), (r.m.clone(), r.path.clone())); } }
-                        self.status.clear();
-                    } else { self.clear_selection(); self.status.clear(); }
-                    acts.push(Act::Checked);
-                }
-            });
-            ui.separator();
-            // Tout en bas du panneau : « Tout déplier » puis « Tout replier » (le plus à droite).
-            egui::TopBottomPanel::bottom("tree_buttons").frame(egui::Frame::none()).show_separator_line(false).show_inside(ui, |ui| {
-                ui.add_space(4.0);
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.button(ic("▴", "Tout replier")).on_hover_text(t("Referme toutes les catégories")).clicked() { acts.push(Act::CollapseAll); }
-                    if ui.button(ic("▾", "Tout déplier")).on_hover_text(t("Ouvre toutes les catégories et sous-catégories")).clicked() { set_expand(&mut self.roots, true); }
+        // Au-dessus : les boutons principaux, à droite.
+        egui::TopBottomPanel::bottom("main_bar").frame(theme::bar(ctx)).show(ctx, |ui| self.main_bar(ui, &mut lang_changed));
+        egui::SidePanel::left("tree").frame(theme::side(ctx)).default_width(420.0).min_width(280.0).resizable(true).show(ctx, |ui| {
+            theme::band(ui, t("Vidéos de jw.org par catégorie"));
+            ui.add_space(4.0);
+            // En bas du panneau, à droite : Tout cocher, Tout décocher, Tout déplier, Tout replier.
+            egui::TopBottomPanel::bottom("tree_buttons").frame(egui::Frame::none()).show_separator_line(true).show_inside(ui, |ui| {
+                use crate::commands::{button, Cmd};
+                let sel = self.sel_info();
+                let mut out = Vec::new();
+                ui.add_space(6.0);
+                theme::right_row(ui, |ui| {
+                    button(ui, Cmd::UncheckAll, &sel, true, "Décocher toutes les vidéos, de toutes les catégories", &mut out);
+                    button(ui, Cmd::CheckAll, &sel, true, "Cocher toutes les vidéos de toutes les catégories", &mut out);
                 });
+                ui.add_space(4.0);
+                theme::right_row(ui, |ui| {
+                    button(ui, Cmd::CollapseAll, &sel, true, "Refermer toutes les catégories", &mut out);
+                    button(ui, Cmd::ExpandAll, &sel, true, "Ouvrir toutes les catégories et sous-catégories", &mut out);
+                });
+                ui.add_space(2.0);
+                if out.iter().any(|c| matches!(c, Cmd::CheckAll | Cmd::UncheckAll)) { acts.push(Act::Checked); }
+                self.ui.cmds.extend(out);
             });
             self.aside_section(ui);
             egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
@@ -445,20 +563,9 @@ impl eframe::App for App {
         self.sync_rows();
         egui::CentralPanel::default().frame(theme::center(ctx)).show(ctx, |ui| {
             if let Some(name) = self.aside_view { self.aside_table(ui, name); return; }
-            ui.horizontal_wrapped(|ui| {
-                let f = self.ui.filter.clone();
-                if ui.button(ic("☑", "Cocher la liste")).on_hover_text(t("Coche toutes les vidéos affichées dans la liste")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = true; } }
-                if ui.button(ic("☐", "Décocher la liste")).on_hover_text(t("Décoche toutes les vidéos affichées dans la liste")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = false; } }
-                if ui.button(ic("⬇", "Cocher les non téléchargées")).on_hover_text(t("Coche seulement les vidéos de la liste qui ne sont pas encore dans votre dossier")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = r.found.is_none() && r.size > 0; } }
-                if ui.button(ic("👁", "Voir la sélection")).on_hover_text(t("Affiche dans la liste toutes les vidéos cochées, de toutes les catégories")).clicked() { self.show_selection(); }
-                if ui.button(ic("🗑", "Supprimer les fichiers cochés…")).clicked() { ui.ctx().data_mut(|d| d.insert_temp(actions::many_id(), true)); }
-                if ui.button(ic("🔄", "Relire le dossier")).clicked() {
-                    self.index = present::scan(&self.s.dossier);
-                    self.refresh();
-                }
-            });
-            ui.separator();
             self.filter_bar(ui);
+            ui.add_space(2.0);
+            egui::TopBottomPanel::bottom("list_bar").frame(egui::Frame::none()).show_separator_line(true).show_inside(ui, |ui| self.list_bar(ui));
             if self.rows.is_empty() && self.current.is_empty() {
                 ui.centered_and_justified(|ui| { ui.label(egui::RichText::new(t("Sélectionnez une sous-catégorie à gauche")).size(16.0).weak()); });
             } else {
@@ -473,9 +580,9 @@ impl eframe::App for App {
                 Act::Open(k) => self.load_children(&k),
                 Act::Media(k) => { self.aside_view = None; self.load_media(&k); }
                 Act::Checked => {}
-                Act::CollapseAll => { set_expand(&mut self.roots, false); collapse_all(ctx, &self.roots); }
             }
         }
+        self.run_cmds(ctx);
         if ctx.input(|i| i.viewport().close_requested()) { let _ = self.s.save(); }
         if let Some(c) = &self.busy { if c.load(Ordering::Relaxed) { ctx.request_repaint(); } }
         if lang_changed { self.reset_language(); }

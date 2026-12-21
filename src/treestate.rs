@@ -49,14 +49,15 @@ impl TreeData {
     }
     pub fn keys(&self, node: &str) -> Option<&Vec<String>> { self.nodes.get(node) }
 
-    pub fn states(&self, s: &Settings, index: &present::Index) -> HashMap<String, State> {
+    /// Couleur de chaque catégorie, avec (vidéos présentes, vidéos en tout).
+    pub fn states(&self, s: &Settings, index: &present::Index) -> HashMap<String, (State, usize, usize)> {
         let here: HashSet<&str> = self.media.iter()
             .filter(|(_, m)| m.pick(&s.qualite, s.sous_titres).map_or(false, |f| present::find(index, &f.url, f.filesize).is_some()))
             .map(|(k, _)| k.as_str()).collect();
         self.nodes.iter().filter(|(_, keys)| !keys.is_empty()).map(|(node, keys)| {
             let n = keys.iter().filter(|k| here.contains(k.as_str())).count();
             let state = if n == 0 { State::None } else if n == keys.len() { State::All } else { State::Partial };
-            (node.clone(), state)
+            (node.clone(), (state, n, keys.len()))
         }).collect()
     }
 }
