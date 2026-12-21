@@ -1,5 +1,9 @@
 # Historique
 
+## 4.13.3
+- « Convertir des sous-titres », « Supprimer la vidéo ? » et « À propos » s'ouvrent en fenêtre moyenne (plus petite que les grandes, assez haute pour lire l'explication Corbeille / suppression définitive et voir les boutons).
+- « Activité » reste au centre.
+
 ## 4.13.2
 - Guide : le plan de l'écran principal (zones A à J) décrit exactement ce que fait l'application (ordre des boutons de l'arbre, zone « Vidéos à part » et son propre clic droit).
 

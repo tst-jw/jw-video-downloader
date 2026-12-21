@@ -44,7 +44,7 @@ Tout en bas :
 - **Cliquez sur « Dossier racine : »** pour ouvrir les Paramètres.
 - **Cliquez sur le chemin** pour l'ouvrir dans l'Explorateur.
 
-Les autres fenêtres (Paramètres, Activité, Guide, Nouvelles vidéos…) s'ouvrent par-dessus. Elles ont toutes la même taille et leurs boutons en bas à droite : **Fermer** ou **Annuler** est toujours le plus à droite. Si le contenu est long, une barre de défilement apparaît.
+Les autres fenêtres (Paramètres, Activité, Guide, Nouvelles vidéos…) s'ouvrent par-dessus, au centre. Les grandes ont toutes la même taille ; les questions courtes sont en petite fenêtre, et quelques-unes (Convertir, Supprimer une vidéo, À propos) en taille moyenne. Les boutons sont toujours en bas à droite : **Fermer** ou **Annuler** est toujours le plus à droite. Si le contenu est long, une barre de défilement apparaît.
 
 ## ☑ | Choisir des vidéos (cocher)
 

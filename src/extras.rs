@@ -649,7 +649,7 @@ impl App {
         // Le Guide remplace l'ancien mode d'emploi.
         crate::guide::window(ctx, &mut self.ui.manual, &mut self.ui.guide_page);
         let mut close = false;
-        shell(ctx, t("À propos"), "about", &mut self.ui.about, true, |ui| {
+        shell_medium(ctx, t("À propos"), "about", &mut self.ui.about, |ui| {
             ui.vertical_centered(|ui| {
                 ui.add_space(6.0);
                 theme::logo_size(ui, 72.0);
@@ -814,7 +814,7 @@ impl App {
         let id = egui::Id::new("delete_subtitles");
         let mut subtitles = ctx.data(|d| d.get_temp::<bool>(id)).unwrap_or(true);
         let idle = self.busy.is_none();
-        shell(ctx, t("Supprimer la vidéo ?"), "delete", &mut open, true, |ui| {
+        shell_medium(ctx, t("Supprimer la vidéo ?"), "delete", &mut open, |ui| {
             ui.label(path.display().to_string());
             if has_subtitles {
                 ui.radio_value(&mut subtitles, true, t("Supprimer la vidéo et ses sous-titres"));
@@ -940,7 +940,7 @@ impl App {
         let Some((file, word, clean, message)) = self.ui.convert.as_mut() else { return };
         let (mut go, mut close, mut open_flag) = (false, false, true);
         let ready = Path::new(file.as_str()).is_file();
-        shell(ctx, t("Convertir des sous-titres"), "convert", &mut open_flag, true, |ui| {
+        shell_medium(ctx, t("Convertir des sous-titres"), "convert", &mut open_flag, |ui| {
             ui.label(t("Fichier de sous-titres (.srt ou .vtt) :"));
             ui.horizontal(|ui| {
                 ui.add(egui::TextEdit::singleline(file).desired_width((ui.available_width() - 130.0).max(150.0)));
@@ -1356,6 +1356,14 @@ pub(crate) fn shell_small(ctx: &egui::Context, title: &str, id: &str, open: &mut
                           body: impl FnOnce(&mut egui::Ui), buttons: impl FnOnce(&mut egui::Ui)) {
     let screen = ctx.screen_rect().size();
     let size = egui::vec2((screen.x - 80.0).clamp(300.0, 520.0), (screen.y - 140.0).clamp(160.0, 230.0));
+    shell_sized(ctx, title, id, open, true, size, body, buttons);
+}
+
+/// Fenêtre un peu plus haute que la petite : Convertir, Supprimer une vidéo, À propos (explications et boutons toujours lisibles).
+pub(crate) fn shell_medium(ctx: &egui::Context, title: &str, id: &str, open: &mut bool,
+                           body: impl FnOnce(&mut egui::Ui), buttons: impl FnOnce(&mut egui::Ui)) {
+    let screen = ctx.screen_rect().size();
+    let size = egui::vec2((screen.x - 80.0).clamp(300.0, 600.0), (screen.y - 140.0).clamp(260.0, 380.0));
     shell_sized(ctx, title, id, open, true, size, body, buttons);
 }
 
