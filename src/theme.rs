@@ -34,7 +34,7 @@ pub fn apply(ctx: &egui::Context, theme: &str) {
         style.spacing.item_spacing = egui::vec2(8.0, 6.0);
         // Barres de défilement larges et foncées, toujours visibles.
         style.spacing.scroll = egui::style::ScrollStyle {
-            bar_width: 16.0, handle_min_length: 36.0, bar_inner_margin: 2.0, foreground_color: true,
+            bar_width: 9.0, handle_min_length: 28.0, bar_inner_margin: 2.0, foreground_color: true,
             dormant_background_opacity: 1.0, active_background_opacity: 1.0, interact_background_opacity: 1.0,
             dormant_handle_opacity: 0.7, active_handle_opacity: 0.85, interact_handle_opacity: 1.0,
             ..egui::style::ScrollStyle::solid()
@@ -76,6 +76,36 @@ fn frame(ctx: &egui::Context, back: bool, x: f32, y: f32) -> egui::Frame {
 pub fn bar(ctx: &egui::Context) -> egui::Frame { frame(ctx, false, 12.0, 8.0) }
 pub fn side(ctx: &egui::Context) -> egui::Frame { frame(ctx, false, 10.0, 10.0) }
 pub fn center(ctx: &egui::Context) -> egui::Frame { frame(ctx, true, 14.0, 10.0) }
+
+#[derive(Clone, Copy)]
+pub enum Icon { Download, Search, Check, Star, Stop, Log }
+
+/// Bouton avec son icône dans une pastille ronde.
+pub fn icon_button(ui: &mut egui::Ui, icon: Icon, text: &str, main: bool) -> egui::Response {
+    let mut label = egui::RichText::new(format!("           {text}")).size(15.0);
+    if main { label = label.color(Color32::WHITE); }
+    let mut button = egui::Button::new(label).min_size(egui::vec2(0.0, 36.0));
+    if main { button = button.fill(NAVY); }
+    let response = ui.add(button);
+    let c = egui::pos2(response.rect.left() + 21.0, response.rect.center().y);
+    let at = |x: f32, y: f32| c + egui::vec2(x, y);
+    let painter = ui.painter();
+    painter.circle_filled(c, 12.0, if main { Color32::from_rgb(52, 92, 142) } else { NAVY });
+    let line = Stroke::new(2.0_f32, SKY);
+    let path = |points: Vec<egui::Pos2>| { painter.add(egui::Shape::line(points, line)); };
+    match icon {
+        Icon::Download => { path(vec![at(0.0, -6.0), at(0.0, 3.0)]); path(vec![at(-4.0, -1.0), at(0.0, 3.0), at(4.0, -1.0)]); path(vec![at(-5.0, 6.0), at(5.0, 6.0)]); }
+        Icon::Search => { painter.circle_stroke(at(-1.5, -1.5), 4.5, line); path(vec![at(2.0, 2.0), at(6.0, 6.0)]); }
+        Icon::Check => path(vec![at(-5.0, 0.0), at(-1.5, 4.0), at(6.0, -4.0)]),
+        Icon::Star => path((0..=10).map(|i| {
+            let (a, r) = (i as f32 * std::f32::consts::PI / 5.0, if i % 2 == 0 { 7.0_f32 } else { 3.0 });
+            at(r * a.sin(), -r * a.cos())
+        }).collect()),
+        Icon::Log => for y in [-4.0, 0.0, 4.0] { path(vec![at(-5.0, y), at(5.0, y)]); },
+        Icon::Stop => { painter.rect_filled(egui::Rect::from_center_size(c, egui::vec2(9.0, 9.0)), 1.0, SKY); }
+    }
+    response
+}
 
 /// Le logo réduit à 64 px (chargé une seule fois), affiché à la taille voulue.
 pub fn logo_size(ui: &mut egui::Ui, size: f32) {
@@ -149,12 +179,6 @@ pub fn band(ui: &mut egui::Ui, title: &str) {
 pub fn primary(ui: &mut egui::Ui, enabled: bool, text: impl Into<String>) -> egui::Response {
     let label = egui::RichText::new(text.into()).size(14.5).color(Color32::WHITE).family(bold_family(ui.ctx()));
     raised(ui, enabled, egui::Button::new(label).fill(NAVY).min_size(egui::vec2(0.0, 32.0)))
-}
-
-/// Bouton des barres du bas : il ressort (ombre légère et bord).
-pub fn bar_button(ui: &mut egui::Ui, enabled: bool, text: impl Into<String>) -> egui::Response {
-    let label = egui::RichText::new(text.into()).size(14.0);
-    raised(ui, enabled, egui::Button::new(label).min_size(egui::vec2(0.0, 32.0)))
 }
 
 /// Ajoute un bouton avec une ombre légère dessous, pour qu'il ressorte.

@@ -89,6 +89,8 @@ struct App {
     /// Propriétés lues dans les vidéos de « Vidéos à part » (lues une seule fois).
     props: HashMap<PathBuf, view::FileInfo>,
     focused: bool,
+    /// Dernier fichier annoncé dans le journal pendant un téléchargement.
+    last_download: String,
     /// Dernière ligne cliquée (Maj+clic sélectionne jusqu'à elle).
     anchor: Option<usize>,
     colors: HashMap<String, (treestate::State, usize, usize)>,
@@ -153,7 +155,7 @@ impl App {
         let mut a = App {
             s, langs: vec![], roots: vec![], rows: vec![], current: String::new(),
             status: t("Lecture de jw.org…").into(), sort: None, media_cache: HashMap::new(),
-            index: HashMap::new(), rows_key: String::new(), chosen: BTreeMap::new(), excluded: HashSet::new(), report: None, ui: extras::Panels::default(), tree: Default::default(), aside: Vec::new(), flagged: Vec::new(), aside_view: None, aside_sort: None, props: HashMap::new(), focused: true, anchor: None, colors: HashMap::new(), busy: None, progress: (0.0, String::new()), tx, rx, ctx,
+            index: HashMap::new(), rows_key: String::new(), chosen: BTreeMap::new(), excluded: HashSet::new(), report: None, ui: extras::Panels::default(), tree: Default::default(), aside: Vec::new(), flagged: Vec::new(), aside_view: None, aside_sort: None, props: HashMap::new(), focused: true, last_download: String::new(), anchor: None, colors: HashMap::new(), busy: None, progress: (0.0, String::new()), tx, rx, ctx,
         };
         a.index = present::scan(&a.s.dossier);
         a.aside = actions::aside(&a.s);
@@ -314,12 +316,20 @@ impl App {
                 Msg::Tree(lang, t) => if lang == self.s.langue { self.tree = t; self.refresh(); },
                 Msg::Planned(jobs) => { self.busy = None; self.planned(jobs); }
                 Msg::Failed(m) => { self.busy = None; self.end_activity(&m); self.status = m; }
-                Msg::Found(list, m, check) => { self.busy = None; self.show_list(list, m, check); }
+                Msg::Found(list, m, check) => { self.busy = None; self.note(m.clone()); self.show_list(list, m, check); }
                 Msg::News(list, updated, since) => { self.busy = None; self.news(list, updated, since); }
                 Msg::Analysis(r) => {
                     self.busy = None;
                     match r {
-                        Ok(r) => { self.end_activity(&r.summary); self.status = r.summary.replace('\n', "  ");  self.flag(&r); self.report = Some(r); }
+                        Ok(r) => {
+                            self.end_activity(&r.summary);
+                            self.status = r.summary.replace('\n', "  ");
+                            self.flag(&r);
+                            // Pas de fenêtre à fermer : le bilan est dans « Activité », d'où l'on ouvre les propositions s'il y en a.
+                            if !r.rows.is_empty() { self.note(tf("{0} proposition(s) : bouton « Voir les propositions ».", &[&r.rows.len()])); }
+                            self.report = Some(r);
+                            self.ui.activity = true;
+                        }
                         Err(e) => { let m = tf("Analyse arrêtée : {0}", &[&e]); self.end_activity(&m); self.status = m; }
                     }
                 }
@@ -327,12 +337,15 @@ impl App {
                     let part = if total > 0 { got as f32 / total as f32 } else { 0.0 };
                     let mo = |b: u64| b as f64 / 1048576.0;
                     self.progress = (part, format!("{:.0} / {:.0} Mo", mo(got), mo(total)));
-                    self.status = format!("[{i}/{n}] {title}");
+                    let line = format!("[{i}/{n}] {title}");
+                    if self.last_download != line { self.last_download = line.clone(); self.note(tf("Téléchargement {0}", &[&line])); }
+                    self.status = line;
                 }
                 Msg::Download(download::Event::Finished(msg)) => {
                     self.busy = None;
                     self.index = present::scan(&self.s.dossier);
                     self.refresh();
+                    self.note(msg.clone());
                     self.status = msg;
                 }
             }

@@ -24,7 +24,7 @@ fn rich(ui: &egui::Ui, text: &str, size: f32, indent: f32) -> LayoutJob {
     let strong = ui.visuals().strong_text_color();
     let bold = theme::bold_family(ui.ctx());
     let mut job = LayoutJob::default();
-    job.wrap.max_width = ui.available_width() - indent;
+    job.wrap.max_width = (ui.available_width() - indent - 14.0).max(60.0);
     for (i, part) in text.split("**").enumerate() {
         if part.is_empty() { continue; }
         let font = if i % 2 == 1 { FontId::new(size, bold.clone()) } else { FontId::proportional(size) };
@@ -46,45 +46,40 @@ fn body(ui: &mut egui::Ui, s: &Section) {
                 ui.add_space(6.0);
                 ui.label(egui::RichText::new("•").size(15.0).color(ui.visuals().hyperlink_color));
                 let job = rich(ui, item, 15.0, 0.0);
-                ui.label(job);
+                ui.add(egui::Label::new(job).wrap());
             });
         } else {
             let job = rich(ui, line, 15.0, 0.0);
-            ui.label(job);
+            ui.add(egui::Label::new(job).wrap());
             ui.add_space(4.0);
         }
     }
 }
 
-/// La fenêtre du Guide, de taille fixe. Rend vrai quand il faut la fermer.
+/// La fenêtre du Guide : même taille que toutes les fenêtres, quelle que soit la section affichée.
 pub fn window(ctx: &egui::Context, open: &mut bool, page: &mut usize) {
     if !*open { return; }
     let list = ctx.data_mut(|d| d.get_temp_mut_or_insert_with(egui::Id::new("guide_sections"), || std::sync::Arc::new(sections())).clone());
-    let screen = ctx.screen_rect().size();
-    let size = egui::vec2((screen.x - 80.0).clamp(600.0, 1000.0), (screen.y - 120.0).clamp(360.0, 620.0));
     let mut close = false;
     let blue = theme::NAVY;
-    egui::Window::new(t("Guide de JW Video Downloader")).id(egui::Id::new("guide")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
-        .open(open).collapsible(false).resizable(false).fixed_size(size).show(ctx, |ui| {
-        let height = size.y - 60.0;
+    crate::extras::shell(ctx, t("Guide de JW Video Downloader"), "guide", open, false, |ui| {
+        let height = ui.available_height();
         ui.horizontal_top(|ui| {
             // Sections à gauche : la sélection est en bleu.
-            ui.vertical(|ui| {
-                ui.set_width(290.0);
+            ui.allocate_ui_with_layout(egui::vec2(280.0, height), egui::Layout::top_down(egui::Align::Min), |ui| {
                 egui::ScrollArea::vertical().id_salt("guide_list").max_height(height).auto_shrink([false, false]).show(ui, |ui| {
                     for (i, s) in list.iter().enumerate() {
                         let on = *page == i;
                         let text = egui::RichText::new(format!("{}   {}", s.icon, s.title)).size(14.5);
                         let text = if on { text.color(Color32::WHITE) } else { text };
-                        let mut b = egui::Button::new(text).wrap_mode(egui::TextWrapMode::Truncate).min_size(egui::vec2(270.0, 32.0)).frame(on);
+                        let mut b = egui::Button::new(text).wrap_mode(egui::TextWrapMode::Truncate).min_size(egui::vec2(250.0, 32.0)).frame(on);
                         if on { b = b.fill(blue); }
-                        let r = ui.add(b);
-                        if r.clicked() { *page = i; }
+                        if ui.add(b).clicked() { *page = i; }
                     }
                 });
             });
             ui.separator();
-            ui.vertical(|ui| {
+            ui.allocate_ui_with_layout(egui::vec2((ui.available_width() - 6.0).max(100.0), height), egui::Layout::top_down(egui::Align::Min), |ui| {
                 egui::ScrollArea::vertical().id_salt(("guide_page", *page)).max_height(height).auto_shrink([false, false]).show(ui, |ui| {
                     if let Some(s) = list.get(*page) { body(ui, s); }
                 });
@@ -94,9 +89,7 @@ pub fn window(ctx: &egui::Context, open: &mut bool, page: &mut usize) {
         let (up, down) = ui.input(|i| (i.key_pressed(egui::Key::ArrowUp), i.key_pressed(egui::Key::ArrowDown)));
         if up && *page > 0 { *page -= 1; }
         if down && *page + 1 < list.len() { *page += 1; }
-        ui.separator();
-        theme::right_row(ui, |ui| { close = theme::primary(ui, true, t("Fermer")).clicked(); });
-    });
+    }, |ui| { ui.add_space(6.0); theme::right_row(ui, |ui| { close = theme::primary(ui, true, t("Fermer")).clicked(); }); });
     if close { *open = false; }
 }
 

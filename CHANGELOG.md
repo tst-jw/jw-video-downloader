@@ -1,5 +1,19 @@
 # Historique
 
+## 4.12.0
+- Toutes les fenêtres ont maintenant la même taille (adaptée à l'écran), les boutons toujours visibles en bas à droite et le contenu qui défile. Le Guide ne change plus de taille d'une section à l'autre.
+- Barres de défilement plus fines, dans toutes les fenêtres.
+- Boutons principaux de nouveau en haut, avec leurs icônes rondes et leurs couleurs d'avant : Langue, Télécharger la sélection, Analyser le dossier racine, Contrôler mes fichiers, Nouvelles vidéos. Nouveau bouton « Activités » pour afficher ou masquer la fenêtre.
+- Panneau de gauche : Tout cocher, Tout décocher, Tout déplier, Tout replier sur une seule ligne, juste au-dessus de « Vidéos à part ». Plus de double-clic sur une catégorie ; le double-clic sur une sous-catégorie coche seulement ses vidéos.
+- Les boutons sous la liste de droite sont retirés (tout est dans le clic droit et les menus). Dans le clic droit : plus de Cocher/Décocher, « Télécharger » grisé si la vidéo est déjà là, plus de nombre de vidéos dans les libellés.
+- « Cocher les non téléchargées » fonctionne dans toutes les listes (nouveautés, recherche…), nouvelle icône. Les cases cochées par un bouton ou un menu sont maintenant bien retenues.
+- Activité = journal : tout y est noté avec la vraie heure (Nouvelles vidéos, téléchargements, suppressions, conversions…), le journal se garde d'une opération à l'autre, bouton « Vider le journal », copie dans un fichier texte. « Nouvelles vidéos » ouvre la fenêtre.
+- Contrôle et Analyse n'ouvrent plus de fenêtre à fermer : le bilan est dans Activité ; « Voir les propositions » ouvre le tableau (aux dimensions de la fenêtre principale).
+- Contrôle de mes fichiers : liste le nom des vidéos non reconnues et ajoute le nombre de vidéos retirées de jw.org déjà rangées à part.
+- Nouvelles vidéos : le filtre « Dernier jour » est choisi par défaut.
+- Convertir des sous-titres : une fois le document créé, la fenêtre se ferme (pas de second fichier par erreur).
+- Paramètres › Apparence : sous-menu aligné comme les autres, avec icônes.
+
 ## 4.11.0
 - « Vidéos à part » : nouvelles colonnes Durée, Qualité, Modifiée le, Créée le et Album, lues dans les propriétés du fichier (comme « Détails » de Windows) pour toutes ces vidéos. Les colonnes se trient d'un clic.
 - Nouvelle fenêtre « Activité » (menu Outils, Ctrl+J) : journal en direct de l'analyse du dossier racine et du contrôle de mes fichiers, avec temps écoulé, barre de progression et bouton « Annuler l'opération ». Boutons en bas à droite, « Fermer » le plus à droite.

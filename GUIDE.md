@@ -10,7 +10,7 @@ Pour commencer, ouvrez **Paramètres › Paramètres…** (**Ctrl+,**), puis l'o
 - **Choisissez la qualité** (720p est conseillée).
 - Cliquez sur **Enregistrer**.
 
-Ensuite, choisissez la langue des vidéos avec le bouton **Langue : …** en bas de la fenêtre. Chaque langue a son propre dossier sous le dossier racine.
+Ensuite, choisissez la langue des vidéos avec le bouton **Langue : …**, en haut de la fenêtre, à gauche des boutons principaux. Chaque langue a son propre dossier sous le dossier racine.
 
 Pour télécharger : **cochez** des vidéos, puis cliquez sur **Télécharger la sélection** (**Ctrl+D**).
 
@@ -23,15 +23,15 @@ L'écran est simple. Il comprend cinq zones.
 - **La barre de menus**, tout en haut : **Fichier**, **Sélection**, **Outils**, **Paramètres**, **Aide**. Le raccourci clavier est affiché à droite de chaque entrée.
 - **Le panneau de gauche**, « Vidéos de jw.org par catégorie » : l'arbre des catégories.
 - **La liste de droite** : les vidéos de la catégorie choisie, avec un champ **Filtrer** et un bouton **Chercher dans toutes les vidéos**.
-- **La barre d'actions**, sous la liste : les boutons qui agissent sur les lignes sélectionnées. Ils sont alignés à droite.
-- **La barre du bas** : **Langue : …**, **Nouvelles vidéos**, **Contrôler mes fichiers**, **Analyser le dossier racine** et **Télécharger la sélection**.
+- **Les boutons principaux**, sous les menus : **Langue : …**, **Télécharger la sélection**, **Analyser le dossier racine**, **Contrôler mes fichiers**, **Nouvelles vidéos** et **Activités**.
+- **Le clic droit** sur une vidéo de la liste : toutes les actions sur les vidéos sélectionnées.
 
 Tout en bas, la barre d'état affiche un message, le nombre de vidéos et de catégories cochées, puis « Dossier racine : » suivi du chemin.
 
 - **Cliquez sur « Dossier racine : »** pour ouvrir les Paramètres.
 - **Cliquez sur le chemin** pour l'ouvrir dans l'Explorateur.
 
-Toutes les fenêtres ont leurs boutons en bas à droite. **Fermer** ou **Annuler** est toujours le plus à droite.
+Toutes les fenêtres ont la même taille et leurs boutons en bas à droite. **Fermer** ou **Annuler** est toujours le plus à droite. Si le contenu est long, une barre de défilement apparaît.
 
 ## ☑ | Choisir des vidéos (cocher)
 
@@ -40,16 +40,16 @@ Cocher une vidéo, c'est dire : « je veux la télécharger ». Les cases coché
 ### Dans le panneau de gauche
 
 - **Cliquez sur une catégorie** pour l'ouvrir ou la refermer.
-- **Double-cliquez sur une catégorie** pour cocher toutes ses vidéos.
 - **Cliquez sur une sous-catégorie** pour afficher ses vidéos à droite.
-- **Tout cocher**, **Tout décocher**, **Tout déplier** et **Tout replier** sont en bas du panneau, à droite.
+- **Double-cliquez sur une sous-catégorie** pour cocher toutes ses vidéos (celles de cette sous-catégorie seulement). Le double-clic ne fait rien sur une catégorie.
+- **Tout cocher**, **Tout décocher**, **Tout déplier** et **Tout replier** sont côte à côte, juste au-dessus de « Vidéos à part ».
 
 ### Dans la liste de droite
 
 - **Cochez la case** au début d'une ligne pour cocher une vidéo.
 - **Cochez la case de l'en-tête** de la première colonne pour cocher ou décocher toutes les vidéos affichées.
 - **Cocher la liste** et **Décocher la liste** agissent sur toute la liste affichée.
-- **Cocher les non téléchargées** ne coche que les vidéos que vous n'avez pas encore.
+- **Sélection › Cocher les non téléchargées** ne coche que les vidéos de la liste affichée que vous n'avez pas encore, quelle que soit leur catégorie (utile pour la liste des nouveautés).
 - **Voir la sélection** (**Ctrl+Maj+S**) affiche toutes les vidéos cochées, de toutes les catégories. Cliquez sur **Retour à la liste des vidéos** pour revenir.
 
 Les mêmes commandes existent dans le menu **Sélection** : **Tout cocher** (**Ctrl+Maj+A**), **Tout décocher** (**Ctrl+Maj+D**), et ainsi de suite.
@@ -63,18 +63,18 @@ Attention : cocher et sélectionner sont deux choses différentes. **Cocher** d�
 - **Maj+clic** sélectionne toute une plage de lignes.
 - **Ctrl+A** sélectionne toutes les lignes.
 
-Les boutons de la barre d'actions, sous la liste, portent sur les lignes sélectionnées. Quand plusieurs vidéos sont concernées, le bouton affiche leur nombre, par exemple « (3 vidéos) ».
+Le **clic droit** agit sur toutes les lignes sélectionnées.
 
 ### Actions sur toute la sélection
 
-- **Cocher** (**Espace** bascule) et **Décocher**.
-- **Télécharger (N vidéos)**.
+- **Espace** coche ou décoche les lignes sélectionnées.
+- **Télécharger** : grisé si les vidéos sont déjà téléchargées.
 - **Copier les liens jw.org** (**Ctrl+C**).
-- **Supprimer… (N vidéos)** (**Suppr**).
+- **Supprimer…** (**Suppr**).
 
 ### Actions pour une seule vidéo
 
-Ces boutons sont grisés si plusieurs lignes sont sélectionnées. Une bulle indique alors « Sélectionnez une seule vidéo ».
+Ces actions sont grisées si plusieurs lignes sont sélectionnées. Une bulle indique alors « Sélectionnez une seule vidéo ».
 
 - **Ouvrir la vidéo** (**Entrée**).
 - **Ouvrir sur jw.org**.
@@ -83,7 +83,7 @@ Ces boutons sont grisés si plusieurs lignes sont sélectionnées. Une bulle ind
 
 ### Le clic droit
 
-**Faites un clic droit sur une ligne** pour ouvrir le menu. Si la ligne n'était pas sélectionnée, elle est d'abord sélectionnée seule. Le menu propose : **Ouvrir dans JW Library**, **Copier le lien JW Library**, **Ouvrir sur jw.org**, **Copier le(s) lien(s) jw.org**, **Envoyer le(s) lien(s) par e-mail**, **Cocher** ou **Décocher**, **Télécharger**.
+**Faites un clic droit sur une ligne** pour ouvrir le menu. Si la ligne n'était pas sélectionnée, elle est d'abord sélectionnée seule. Le menu propose : **Ouvrir dans JW Library**, **Copier le lien JW Library**, **Ouvrir sur jw.org**, **Copier le(s) lien(s) jw.org**, **Envoyer le(s) lien(s) par e-mail**, **Télécharger**.
 
 Si la vidéo est présente sur votre ordinateur, il ajoute : **Ouvrir la vidéo**, **Ouvrir les sous-titres**, **Convertir les sous-titres…**, **Copier le fichier** (pour l'envoyer), **Afficher le fichier dans le dossier** et **Supprimer du dossier racine…**.
 
@@ -112,7 +112,7 @@ Passez la souris sur une catégorie : une bulle donne les chiffres, par exemple 
 Le téléchargement se fait en quelques gestes.
 
 - **Cochez** les vidéos voulues.
-- **Cliquez sur Télécharger la sélection** (**Ctrl+D**), le bouton bleu en bas à droite. Vous pouvez aussi utiliser **Télécharger (N vidéos)** pour les lignes sélectionnées.
+- **Cliquez sur Télécharger la sélection** (**Ctrl+D**), le bouton bleu en haut. Pour des lignes sélectionnées, utilisez **Télécharger** dans le clic droit.
 - **Vérifiez** la fenêtre de confirmation : elle donne la taille totale et l'espace libre sur le disque.
 - **Confirmez**.
 
@@ -199,14 +199,15 @@ Sous l'arbre des catégories, la partie **Vidéos à part** regroupe les fichier
 
 ## 📜 | Activité
 
-La fenêtre **Activité** montre en direct ce que fait l'application pendant **Analyser le dossier racine** et **Contrôler mes fichiers**.
+La fenêtre **Activité** est le journal de l'application : elle note en direct, avec l'heure, tout ce qu'elle fait (analyse, contrôle, nouvelles vidéos, téléchargements, suppressions, conversions…).
 
-- **Ouvrez Outils › Activité** (**Ctrl+J**) pour l'afficher à tout moment.
-- Le journal indique chaque étape, avec le temps écoulé depuis le début. La ligne d'avancement (par exemple « Analyse 5/300… ») se met à jour sur place.
+- **Cliquez sur Activités** (en haut) ou **Ctrl+J** pour l'afficher ou la masquer à tout moment.
+- Chaque ligne commence par l'heure. La ligne d'avancement (par exemple « Analyse 5/300… ») se met à jour sur place.
 - Une barre de progression montre où en est l'opération.
 - **Cliquez sur Annuler l'opération** (en bas à droite) pour l'interrompre. **Échap** fait la même chose.
 - **Cliquez sur Fermer** : l'opération continue en arrière-plan. Vous pouvez rouvrir la fenêtre ensuite.
-- Le bilan s'écrit à la fin du journal, qui reste lisible jusqu'à la prochaine opération.
+- Le bilan s'écrit à la fin du journal. Quand l'analyse ou le contrôle propose des changements, **Voir les propositions** ouvre le tableau.
+- **Vider le journal** efface la liste affichée ; **Fichier du journal** ouvre la copie gardée sur le disque.
 
 Dans **Paramètres › Journal**, la case **Ouvrir la fenêtre « Activité » toute seule** choisit si elle s'ouvre au début d'une analyse ou d'un contrôle. Cette case est aussi dans la fenêtre elle-même.
 
@@ -229,7 +230,7 @@ Les sous-titres peuvent être téléchargés dans un fichier séparé.
 
 ## 🗑 | Supprimer des vidéos
 
-**Sélectionnez** les lignes, puis cliquez sur **Supprimer… (N vidéos)** (**Suppr**). Vous pouvez aussi utiliser le clic droit : **Supprimer du dossier racine…**.
+**Sélectionnez** les lignes, puis appuyez sur **Suppr**. Vous pouvez aussi utiliser le clic droit : **Supprimer du dossier racine…**.
 
 Une fenêtre vous demande comment faire.
 
@@ -307,7 +308,7 @@ Voici la liste complète.
 
 Le menu **Aide** contient :
 
-- **Guide** (**F1**), **Site jw.org** et **Afficher le journal**.
+- **Guide** (**F1**), **Site jw.org** et **Afficher le journal (activités)**.
 - **Historique des versions**.
 - **Signaler un bug ou proposer une amélioration…** : cela passe uniquement par GitHub.
 - **Rechercher une mise à jour** : une fenêtre donne toujours le résultat. Si une version existe, **cliquez sur Installer et redémarrer**.
@@ -318,6 +319,6 @@ Le menu **Aide** contient :
 - **Windows Defender** peut signaler à tort un programme récent et non signé. Vérifiez l'historique de protection et autorisez l'application.
 - **Après une coupure**, relancez le même téléchargement : il reprend.
 - **La liste n'est pas à jour ?** Appuyez sur **F5** (**Relire le dossier**).
-- **Le journal** liste les téléchargements et les erreurs : **Aide › Afficher le journal**.
+- **Le journal** liste les téléchargements et les erreurs : **Aide › Afficher le journal (activités)**.
 
 L'application est écrite par tst. Pour toute idée ou tout problème, utilisez **Signaler un bug ou proposer une amélioration…**.

@@ -132,16 +132,15 @@ fn draw(ui: &mut egui::Ui, n: &mut Node, acts: &mut Vec<Act>, selected: &str, st
                 n.expand = false;
             }
         }
-        let (mut single, mut double) = (false, false);
+        let mut single = false;
         state.show_header(ui, |ui| {
             let was = n.checked;
             ui.checkbox(&mut n.checked, "").on_hover_text(t("Cocher toute la catégorie"));
             if was != n.checked { let v = n.checked; set_checked(n, v); acts.push(Act::Checked); }
             let response = ui.add(egui::Label::new(name).selectable(false).sense(egui::Sense::click()))
                 .on_hover_cursor(egui::CursorIcon::PointingHand)
-                .on_hover_text(format!("{help}\n{}", t("Clic : ouvrir ou refermer. Double-clic : cocher toutes ses vidéos.")));
-            double = response.double_clicked();
-            single = response.clicked() && !double;
+                .on_hover_text(format!("{help}\n{}", t("Clic : ouvrir ou refermer.")));
+            single = response.clicked();
         })
         .body(|ui| {
             if n.children.is_none() && !n.loading { acts.push(Act::Open(n.key.clone())); }
@@ -150,20 +149,19 @@ fn draw(ui: &mut egui::Ui, n: &mut Node, acts: &mut Vec<Act>, selected: &str, st
                 Some(c) => for x in c { draw(ui, x, acts, selected, states); },
             }
         });
-        // Simple clic : ouvre ou referme. Double-clic : ouvre et sélectionne toutes ses vidéos.
-        if single || double {
+        // Simple clic : ouvre ou referme (pas de double-clic sur une catégorie).
+        if single {
             let mut state = egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, false);
-            if double { state.set_open(true); } else { state.toggle(ui); }
+            state.toggle(ui);
             state.store(ui.ctx());
         }
-        if double { set_checked(n, true); acts.push(Act::Checked); }
     } else {
         n.expand = false;
         ui.horizontal(|ui| {
             ui.add_space(18.0);
             if ui.checkbox(&mut n.checked, "").on_hover_text(t("Cocher toute la sous-catégorie")).changed() { acts.push(Act::Checked); }
             let response = ui.selectable_label(selected == n.key, name)
-                .on_hover_text(format!("{help}\n{}", t("Clic : afficher ses vidéos. Double-clic : les cocher toutes.")));
+                .on_hover_text(format!("{help}\n{}", t("Clic : afficher ses vidéos. Double-clic : cocher toutes les vidéos de cette sous-catégorie.")));
             if response.clicked() { acts.push(Act::Media(n.key.clone())); }
             if response.double_clicked() { n.checked = true; acts.push(Act::Checked); }
         });
@@ -470,66 +468,30 @@ impl App {
         if let Some(c) = clicked { self.sort_rows(c); }
     }
 
-    /// Barre sous la liste : actions sur les lignes sélectionnées, puis sur toute la liste. Boutons à droite.
-    fn list_bar(&mut self, ui: &mut egui::Ui) {
-        use crate::commands::{button, icon, Cmd};
-        let sel = self.sel_info();
-        let idle = self.busy.is_none();
-        let mut out = Vec::new();
-        // Fenêtre étroite : les boutons secondaires n'ont plus que leur icône (nom en bulle).
-        let wide = ui.available_width() > 1000.0;
-        let add = |ui: &mut egui::Ui, c: Cmd, enabled: bool, help: &'static str, out: &mut Vec<Cmd>, full: bool| {
-            if full { button(ui, c, &sel, enabled, help, out); } else { icon(ui, c, &sel, help, out); }
-        };
-        ui.add_space(4.0);
-        theme::right_row(ui, |ui| {
-            // Le premier ajouté est le plus à droite.
-            add(ui, Cmd::DeleteSel, idle, "Mettre à la corbeille ou supprimer les fichiers des vidéos sélectionnées", &mut out, true);
-            add(ui, Cmd::DownloadSel, idle, "Télécharger tout de suite les vidéos sélectionnées", &mut out, true);
-            add(ui, Cmd::UncheckSel, true, "Décocher les vidéos sélectionnées", &mut out, wide);
-            add(ui, Cmd::CheckSel, true, "Cocher les vidéos sélectionnées (Espace coche ou décoche)", &mut out, wide);
-            add(ui, Cmd::CopyLinks, true, "Copier les liens jw.org des vidéos sélectionnées", &mut out, wide);
-            ui.add_space(8.0);
-            // Actions à une seule vidéo : icônes, avec leur nom en bulle.
-            for (c, help) in [(Cmd::ShowInFolder, "Afficher le fichier dans l'Explorateur"), (Cmd::OpenLibrary, "Ouvrir dans JW Library"),
-                              (Cmd::OpenJw, "Ouvrir la page de la vidéo sur jw.org"), (Cmd::OpenVideo, "Ouvrir la vidéo")] {
-                icon(ui, c, &sel, help, &mut out);
-            }
-        });
-        ui.add_space(4.0);
-        theme::right_row(ui, |ui| {
-            add(ui, Cmd::Reread, true, "Relire le dossier racine (fichiers ajoutés, déplacés ou supprimés hors de l'application)", &mut out, wide);
-            add(ui, Cmd::ShowSelection, true, "Afficher dans la liste toutes les vidéos cochées, de toutes les catégories", &mut out, wide);
-            add(ui, Cmd::CheckMissing, true, "Cocher seulement les vidéos de la liste qui ne sont pas encore dans votre dossier", &mut out, true);
-            add(ui, Cmd::UncheckList, true, "Décocher toutes les vidéos affichées dans la liste", &mut out, true);
-            add(ui, Cmd::CheckList, true, "Cocher toutes les vidéos affichées dans la liste", &mut out, true);
-        });
-        ui.add_space(2.0);
-        self.ui.cmds.extend(out);
-    }
-
-    /// Barre du bas de l'application : langue et actions principales, boutons à droite.
+    /// Barre des boutons principaux, en haut : langue, puis les actions avec leurs icônes rondes.
     fn main_bar(&mut self, ui: &mut egui::Ui, lang_changed: &mut bool) {
-        use crate::commands::{button, Cmd};
-        let sel = self.sel_info();
+        use crate::commands::Cmd;
+        use theme::{icon_button, Icon};
         let mut out = Vec::new();
-        theme::right_row(ui, |ui| {
+        ui.horizontal(|ui| {
+            self.language_picker(ui, lang_changed);
             if self.busy.is_some() {
-                let r = theme::primary(ui, true, format!("⏹  {}", t("Arrêter")));
-                if r.on_hover_text(format!("{}  ({})", t("Interrompre le travail en cours"), crate::keys::text(&crate::keys::STOP))).clicked() { out.push(Cmd::Stop); }
+                if icon_button(ui, Icon::Stop, t("Arrêter"), true).on_hover_text(t("Interrompre le travail en cours")).clicked() { out.push(Cmd::Stop); }
                 if !self.progress.1.is_empty() {
                     ui.add(egui::ProgressBar::new(self.progress.0).desired_width(260.0).fill(theme::SKY).text(self.progress.1.clone()));
                 }
             } else {
-                let r = theme::primary(ui, true, format!("⬇  {}", t("Télécharger la sélection")));
-                if r.on_hover_text(format!("{}  ({})", t("Télécharger toutes les vidéos cochées, de toutes les catégories"), crate::keys::text(&crate::keys::DOWNLOAD))).clicked() { out.push(Cmd::Download); }
+                if icon_button(ui, Icon::Download, t("Télécharger la sélection"), true)
+                    .on_hover_text(format!("{}  ({})", t("Télécharger toutes les vidéos cochées, de toutes les catégories"), crate::keys::text(&crate::keys::DOWNLOAD))).clicked() { out.push(Cmd::Download); }
+                if icon_button(ui, Icon::Search, t("Analyser le dossier racine"), false)
+                    .on_hover_text(t("Reconnaître les vidéos du dossier racine et proposer de les renommer, déplacer ou ranger")).clicked() { out.push(Cmd::Analyse); }
+                if icon_button(ui, Icon::Check, t("Contrôler mes fichiers"), false)
+                    .on_hover_text(t("Vérifier vos fichiers : abîmés, mis à jour ou retirés de jw.org")).clicked() { out.push(Cmd::Verify); }
+                if icon_button(ui, Icon::Star, t("Nouvelles vidéos"), false)
+                    .on_hover_text(t("Vidéos publiées récemment sur jw.org")).clicked() { out.push(Cmd::News); }
             }
-            let idle = self.busy.is_none();
-            button(ui, Cmd::Analyse, &sel, idle, "Reconnaître les vidéos du dossier racine et proposer de les renommer, déplacer ou ranger", &mut out);
-            button(ui, Cmd::Verify, &sel, idle, "Vérifier vos fichiers : abîmés, mis à jour ou retirés de jw.org", &mut out);
-            button(ui, Cmd::News, &sel, idle, "Vidéos publiées récemment sur jw.org", &mut out);
-            ui.add_space(8.0);
-            self.language_picker(ui, lang_changed);
+            if icon_button(ui, Icon::Log, t("Activités"), false)
+                .on_hover_text(format!("{}  ({})", t("Afficher ou masquer la fenêtre des activités en cours"), crate::keys::text(&crate::keys::ACTIVITY))).clicked() { out.push(Cmd::Activity); }
         });
         self.ui.cmds.extend(out);
     }
@@ -549,6 +511,8 @@ impl eframe::App for App {
         egui::TopBottomPanel::top("menu").frame(theme::bar(ctx)).show(ctx, |ui| {
             egui::menu::bar(ui, |ui| self.menu(ui));
         });
+        // Sous les menus : les boutons principaux.
+        egui::TopBottomPanel::top("main_bar").frame(theme::bar(ctx)).show(ctx, |ui| self.main_bar(ui, &mut lang_changed));
         // Tout en bas : la barre d'état.
         egui::TopBottomPanel::bottom("status").frame(theme::status(ctx)).show(ctx, |ui| {
             ui.horizontal(|ui| {
@@ -565,31 +529,28 @@ impl eframe::App for App {
                 if ui.link(&self.s.dossier).on_hover_text(t("Ouvrir le dossier racine")).clicked() { extras::open(std::path::Path::new(self.s.dossier.trim())); }
             });
         });
-        // Au-dessus : les boutons principaux, à droite.
-        egui::TopBottomPanel::bottom("main_bar").frame(theme::bar(ctx)).show(ctx, |ui| self.main_bar(ui, &mut lang_changed));
-        egui::SidePanel::left("tree").frame(theme::side(ctx)).default_width(420.0).min_width(280.0).resizable(true).show(ctx, |ui| {
+        egui::SidePanel::left("tree").frame(theme::side(ctx)).default_width(500.0).min_width(470.0).resizable(true).show(ctx, |ui| {
             theme::band(ui, t("Vidéos de jw.org par catégorie"));
             ui.add_space(4.0);
-            // En bas du panneau, à droite : Tout cocher, Tout décocher, Tout déplier, Tout replier.
-            egui::TopBottomPanel::bottom("tree_buttons").frame(egui::Frame::none()).show_separator_line(true).show_inside(ui, |ui| {
-                use crate::commands::{button, Cmd};
-                let sel = self.sel_info();
+            self.aside_section(ui);
+            // Juste au-dessus de « Vidéos à part » : les quatre boutons de l'arbre, côte à côte sur une ligne.
+            egui::TopBottomPanel::bottom("tree_buttons").frame(egui::Frame::none()).show_separator_line(false).show_inside(ui, |ui| {
+                use crate::commands::Cmd;
                 let mut out = Vec::new();
-                ui.add_space(6.0);
-                theme::right_row(ui, |ui| {
-                    button(ui, Cmd::UncheckAll, &sel, true, "Décocher toutes les vidéos, de toutes les catégories", &mut out);
-                    button(ui, Cmd::CheckAll, &sel, true, "Cocher toutes les vidéos de toutes les catégories", &mut out);
-                });
                 ui.add_space(4.0);
+                ui.spacing_mut().button_padding = egui::vec2(6.0, 4.0);
+                ui.spacing_mut().item_spacing.x = 5.0;
                 theme::right_row(ui, |ui| {
-                    button(ui, Cmd::CollapseAll, &sel, true, "Refermer toutes les catégories", &mut out);
-                    button(ui, Cmd::ExpandAll, &sel, true, "Ouvrir toutes les catégories et sous-catégories", &mut out);
+                    for (c, help) in [(Cmd::CollapseAll, "Refermer toutes les catégories"), (Cmd::ExpandAll, "Ouvrir toutes les catégories et sous-catégories"),
+                                      (Cmd::UncheckAll, "Décocher toutes les vidéos, de toutes les catégories"), (Cmd::CheckAll, "Cocher toutes les vidéos de toutes les catégories")] {
+                        let label = egui::RichText::new(c.label(0)).size(13.0);
+                        let r = theme::raised(ui, true, egui::Button::new(label).min_size(egui::vec2(0.0, 30.0))).on_hover_text(t(help));
+                        if r.clicked() { out.push(c); }
+                    }
                 });
-                ui.add_space(2.0);
                 if out.iter().any(|c| matches!(c, Cmd::CheckAll | Cmd::UncheckAll)) { acts.push(Act::Checked); }
                 self.ui.cmds.extend(out);
             });
-            self.aside_section(ui);
             egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
                 let cur = self.current.clone();
                 for n in self.roots.iter_mut() { draw(ui, n, &mut acts, &cur, &self.colors); }
@@ -602,7 +563,6 @@ impl eframe::App for App {
             if let Some(name) = self.aside_view { self.aside_table(ui, name); return; }
             self.filter_bar(ui);
             ui.add_space(2.0);
-            egui::TopBottomPanel::bottom("list_bar").frame(egui::Frame::none()).show_separator_line(true).show_inside(ui, |ui| self.list_bar(ui));
             if self.rows.is_empty() && self.current.is_empty() {
                 ui.centered_and_justified(|ui| { ui.label(egui::RichText::new(t("Sélectionnez une sous-catégorie à gauche")).size(16.0).weak()); });
             } else {
