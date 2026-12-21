@@ -1,5 +1,8 @@
 # Historique
 
+## 4.13.2
+- Guide : le plan de l'écran principal (zones A à J) décrit exactement ce que fait l'application (ordre des boutons de l'arbre, zone « Vidéos à part » et son propre clic droit).
+
 ## 4.13.1
 - Les questions courtes (Oui/Non, confirmation du téléchargement, mise à jour, messages, titre de la vidéo) s'ouvrent dans une petite fenêtre, toujours de la même taille. Les autres fenêtres gardent la grande taille commune.
 

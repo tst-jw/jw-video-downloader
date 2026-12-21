@@ -29,8 +29,8 @@ Du haut vers le bas :
 Le panneau de **gauche** :
 
 - **D, l'arbre des catégories** : titre « Vidéos de jw.org par catégorie », puis les catégories et sous-catégories avec leurs cases à cocher.
-- **E, les boutons de l'arbre** : **Tout replier**, **Tout déplier**, **Tout décocher**, **Tout cocher**.
-- **F, « Vidéos à part »** : les fichiers de votre dossier racine qui ne sont pas (ou plus) dans le catalogue de jw.org. Un clic sur un groupe affiche sa liste dans la zone I. Vous pouvez glisser le bord du haut pour agrandir ou réduire cette zone.
+- **E, les boutons de l'arbre** : de gauche à droite, **Tout cocher**, **Tout décocher**, **Tout déplier**, **Tout replier**.
+- **F, « Vidéos à part »** : les fichiers de votre dossier racine qui ne sont pas (ou plus) dans le catalogue de jw.org. Cette zone n'apparaît que s'il y en a. Un clic sur un groupe affiche sa liste à droite, à la place des zones G, H et I, avec ses propres colonnes et un bouton **Retour à la liste des vidéos**. Le clic droit sur un de ces fichiers ouvre un menu plus court (ouvrir, sous-titres, copier, afficher dans le dossier, supprimer). Vous pouvez glisser le bord du haut pour agrandir ou réduire la zone F.
 
 Le panneau de **droite** :
 
