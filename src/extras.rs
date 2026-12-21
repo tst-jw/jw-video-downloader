@@ -773,7 +773,7 @@ impl App {
         if let Some((i, title, sub)) = self.ui.title.as_mut() {
             let (mut ok, mut cancel) = (false, false);
             let mut open = true;
-            shell(ctx, t("Titre de la vidéo"), "video_title", &mut open, true, |ui| {
+            shell_small(ctx, t("Titre de la vidéo"), "video_title", &mut open, |ui| {
                 ui.label(t("Titre :"));
                 ui.add(egui::TextEdit::singleline(title).desired_width(f32::INFINITY));
                 ui.label(t("Sous-dossier (facultatif, niveaux séparés par « \\ ») :"));
@@ -849,7 +849,7 @@ impl App {
         let Some(release) = self.ui.update.clone() else { return };
         let (mut yes, mut no, mut open_flag) = (false, false, true);
         let idle = self.busy.is_none();
-        shell(ctx, t("Mise à jour"), "update", &mut open_flag, true,
+        shell_small(ctx, t("Mise à jour"), "update", &mut open_flag,
             |ui| { ui.label(tf("La version {0} est disponible (vous avez la {1}).", &[&release.version, &crate::VERSION])); },
             |ui| bottom_right(ui, |ui| {
                 no = cancel_button(ui);
@@ -981,7 +981,7 @@ impl App {
         let (mut yes, mut no) = (false, false);
         let mut open = true;
         let idle = self.busy.is_none();
-        shell(ctx, t("Lancer le téléchargement ?"), "confirm", &mut open, true, |ui| { ui.label(text); },
+        shell_small(ctx, t("Lancer le téléchargement ?"), "confirm", &mut open, |ui| { ui.label(text); },
             |ui| bottom_right(ui, |ui| { no = cancel_button(ui); yes = theme::primary(ui, idle, format!("⬇  {}", t("Télécharger"))).clicked(); }));
         no |= !open;
         if yes { if let Some((jobs, _)) = self.ui.confirm.take() { self.run_jobs(jobs); } }
@@ -992,7 +992,7 @@ impl App {
         if self.ui.ask_news {
             let (mut yes, mut no, mut never) = (false, false, false);
             let mut open = true;
-            shell(ctx, t("Nouvelles vidéos"), "news_ask", &mut open, true,
+            shell_small(ctx, t("Nouvelles vidéos"), "news_ask", &mut open,
                 |ui| { ui.label(t("Rechercher les nouvelles vidéos et les vidéos mises à jour sur jw.org ?")); },
                 |ui| bottom_right(ui, |ui| {
                     no = big(ui, true, ic("✖", "Non"));
@@ -1056,7 +1056,7 @@ impl App {
         let Some((title, text)) = &self.ui.notice else { return };
         let mut ok = false;
         let mut open = true;
-        shell(ctx, title, "notice", &mut open, true, |ui| { ui.label(text); }, |ui| bottom_right(ui, |ui| { ok = close_button(ui); }));
+        shell_small(ctx, title, "notice", &mut open, |ui| { ui.label(text); }, |ui| bottom_right(ui, |ui| { ok = close_button(ui); }));
         if ok || !open { self.ui.notice = None; }
     }
 
@@ -1348,7 +1348,19 @@ pub(crate) fn win_size(ctx: &egui::Context) -> egui::Vec2 {
 /// `scroll` : le contenu défile verticalement ; sinon il gère lui-même sa hauteur (tableaux, journal).
 pub(crate) fn shell(ctx: &egui::Context, title: &str, id: &str, open: &mut bool, scroll: bool,
                     body: impl FnOnce(&mut egui::Ui), buttons: impl FnOnce(&mut egui::Ui)) {
-    let size = win_size(ctx);
+    shell_sized(ctx, title, id, open, scroll, win_size(ctx), body, buttons);
+}
+
+/// Petite fenêtre pour une question courte (Oui/Non, confirmation, message) : toujours la même petite taille.
+pub(crate) fn shell_small(ctx: &egui::Context, title: &str, id: &str, open: &mut bool,
+                          body: impl FnOnce(&mut egui::Ui), buttons: impl FnOnce(&mut egui::Ui)) {
+    let screen = ctx.screen_rect().size();
+    let size = egui::vec2((screen.x - 80.0).clamp(300.0, 520.0), (screen.y - 140.0).clamp(160.0, 230.0));
+    shell_sized(ctx, title, id, open, true, size, body, buttons);
+}
+
+fn shell_sized(ctx: &egui::Context, title: &str, id: &str, open: &mut bool, scroll: bool, size: egui::Vec2,
+               body: impl FnOnce(&mut egui::Ui), buttons: impl FnOnce(&mut egui::Ui)) {
     egui::Window::new(title).id(egui::Id::new(id)).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
         .open(open).collapsible(false).resizable(false).fixed_size(size).show(ctx, |ui| {
         ui.set_min_size(size);
