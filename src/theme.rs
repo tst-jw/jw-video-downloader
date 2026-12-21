@@ -32,7 +32,13 @@ pub fn apply(ctx: &egui::Context, theme: &str) {
         style.text_styles.insert(TextStyle::Button, FontId::new(14.0, Proportional));
         style.spacing.button_padding = egui::vec2(10.0, 5.0);
         style.spacing.item_spacing = egui::vec2(8.0, 6.0);
-        style.spacing.scroll = egui::style::ScrollStyle::solid();
+        // Barres de défilement larges et foncées, toujours visibles.
+        style.spacing.scroll = egui::style::ScrollStyle {
+            bar_width: 16.0, handle_min_length: 36.0, bar_inner_margin: 2.0, foreground_color: true,
+            dormant_background_opacity: 1.0, active_background_opacity: 1.0, interact_background_opacity: 1.0,
+            dormant_handle_opacity: 0.7, active_handle_opacity: 0.85, interact_handle_opacity: 1.0,
+            ..egui::style::ScrollStyle::solid()
+        };
         let v = &mut style.visuals;
         v.panel_fill = surface;
         v.window_fill = surface;
@@ -99,8 +105,10 @@ pub fn icon_button(ui: &mut egui::Ui, icon: Icon, text: &str, main: bool) -> egu
     response
 }
 
-/// Le logo dans la barre d'outils, réduit à 64 px (chargé une seule fois).
-pub fn logo(ui: &mut egui::Ui) {
+pub fn logo(ui: &mut egui::Ui) { logo_size(ui, 34.0); }
+
+/// Le logo réduit à 64 px (chargé une seule fois), affiché à la taille voulue.
+pub fn logo_size(ui: &mut egui::Ui, size: f32) {
     let id = egui::Id::new("logo");
     let texture = ui.ctx().data(|d| d.get_temp::<egui::TextureHandle>(id)).unwrap_or_else(|| {
         let full = include_bytes!("../assets/icon.rgba");
@@ -117,5 +125,5 @@ pub fn logo(ui: &mut egui::Ui) {
         ui.ctx().data_mut(|d| d.insert_temp(id, t.clone()));
         t
     });
-    ui.add(egui::Image::new(&texture).fit_to_exact_size(egui::vec2(34.0, 34.0)));
+    ui.add(egui::Image::new(&texture).fit_to_exact_size(egui::vec2(size, size)));
 }

@@ -28,7 +28,7 @@ pub struct Job {
     pub old: Option<PathBuf>,
 }
 
-pub struct Options { pub root: PathBuf, pub lang: String, pub sub_format: String, pub limit: u64, pub parallel: usize }
+pub struct Options { pub root: PathBuf, pub lang: String, pub sub_format: String, pub limit: u64, pub parallel: usize, pub rules: std::collections::BTreeMap<String, bool> }
 
 pub enum Event {
     /// (numéro, total, titre, octets reçus au total, octets à recevoir au total)
@@ -144,12 +144,14 @@ pub fn modified(_: &Path) -> Option<String> { None }
 
 /// Déplace l'ancienne version (et ses sous-titres) dans « _Remplacées » du dossier de sa langue,
 /// avec sa date de modification à la fin du nom, sans rien écraser.
-fn set_aside(root: &Path, target: &Path, file: &Path) -> Result<(), String> {
+fn set_aside(root: &Path, target: &Path, file: &Path, rules: &std::collections::BTreeMap<String, bool>) -> Result<(), String> {
     let mut parts = target.strip_prefix(root).unwrap_or(target).components();
     let base = match (parts.next(), parts.next()) { (Some(lang), Some(_)) => root.join(lang), _ => root.to_path_buf() };
     let dir = base.join(crate::analyse::REPLACED);
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+    // Nommée d'après le titre inscrit dans les propriétés de la vidéo ; à défaut, d'après son nom actuel.
+    let stem = crate::meta::title(file).map(|t| crate::names::safe_name(&t, rules)).filter(|t| !t.is_empty())
+        .unwrap_or_else(|| file.file_stem().unwrap_or_default().to_string_lossy().into_owned());
     let stem = modified(file).map_or(stem.clone(), |d| format!("{stem} ({d})"));
     let mut dest = stem.clone();
     let mut n = 2;
@@ -163,7 +165,7 @@ fn set_aside(root: &Path, target: &Path, file: &Path) -> Result<(), String> {
 }
 
 /// Ok(None) : interrompu. Ok(Some(reprise)) : vidéo complète.
-fn video(job: &Job, root: &Path, limit: u64, cancel: &AtomicBool, progress: &mut dyn FnMut(u64)) -> Result<Option<bool>, String> {
+fn video(job: &Job, root: &Path, rules: &std::collections::BTreeMap<String, bool>, limit: u64, cancel: &AtomicBool, progress: &mut dyn FnMut(u64)) -> Result<Option<bool>, String> {
     let dir = job.target.parent().ok_or("dossier invalide")?;
     fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let part = part_path(&job.target);
@@ -180,9 +182,9 @@ fn video(job: &Job, root: &Path, limit: u64, cancel: &AtomicBool, progress: &mut
         let len = part_len(&part);
         if job.size == 0 || len == job.size {
             if job.replace {
-                if let Some(old) = job.old.as_ref().filter(|p| p.is_file()) { set_aside(root, &job.target, old)?; }
+                if let Some(old) = job.old.as_ref().filter(|p| p.is_file()) { set_aside(root, &job.target, old, rules)?; }
                 // Un autre fichier porte déjà le nouveau nom : le garder aussi.
-                if job.target.is_file() { set_aside(root, &job.target, &job.target)?; }
+                if job.target.is_file() { set_aside(root, &job.target, &job.target, rules)?; }
             }
             fs::rename(&part, &job.target).map_err(|e| e.to_string())?;
             return Ok(Some(resumed));
@@ -233,7 +235,7 @@ pub fn run(jobs: Vec<Job>, o: Options, cancel: &AtomicBool, send: &(dyn Fn(Event
                     if last.elapsed() >= Duration::from_millis(200) { last = Instant::now(); report(); }
                 };
                 let name = file_name(&job.target);
-                match video(job, &o.root, limit, cancel, &mut progress) {
+                match video(job, &o.root, &o.rules, limit, cancel, &mut progress) {
                     Ok(Some(resumed)) => {
                         done.fetch_add(1, Ordering::Relaxed);
                         let state = if resumed { "Téléchargée (reprise)" } else { "Téléchargée" };

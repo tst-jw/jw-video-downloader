@@ -1,6 +1,23 @@
 # Historique
 
-## Prochaine version
+## 4.9.0
+- Bouton « Langue » sur la ligne des boutons principaux, à gauche de « Télécharger la sélection ».
+- Arbre des catégories : un clic ouvre ou referme la catégorie, un double-clic sélectionne toutes ses vidéos (idem pour une sous-catégorie). Boutons « Tout déplier » et « Tout replier » en bas du panneau.
+- La liste de droite invite à « Sélectionner une sous-catégorie à gauche » tant qu'aucune n'est choisie.
+- Barre d'état à jour après « Tout cocher », « Tout décocher » et « Vider la sélection » ; le nombre de vidéos cochées compte aussi celles des catégories pas encore ouvertes. « Tout décocher » vide vraiment la sélection.
+- Boutons « Cocher la liste », « Décocher la liste » et « Cocher les non téléchargées » (avec bulles d'aide) ; « Chercher dans toutes les vidéos ».
+- Barre d'état : un clic sur « Dossier racine : » ouvre les Paramètres (le chemin ouvre toujours l'Explorateur).
+- Colonne « Qualité » pour toutes les vidéos de la liste.
+- « _Remplacées » : l'ancien fichier est renommé d'après le titre lu dans les propriétés de la vidéo, avec sa date entre parenthèses à la fin.
+- « Contrôler mes fichiers » : bilan complet (identiques, mises à jour, abîmées, retirées, autre langue, non reconnues) qui s'additionne au nombre de vidéos.
+- « Nouvelles vidéos » : liste des vidéos par date de publication sur jw.org, avec les filtres Dernier jour, 7, 15 et 30 derniers jours.
+- Fenêtre « Télécharger un lien jw.org » beaucoup plus large.
+- « Rechercher une mise à jour » affiche toujours une fenêtre de résultat (mise à jour trouvée, à jour ou échec).
+- « Signaler un bug ou proposer une amélioration » : uniquement par GitHub, plus d'e-mail.
+- « À propos » simplifié et plus soigné, sans adresse e-mail.
+- Suppression : explications claires (corbeille récupérable, suppression définitive irrécupérable avec avertissement en rouge).
+- Barres de défilement plus larges et plus foncées.
+- Boutons des fenêtres touchées : en bas à droite, « Fermer » ou « Annuler » le plus à droite.
 - Moins de risques de fausse alerte de Windows Defender : la corbeille, la copie du fichier, l'ouverture des liens et des vidéos et le PDF des sous-titres par Word passent directement par Windows, sans PowerShell, rundll32 ni explorer.
 
 ## 4.8.2

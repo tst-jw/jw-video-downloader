@@ -16,13 +16,12 @@ fn encode(t: &str) -> String {
     t.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
 }
 
-/// Signalement d'un bug ou demande d'amélioration, par e-mail ou sur GitHub.
-pub fn feedback(idea: bool, text: &str, mail: bool) {
+/// Signalement d'un bug ou demande d'amélioration, sur GitHub.
+pub fn feedback(idea: bool, text: &str) {
     let subject = format!("{} {} : {}", crate::APP_NAME, crate::VERSION, if idea { "amélioration" } else { "bug" });
     // Les adresses trop longues sont refusées par Windows.
     let body = encode(&text.chars().take(1500).collect::<String>());
-    if mail { launch(&format!("mailto:redacted@example.invalid?subject={}&body={body}", encode(&subject))); }
-    else { launch(&format!("https://github.com/tst-jw/jw-video-downloader/issues/new?title={}&body={body}", encode(&subject))); }
+    launch(&format!("https://github.com/tst-jw/jw-video-downloader/issues/new?title={}&body={body}", encode(&subject)));
 }
 
 /// Copie le fichier lui-même dans le presse-papiers (à coller dans un mail ou une messagerie).

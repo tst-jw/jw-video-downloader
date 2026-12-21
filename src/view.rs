@@ -1,13 +1,13 @@
 //! La fenêtre principale : menu, arbre des catégories, liste en colonnes.
 use crate::i18n::{ic, t, tf};
-use crate::{actions, convert, api, extras, picks_of, present, set_checked, theme, treestate::State, App, Node, Row, DARK_RED, GREEN};
+use crate::{actions, convert, api, extras, picks_of, plan, present, set_checked, theme, treestate::State, App, Node, Row, DARK_RED, GREEN};
 use eframe::egui::{self, Color32, RichText};
 use egui_extras::{Column, TableBuilder};
 use std::{collections::HashMap, sync::atomic::Ordering};
 
 const DARK_ORANGE: Color32 = Color32::from_rgb(200, 100, 0);
 const LINK_BLUE: Color32 = Color32::from_rgb(0, 110, 255);
-const COLUMNS: [&str; 9] = ["Titre", "Abréviation", "Durée", "Taille", "Publiée le", "État", "Sous-titres", "Catégorie", "Nom de fichier"];
+const COLUMNS: [&str; 10] = ["Titre", "Abréviation", "Durée", "Taille", "Qualité", "Publiée le", "État", "Sous-titres", "Catégorie", "Nom de fichier"];
 
 /// Nom d'origine jw.org sans la langue ni la qualité : « pkon_F_035_r720P » -> « pkon_035 ».
 fn short(m: &api::Media, lang: &str) -> String {
@@ -22,6 +22,18 @@ fn file_name(r: &Row, s: &crate::settings::Settings) -> String {
         Some(p) => p.file_name().map_or(String::new(), |n| n.to_string_lossy().into_owned()),
         None => r.m.pick(&s.qualite, s.sous_titres).map_or(String::new(), |f| crate::names::target_name(&r.m, f, &s.regles)),
     }
+}
+
+/// Hauteur de l'image (720, 480…) : celle du fichier présent, sinon celle qui sera téléchargée.
+fn quality_of(r: &Row, s: &crate::settings::Settings) -> u32 {
+    if let Some(p) = &r.found {
+        let name = p.file_stem().map_or(String::new(), |n| n.to_string_lossy().to_lowercase());
+        if let Some(i) = name.rfind("_r") {
+            let digits: String = name[i + 2..].chars().take_while(char::is_ascii_digit).collect();
+            if let Ok(h) = digits.parse() { return h; }
+        }
+    }
+    r.m.pick(&s.qualite, s.sous_titres).map_or(0, |f| api::height(&f.label))
 }
 
 /// Les deux flèches de tri ; celle du sens actif est en couleur.
@@ -40,7 +52,28 @@ fn tone(ui: &egui::Ui, c: Color32) -> Color32 {
     if ui.visuals().dark_mode { c.lerp_to_gamma(Color32::WHITE, 0.35) } else { c }
 }
 
-enum Act { Open(String), Media(String), Checked }
+enum Act { Open(String), Media(String), Checked, CollapseAll }
+
+/// Remet à `v` le drapeau « tout déplier » de tous les nœuds.
+fn set_expand(nodes: &mut [Node], v: bool) {
+    for n in nodes {
+        n.expand = v && n.container;
+        if let Some(c) = n.children.as_mut() { set_expand(c, v); }
+    }
+}
+
+/// Referme toutes les catégories déjà lues.
+fn collapse_all(ctx: &egui::Context, nodes: &[Node]) {
+    for n in nodes {
+        if n.container {
+            let id = egui::Id::new("tree").with(&n.key);
+            let mut state = egui::collapsing_header::CollapsingState::load_with_default_open(ctx, id, false);
+            state.set_open(false);
+            state.store(ctx);
+        }
+        if let Some(c) = &n.children { collapse_all(ctx, c); }
+    }
+}
 
 fn draw(ui: &mut egui::Ui, n: &mut Node, acts: &mut Vec<Act>, selected: &str, states: &HashMap<String, State>) {
     let mut name = RichText::new(n.name.as_str());
@@ -48,9 +81,9 @@ fn draw(ui: &mut egui::Ui, n: &mut Node, acts: &mut Vec<Act>, selected: &str, st
         name = name.color(tone(ui, match s { State::None => DARK_RED, State::Partial => DARK_ORANGE, State::All => GREEN }));
     }
     if n.container {
-        let id = ui.make_persistent_id(&n.key);
+        let id = egui::Id::new("tree").with(&n.key);
         let mut state = egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, false);
-        // Double-clic : déplier tout ce qui est dessous (lu au fur et à mesure).
+        // « Tout déplier » : ouvre ce qui est dessous, au fur et à mesure de sa lecture.
         if n.expand {
             state.set_open(true);
             if let Some(c) = n.children.as_mut() {
@@ -58,13 +91,15 @@ fn draw(ui: &mut egui::Ui, n: &mut Node, acts: &mut Vec<Act>, selected: &str, st
                 n.expand = false;
             }
         }
-        let was_open = state.is_open();
-        let mut double = false;
+        let (mut single, mut double) = (false, false);
         state.show_header(ui, |ui| {
             let was = n.checked;
             ui.checkbox(&mut n.checked, "");
             if was != n.checked { let v = n.checked; set_checked(n, v); acts.push(Act::Checked); }
-            double = ui.add(egui::Label::new(name).selectable(false).sense(egui::Sense::click())).double_clicked();
+            let response = ui.add(egui::Label::new(name).selectable(false).sense(egui::Sense::click()))
+                .on_hover_cursor(egui::CursorIcon::PointingHand);
+            double = response.double_clicked();
+            single = response.clicked() && !double;
         })
         .body(|ui| {
             if n.children.is_none() && !n.loading { acts.push(Act::Open(n.key.clone())); }
@@ -73,21 +108,21 @@ fn draw(ui: &mut egui::Ui, n: &mut Node, acts: &mut Vec<Act>, selected: &str, st
                 Some(c) => for x in c { draw(ui, x, acts, selected, states); },
             }
         });
-        if double {
-            if was_open {
-                let mut state = egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, false);
-                state.set_open(false);
-                state.store(ui.ctx());
-            } else {
-                n.expand = true;
-            }
+        // Simple clic : ouvre ou referme. Double-clic : ouvre et sélectionne toutes ses vidéos.
+        if single || double {
+            let mut state = egui::collapsing_header::CollapsingState::load_with_default_open(ui.ctx(), id, false);
+            if double { state.set_open(true); } else { state.toggle(ui); }
+            state.store(ui.ctx());
         }
+        if double { set_checked(n, true); acts.push(Act::Checked); }
     } else {
         n.expand = false;
         ui.horizontal(|ui| {
             ui.add_space(18.0);
             if ui.checkbox(&mut n.checked, "").changed() { acts.push(Act::Checked); }
-            if ui.selectable_label(selected == n.key, name).clicked() { acts.push(Act::Media(n.key.clone())); }
+            let response = ui.selectable_label(selected == n.key, name);
+            if response.clicked() { acts.push(Act::Media(n.key.clone())); }
+            if response.double_clicked() { n.checked = true; acts.push(Act::Checked); }
         });
     }
 }
@@ -97,6 +132,15 @@ fn subs_color(s: &str) -> Color32 {
 }
 
 impl App {
+    /// Nombre de vidéos cochées : celles des catégories cochées (même pas encore ouvertes) et celles cochées une à une.
+    fn checked_videos(&self, picks: &[plan::Pick]) -> usize {
+        let mut set: std::collections::HashSet<&str> = std::collections::HashSet::new();
+        for p in picks { if let Some(k) = self.tree.keys(&p.key) { set.extend(k.iter().map(String::as_str)); } }
+        for k in &self.excluded { set.remove(k.as_str()); }
+        set.extend(self.chosen.keys().map(String::as_str));
+        set.len()
+    }
+
     fn sort_rows(&mut self, column: usize) {
         let asc = match self.sort { Some((c, a)) if c as usize == column => !a, _ => true };
         self.sort = Some((column as u8, asc));
@@ -106,10 +150,11 @@ impl App {
             1 => self.rows.sort_by_cached_key(|r| api::natural_key(&short(&r.m, &s.langue))),
             2 => self.rows.sort_by(|x, y| x.m.duration.total_cmp(&y.m.duration)),
             3 => self.rows.sort_by_key(|r| r.size),
-            4 => self.rows.sort_by(|x, y| x.m.published.cmp(&y.m.published)),
-            5 => self.rows.sort_by_key(|r| (r.size == 0, r.found.is_none())),
-            6 => self.rows.sort_by_key(|r| r.subs),
-            7 => self.rows.sort_by_cached_key(|r| api::natural_key(&r.path.join(", "))),
+            4 => self.rows.sort_by_key(|r| quality_of(r, s)),
+            5 => self.rows.sort_by(|x, y| x.m.published.cmp(&y.m.published)),
+            6 => self.rows.sort_by_key(|r| (r.size == 0, r.found.is_none())),
+            7 => self.rows.sort_by_key(|r| r.subs),
+            8 => self.rows.sort_by_cached_key(|r| api::natural_key(&r.path.join(", "))),
             _ => self.rows.sort_by_cached_key(|r| api::natural_key(&file_name(r, s))),
         }
         if !asc { self.rows.reverse(); }
@@ -127,21 +172,21 @@ impl App {
     }
 
     /// Entrées « À part » en bas du panneau de gauche ; la liste s'affiche dans la fenêtre.
+    /// Bouton « Langue » : sur la ligne des boutons principaux, à gauche de « Télécharger la sélection ».
     fn language_picker(&mut self, ui: &mut egui::Ui, lang_changed: &mut bool) {
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let cur = self.langs.iter().find(|l| l.code == self.s.langue).map(|l| l.label()).unwrap_or(self.s.langue.clone());
-                    // Avant la liste et l'étiquette, pour qu'elles aient la même hauteur et le même centre.
-                    ui.spacing_mut().interact_size.y = 36.0;
-                    egui::ComboBox::from_id_salt("lang").selected_text(cur).width(190.0).show_ui(ui, |ui| {
-                        ui.spacing_mut().interact_size.y = 20.0;
-                        for l in &self.langs {
-                            if ui.selectable_label(l.code == self.s.langue, l.label()).clicked() && l.code != self.s.langue {
-                                self.s.langue = l.code.clone(); *lang_changed = true;
-                            }
-                        }
-                    });
-                    ui.label(t("Langue :"));
-                });
+        let cur = self.langs.iter().find(|l| l.code == self.s.langue).map(|l| l.label()).unwrap_or(self.s.langue.clone());
+        let idle = self.busy.is_none();
+        ui.add_enabled_ui(idle, |ui| {
+            ui.spacing_mut().interact_size.y = 36.0;
+            egui::ComboBox::from_id_salt("lang").selected_text(format!("{} {}", t("Langue :"), cur)).width(230.0).show_ui(ui, |ui| {
+                ui.spacing_mut().interact_size.y = 20.0;
+                for l in &self.langs {
+                    if ui.selectable_label(l.code == self.s.langue, l.label()).clicked() && l.code != self.s.langue {
+                        self.s.langue = l.code.clone(); *lang_changed = true;
+                    }
+                }
+            }).response.on_hover_text(t("Langue des vidéos"));
+        });
     }
 
     fn aside_section(&mut self, ui: &mut egui::Ui) {
@@ -233,7 +278,7 @@ impl App {
                 .cell_layout(egui::Layout::left_to_right(egui::Align::Center))
                 .sense(egui::Sense::click())
                 .column(Column::exact(24.0));
-            for width in [320.0, 110.0, 70.0, 90.0, 100.0, 120.0, 110.0, 200.0, 360.0] {
+            for width in [320.0, 110.0, 70.0, 90.0, 80.0, 100.0, 120.0, 110.0, 200.0, 360.0] {
                 table = table.column(Column::initial(width).at_least(50.0).clip(true));
             }
             table.header(24.0, |mut header| {
@@ -268,6 +313,7 @@ impl App {
                     line.col(|ui| { ui.label(short(&r.m, &s.langue)); });
                     line.col(|ui| { let d = r.m.duration as u64; ui.label(format!("{}:{:02}", d / 60, d % 60)); });
                     line.col(|ui| { if r.size > 0 { ui.label(format!("{:.1} Mo", r.size as f64 / 1048576.0)); } });
+                    line.col(|ui| { let q = quality_of(r, s); if q > 0 { ui.label(format!("{q}p")); } });
                     line.col(|ui| {
                         let p = &r.m.published;
                         if let (Some(y), Some(m), Some(d)) = (p.get(0..4), p.get(5..7), p.get(8..10)) { ui.label(format!("{d}/{m}/{y}")); }
@@ -311,15 +357,12 @@ impl eframe::App for App {
             egui::menu::bar(ui, |ui| self.menu(ui));
         });
         egui::TopBottomPanel::top("tools").frame(theme::bar(ctx)).show(ctx, |ui| {
-            let mut fits = false;
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 theme::logo(ui);
                 ui.add_space(6.0);
+                self.language_picker(ui, &mut lang_changed);
                 self.action_buttons(ui);
-                // Sur une fenêtre étroite, la langue passe à la ligne au lieu d'être recouverte.
-                if ui.available_width() >= 340.0 { fits = true; self.language_picker(ui, &mut lang_changed); }
             });
-            if !fits { ui.horizontal(|ui| self.language_picker(ui, &mut lang_changed)); }
         });
         egui::TopBottomPanel::bottom("bottom").frame(theme::bar(ctx)).show(ctx, |ui| {
             ui.horizontal(|ui| {
@@ -328,8 +371,14 @@ impl eframe::App for App {
                 }
                 let mut picks = Vec::new();
                 picks_of(&self.roots, &[], &mut picks);
-                let (sel, cats) = (self.chosen.len(), picks.len());
-                ui.label(tf("{0}   |   Cochées : {1} vidéo(s), {2} catégorie(s)   |   Dossier racine :", &[&self.status, &sel, &cats]));
+                let (sel, cats) = (self.checked_videos(&picks), picks.len());
+                let text = if self.status.is_empty() { tf("Cochées : {0} vidéo(s), {1} catégorie(s)   |   ", &[&sel, &cats]) }
+                    else { tf("{0}   |   Cochées : {1} vidéo(s), {2} catégorie(s)   |   ", &[&self.status, &sel, &cats]) };
+                ui.label(text);
+                // Un clic sur « Dossier racine : » ouvre les Paramètres, sans aspect de lien.
+                let label = ui.add(egui::Label::new(t("Dossier racine :")).selectable(false).sense(egui::Sense::click()))
+                    .on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(t("Changer le dossier racine dans les Paramètres"));
+                if label.clicked() && self.busy.is_none() { self.open_settings(0); }
                 if ui.link(&self.s.dossier).on_hover_text(t("Ouvrir le dossier racine")).clicked() { extras::open(std::path::Path::new(self.s.dossier.trim())); }
             });
         });
@@ -340,12 +389,27 @@ impl eframe::App for App {
                 if ui.button(ic("☑", "Tout cocher")).clicked() { all = Some(true); }
                 if ui.button(ic("☐", "Tout décocher")).clicked() { all = Some(false); }
                 if let Some(v) = all {
-                    for n in &mut self.roots { set_checked(n, v); }
+                    // Toutes les vidéos de toutes les catégories (même celles pas encore ouvertes).
+                    if v {
+                        for n in &mut self.roots { set_checked(n, true); }
+                        self.excluded.clear();
+                        // Une liste libre (recherche, liens…) : ses vidéos sont cochées une à une.
+                        if self.rows_key.is_empty() { for r in &self.rows { self.chosen.insert(r.m.key.clone(), (r.m.clone(), r.path.clone())); } }
+                        self.status.clear();
+                    } else { self.clear_selection(); self.status.clear(); }
                     acts.push(Act::Checked);
                 }
-                if ui.button(ic("✖", "Vider la sélection")).clicked() { self.clear_selection(); }
+                if ui.button(ic("✖", "Vider la sélection")).clicked() { self.clear_selection(); self.status.clear(); }
             });
             ui.separator();
+            // Tout en bas du panneau : « Tout déplier » puis « Tout replier » (le plus à droite).
+            egui::TopBottomPanel::bottom("tree_buttons").frame(egui::Frame::none()).show_separator_line(false).show_inside(ui, |ui| {
+                ui.add_space(4.0);
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button(ic("▴", "Tout replier")).on_hover_text(t("Referme toutes les catégories")).clicked() { acts.push(Act::CollapseAll); }
+                    if ui.button(ic("▾", "Tout déplier")).on_hover_text(t("Ouvre toutes les catégories et sous-catégories")).clicked() { set_expand(&mut self.roots, true); }
+                });
+            });
             self.aside_section(ui);
             egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
                 let cur = self.current.clone();
@@ -359,9 +423,9 @@ impl eframe::App for App {
             if let Some(name) = self.aside_view { self.aside_table(ui, name); return; }
             ui.horizontal_wrapped(|ui| {
                 let f = self.ui.filter.clone();
-                if ui.button(ic("☑", "Cocher les vidéos")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = true; } }
-                if ui.button(ic("☐", "Décocher les vidéos")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = false; } }
-                if ui.button(ic("⬇", "Cocher à télécharger")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = r.found.is_none() && r.size > 0; } }
+                if ui.button(ic("☑", "Cocher la liste")).on_hover_text(t("Coche toutes les vidéos affichées dans la liste")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = true; } }
+                if ui.button(ic("☐", "Décocher la liste")).on_hover_text(t("Décoche toutes les vidéos affichées dans la liste")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = false; } }
+                if ui.button(ic("⬇", "Cocher les non téléchargées")).on_hover_text(t("Coche seulement les vidéos de la liste qui ne sont pas encore dans votre dossier")).clicked() { for r in self.rows.iter_mut().filter(|r| extras::matches(&r.m.title, &f)) { r.checked = r.found.is_none() && r.size > 0; } }
                 if ui.button(ic("✖", "Vider la sélection")).clicked() { self.clear_selection(); }
                 if ui.button(ic("🗑", "Supprimer les fichiers cochés…")).clicked() { ui.ctx().data_mut(|d| d.insert_temp(actions::many_id(), true)); }
                 if ui.button(ic("🔄", "Relire le dossier")).clicked() {
@@ -371,7 +435,11 @@ impl eframe::App for App {
             });
             ui.separator();
             self.filter_bar(ui);
-            self.table(ui);
+            if self.rows.is_empty() && self.current.is_empty() {
+                ui.centered_and_justified(|ui| { ui.label(egui::RichText::new(t("Sélectionnez une sous-catégorie à gauche")).size(16.0).weak()); });
+            } else {
+                self.table(ui);
+            }
         });
 
         self.keep_rows();
@@ -381,6 +449,7 @@ impl eframe::App for App {
                 Act::Open(k) => self.load_children(&k),
                 Act::Media(k) => { self.aside_view = None; self.load_media(&k); }
                 Act::Checked => {}
+                Act::CollapseAll => { set_expand(&mut self.roots, false); collapse_all(ctx, &self.roots); }
             }
         }
         if ctx.input(|i| i.viewport().close_requested()) { let _ = self.s.save(); }

@@ -10,6 +10,7 @@ mod export;
 mod i18n;
 mod extras;
 mod md5;
+mod meta;
 mod names;
 mod plan;
 mod present;
@@ -52,7 +53,7 @@ enum Msg {
     Planned(Vec<download::Job>),
     Failed(String),
     Found(extras::Videos, String, bool),
-    News(extras::Videos, Option<analyse::Report>),
+    News(extras::Videos, Option<analyse::Report>, usize),
     Analysis(Result<analyse::Report, String>),
     /// (résultat, demandé par l'utilisateur)
     Update(Result<Option<update::Release>, String>, bool),
@@ -146,7 +147,7 @@ impl App {
         update::clean();
         actions::restored(&a.s.dossier);
         if a.s.maj { a.check_update(false); }
-        match a.s.scan_demarrage.as_str() { "toujours" => a.start_news(), "demander" => a.ui.ask_news = true, _ => {} }
+        match a.s.scan_demarrage.as_str() { "toujours" => a.start_news(true), "demander" => a.ui.ask_news = true, _ => {} }
         a
     }
 
@@ -251,8 +252,9 @@ impl App {
             match msg {
                 Msg::Update(r, asked) => match r {
                     Ok(Some(release)) => self.ui.update = Some(release),
-                    Ok(None) => if asked { self.status = tf("Vous avez la dernière version ({0}).", &[&VERSION]); },
-                    Err(e) => if asked { self.status = tf("Recherche de mise à jour impossible : {0}", &[&e]); },
+                    // Demandée par l'utilisateur : une fenêtre de résultat s'ouvre toujours.
+                    Ok(None) => if asked { self.ui.notice = Some((t("Mise à jour"), tf("Vous avez la dernière version ({0}).", &[&VERSION]))); },
+                    Err(e) => if asked { self.ui.notice = Some((t("Mise à jour"), tf("Recherche de mise à jour impossible : {0}", &[&e]))); },
                 },
                 Msg::Updated(r) => match r {
                     Ok(()) => self.ctx.send_viewport_cmd(egui::ViewportCommand::Close),
@@ -288,11 +290,11 @@ impl App {
                 Msg::Planned(jobs) => { self.busy = None; self.planned(jobs); }
                 Msg::Failed(m) => { self.busy = None; self.status = m; }
                 Msg::Found(list, m, check) => { self.busy = None; self.show_list(list, m, check); }
-                Msg::News(list, updated) => { self.busy = None; self.news(list, updated); }
+                Msg::News(list, updated, since) => { self.busy = None; self.news(list, updated, since); }
                 Msg::Analysis(r) => {
                     self.busy = None;
                     match r {
-                        Ok(r) => { self.status = r.summary.clone(); self.flag(&r); self.report = Some(r); }
+                        Ok(r) => { self.status = r.summary.replace('\n', "  ");  self.flag(&r); self.report = Some(r); }
                         Err(e) => self.status = tf("Analyse arrêtée : {0}", &[&e]),
                     }
                 }

@@ -7,7 +7,7 @@
 
 ## 2. Choisir et télécharger
 - À gauche, cliquez sur une sous-catégorie pour afficher ses vidéos.
-- Un double-clic sur une catégorie déplie tout ce qu'elle contient.
+- Un clic sur une catégorie l'ouvre ou la referme ; un double-clic sélectionne toutes ses vidéos. « Tout déplier » et « Tout replier » sont en bas du panneau.
 - Cochez des vidéos, des sous-catégories ou des catégories entières. Les cases sont gardées quand vous changez de catégorie.
 - Cliquez sur « Télécharger la sélection », vérifiez la taille et la place libre, puis confirmez.
 - « Arrêter » interrompt ; la prochaine fois, le téléchargement reprend où il en était.
@@ -39,8 +39,8 @@
 
 ## 7. Liens, recherche et nouveautés
 - « Outils > Télécharger un lien jw.org » : collez des liens de vidéos ou de catégories.
-- « Filtrer » réduit la liste ; « Chercher dans tout jw.org » cherche dans tout le catalogue.
-- « Outils > Nouvelles vidéos » montre les vidéos apparues depuis votre dernière visite.
+- « Filtrer » réduit la liste ; « Chercher dans toutes les vidéos » cherche dans tout le catalogue.
+- « Outils > Nouvelles vidéos » montre les vidéos publiées sur jw.org ces derniers jours (dernier jour, 7, 15 ou 30 jours).
 
 ## 8. Exports PDF et Excel
 - « Fichier > Exporter une liste… » : choisissez les vidéos, le format et le dossier.

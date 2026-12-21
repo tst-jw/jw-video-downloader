@@ -39,6 +39,9 @@ pub fn load(s: &Settings) -> TreeData {
 }
 
 impl TreeData {
+    /// Clés de toutes les vidéos sous une catégorie ou une sous-catégorie.
+    pub fn keys(&self, node: &str) -> Option<&Vec<String>> { self.nodes.get(node) }
+
     pub fn states(&self, s: &Settings, index: &present::Index) -> HashMap<String, State> {
         let here: HashSet<&str> = self.media.iter()
             .filter(|(_, m)| m.pick(&s.qualite, s.sous_titres).map_or(false, |f| present::find(index, &f.url, f.filesize).is_some()))
