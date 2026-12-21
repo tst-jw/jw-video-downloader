@@ -307,7 +307,7 @@ impl App {
     }
 
     /// Une opération longue commence : la fenêtre « Activité » s'ouvre si le réglage le demande, sinon elle reste à un clic.
-    fn begin_activity(&mut self, what: &str) {
+    pub(crate) fn begin_activity(&mut self, what: &str) {
         self.ui.logging = true;
         self.ui.log_progress = false;
         if self.s.activite_auto { self.ui.activity = true; }
@@ -1147,6 +1147,7 @@ impl App {
                             if let Some(p) = rfd::FileDialog::new().add_filter("exe", &["exe"]).pick_file() { s.editeur = p.display().to_string(); }
                         }
                     });
+                    crate::subgen::settings_ui(ui, s);
                     }
                     3 => {
                     for (key, name) in [

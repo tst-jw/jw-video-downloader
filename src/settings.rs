@@ -50,6 +50,10 @@ pub struct Settings {
     pub langue_interface: String,
     /// systeme / clair / sombre
     pub theme: String,
+    /// Sous-titres automatiques (Whisper) : modèle « base » (rapide) ou « small » (précis).
+    pub whisper_modele: String,
+    /// Mots à privilégier (orthographe reprise par Whisper), séparés par des virgules.
+    pub whisper_mots: String,
     /// Code -> nom, lu sur jw.org au démarrage.
     #[serde(skip)]
     pub noms_langues: BTreeMap<String, String>,
@@ -93,6 +97,8 @@ impl Default for Settings {
             journal: true,
             journal_format: "csv".into(),
             activite_auto: true,
+            whisper_modele: "small".into(),
+            whisper_mots: crate::subgen::WORDS.into(),
             noms_langues: BTreeMap::new(),
         }
     }

@@ -71,6 +71,7 @@ Le **clic droit** agit sur toutes les lignes sélectionnées.
 - **Télécharger** : grisé si les vidéos sont déjà téléchargées.
 - **Copier les liens jw.org** (**Ctrl+C**).
 - **Supprimer…** (**Suppr**).
+- **Générer les sous-titres** : seulement pour les vidéos téléchargées qui n'ont aucun sous-titre. Voir la section « Sous-titres automatiques ».
 
 ### Actions pour une seule vidéo
 
@@ -85,7 +86,7 @@ Ces actions sont grisées si plusieurs lignes sont sélectionnées. Une bulle in
 
 **Faites un clic droit sur une ligne** pour ouvrir le menu. Si la ligne n'était pas sélectionnée, elle est d'abord sélectionnée seule. Le menu propose : **Ouvrir dans JW Library**, **Copier le lien JW Library**, **Ouvrir sur jw.org**, **Copier le(s) lien(s) jw.org**, **Envoyer le(s) lien(s) par e-mail**, **Télécharger**.
 
-Si la vidéo est présente sur votre ordinateur, il ajoute : **Ouvrir la vidéo**, **Ouvrir les sous-titres**, **Convertir les sous-titres…**, **Copier le fichier** (pour l'envoyer), **Afficher le fichier dans le dossier** et **Supprimer du dossier racine…**.
+Si la vidéo est présente sur votre ordinateur, il ajoute : **Générer les sous-titres** (grisé si la vidéo a déjà des sous-titres, sur jw.org ou sur le PC), **Ouvrir la vidéo**, **Ouvrir les sous-titres**, **Convertir les sous-titres…**, **Copier le fichier** (pour l'envoyer), **Afficher le fichier dans le dossier** et **Supprimer du dossier racine…**.
 
 ## 🎨 | Couleurs et colonnes
 
@@ -102,7 +103,7 @@ Passez la souris sur une catégorie : une bulle donne les chiffres, par exemple 
 - **Titre** : bleu et souligné si la vidéo est présente. **Cliquez dessus** pour l'ouvrir.
 - **Abréviation**, **Durée**, **Taille**, **Qualité**, **Publiée le**.
 - **État** : « Présente » en vert, « À télécharger » en rouge.
-- **Sous-titres** : « Téléchargés » (un lien qui ouvre le fichier), « Disponibles » ou « Aucun ».
+- **Sous-titres** : « Téléchargés » (un lien qui ouvre le fichier), « **Générés** » en **violet** (créés par Whisper sur votre PC, un lien qui ouvre le fichier), « Disponibles » ou « Aucun ».
 - **Catégorie** et **Nom de fichier**.
 
 **Cliquez sur le titre d'une colonne** pour trier la liste. Une flèche indique le sens du tri. **Faites glisser le bord d'une colonne** pour la redimensionner. **Faites glisser le bord du panneau de gauche** pour l'agrandir.
@@ -228,6 +229,43 @@ Les sous-titres peuvent être téléchargés dans un fichier séparé.
 - **Choisissez un fichier** .srt ou .vtt, puis Word ou PDF. Le document est créé à côté du fichier.
 - **Cochez « Retirer les minutages »** si vous voulez seulement le texte.
 
+## 🎙 | Sous-titres automatiques
+
+Certaines vidéos n'ont aucun sous-titre sur jw.org. L'application peut les créer elle-même avec **Whisper**, un logiciel de reconnaissance de la parole intégré au programme. Tout se passe sur votre PC : rien n'est envoyé sur internet.
+
+### Créer les sous-titres
+
+- **Sélectionnez** une ou plusieurs vidéos téléchargées qui n'ont aucun sous-titre.
+- **Faites un clic droit › Générer les sous-titres**.
+- L'entrée est **grisée** si la vidéo n'est pas téléchargée, ou si elle a déjà des sous-titres (sur jw.org ou sur le PC). Une bulle explique pourquoi.
+- Vous pouvez sélectionner plusieurs vidéos à la fois : seules celles sans sous-titres sont traitées.
+- Un fichier **.srt** est créé à côté de la vidéo, **avec le même nom**. Il suit la vidéo comme les autres sous-titres.
+- Dans la colonne **Sous-titres**, la vidéo affiche « **Générés** » en **violet**. **Cliquez dessus** pour ouvrir le fichier.
+
+### Suivre le travail
+
+- La fenêtre **Activité** (bouton **Activités** en haut, ou **Ctrl+J**) montre chaque vidéo, la durée du son, puis le fichier créé. La barre de progression avance en pour cent.
+- **Échap**, ou **Annuler l'opération** dans la fenêtre Activité, arrête le travail. Les fichiers déjà créés sont gardés.
+- Comptez environ la durée de la vidéo avec le modèle Précis, beaucoup moins avec le modèle Rapide. Cela dépend de votre ordinateur.
+
+### Le modèle
+
+La première fois, l'application télécharge le **modèle** de Whisper, une seule fois. Il est rangé dans votre dossier utilisateur (AppData\Local\JW-Video-Downloader\Whisper).
+
+- **Précis** (environ 490 Mo, conseillé) : bien meilleur, environ 3 fois plus lent.
+- **Rapide** (environ 150 Mo) : plus léger, mais plus d'erreurs.
+
+Le choix se fait dans **Paramètres › Sous-titres**. Le bouton **Supprimer le modèle** libère la place sur le disque ; il sera téléchargé à nouveau au prochain usage.
+
+### Mots à privilégier
+
+Dans **Paramètres › Sous-titres**, la liste **Mots à privilégier** donne à Whisper l'orthographe des noms propres : Jéhovah, Béthel, livres de la Bible, etc. Séparez les mots par des virgules et gardez la liste courte (une cinquantaine de mots au plus). **Liste par défaut** la remet comme au départ.
+
+### À savoir
+
+- Whisper fait parfois des erreurs, surtout avec la musique ou plusieurs voix. Relisez les sous-titres : **Ouvrir les sous-titres** les ouvre dans votre éditeur.
+- La langue est celle choisie avec le bouton **Langue : …**.
+
 ## 🗑 | Supprimer des vidéos
 
 **Sélectionnez** les lignes, puis appuyez sur **Suppr**. Vous pouvez aussi utiliser le clic droit : **Supprimer du dossier racine…**.
@@ -263,7 +301,7 @@ Pour le PDF, vous choisissez aussi son contenu : titre, date, dossier racine, r�
 
 - **Téléchargement** : dossier racine, qualité, sous-titres incrustés, téléchargements simultanés, limite de vitesse et Audiodescription.
 - **Rangement** : où ranger les sous-dossiers. Choisissez tout à la racine, « Catégorie, Sous-catégorie », Catégorie puis Sous-catégorie, catégorie seulement, ou un modèle personnalisé. Les balises sont {Catégorie}, {Sous-catégorie}, {Année} et {Langue}. Un exemple s'affiche.
-- **Sous-titres** : fichier séparé (.srt ou .vtt) et éditeur de sous-titres.
+- **Sous-titres** : fichier séparé (.srt ou .vtt), éditeur de sous-titres, et sous-titres automatiques (modèle Whisper Rapide ou Précis, bouton **Supprimer le modèle**, mots à privilégier).
 - **Renommage** : règles de nommage des fichiers, avec un aperçu. **Règles par défaut** les remet à zéro.
 - **Démarrage** : rechercher une nouvelle version, signaler les nouvelles vidéos, rechercher sur jw.org. Pour chacun : toujours demander, toujours ou jamais.
 - **Journal** : ouvrir la fenêtre Activité toute seule ou non, et format du journal des opérations (CSV, TXT ou HTML).

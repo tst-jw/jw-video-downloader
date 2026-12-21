@@ -1,0 +1,9 @@
+# Options de compilation de whisper.cpp (lues par whisper-rs-sys).
+# GGML_NATIVE=OFF : ne pas viser le processeur de la machine de compilation (GitHub),
+# sinon le programme pourrait planter sur un PC plus ancien. AVX2 : tous les PC depuis 2013 environ.
+[env]
+GGML_NATIVE = "OFF"
+GGML_AVX = "ON"
+GGML_AVX2 = "ON"
+GGML_FMA = "ON"
+GGML_F16C = "ON"

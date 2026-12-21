@@ -169,7 +169,7 @@ fn draw(ui: &mut egui::Ui, n: &mut Node, acts: &mut Vec<Act>, selected: &str, st
 }
 
 fn subs_color(s: &str) -> Color32 {
-    match s { "Téléchargés" => GREEN, "Disponibles" => DARK_RED, _ => Color32::GRAY }
+    match s { "Téléchargés" => GREEN, "Générés" => crate::subgen::VIOLET, "Disponibles" => DARK_RED, _ => Color32::GRAY }
 }
 
 impl App {
@@ -419,16 +419,19 @@ impl App {
                         else { ui.label(RichText::new(t("À télécharger")).color(tone(ui, DARK_RED))).on_hover_text(t("Pas encore dans votre dossier")); }
                     });
                     line.col(|ui| {
-                        let file = if r.subs == "Téléchargés" { r.found.as_deref().and_then(convert::subtitle_of) } else { None };
+                        let file = if matches!(r.subs, "Téléchargés" | "Générés") { r.found.as_deref().and_then(convert::subtitle_of) } else { None };
                         let text = RichText::new(t(r.subs)).color(tone(ui, subs_color(r.subs)));
                         match file {
                             Some(f) => {
-                                let link = egui::Label::new(text.color(LINK_BLUE).underline()).sense(egui::Sense::click());
-                                if ui.add(link).on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(t("Ouvrir les sous-titres")).clicked() { convert::edit(s, &f); }
+                                // « Générés » (Whisper) garde son violet ; « Téléchargés » passe en bleu de lien.
+                                let generated = r.subs == "Générés";
+                                let link = egui::Label::new(if generated { text.underline() } else { text.color(LINK_BLUE).underline() }).sense(egui::Sense::click());
+                                let tip = if generated { t("Sous-titres générés automatiquement par Whisper, sur ce PC. Cliquer pour les ouvrir.") } else { t("Ouvrir les sous-titres") };
+                                if ui.add(link).on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(tip).clicked() { convert::edit(s, &f); }
                             }
                             None => { ui.label(text).on_hover_text(match r.subs {
                                 "Disponibles" => t("jw.org propose des sous-titres, pas encore téléchargés"),
-                                _ => t("Pas de sous-titres sur jw.org pour cette vidéo"),
+                                _ => t("Pas de sous-titres sur jw.org pour cette vidéo. Une fois téléchargée : clic droit › Générer les sous-titres (Whisper)."),
                             }); }
                         }
                     });

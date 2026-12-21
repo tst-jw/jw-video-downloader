@@ -1,5 +1,13 @@
 # Historique
 
+## 4.13.0
+- Sous-titres automatiques avec Whisper, intégré au programme (rien à installer, rien n'est envoyé sur internet) : « Générer les sous-titres » dans le clic droit, pour une ou plusieurs vidéos téléchargées qui n'ont aucun sous-titre (grisé sinon, avec la raison en bulle). Le fichier .srt est créé à côté de la vidéo, au même nom.
+- Le son est lu par Windows lui-même (Media Foundation), sans programme externe.
+- Colonne Sous-titres : « Générés » en violet pour ces sous-titres, avec un lien qui ouvre le fichier.
+- Le travail se suit dans la fenêtre Activité (vidéo par vidéo, pourcentage, Annuler).
+- Paramètres › Sous-titres : modèle Rapide (environ 150 Mo) ou Précis (environ 490 Mo, conseillé), téléchargé au premier usage, bouton « Supprimer le modèle », liste de mots à privilégier (Jéhovah, livres de la Bible…).
+- Guide : nouvelle section « Sous-titres automatiques ».
+
 ## 4.12.0
 - Toutes les fenêtres ont maintenant la même taille (adaptée à l'écran), les boutons toujours visibles en bas à droite et le contenu qui défile. Le Guide ne change plus de taille d'une section à l'autre.
 - Barres de défilement plus fines, dans toutes les fenêtres.

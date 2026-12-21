@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod actions;
+mod audio;
 mod analyse;
 mod api;
 mod catalog;
@@ -19,10 +20,12 @@ mod plan;
 mod present;
 mod settings;
 mod subs;
+mod subgen;
 mod theme;
 mod treestate;
 mod verify;
 mod view;
+mod whisper;
 mod win;
 use crate::i18n::{t, tf};
 use api::{Language, Media};
@@ -61,6 +64,8 @@ enum Msg {
     /// (résultat, demandé par l'utilisateur)
     Update(Result<Option<update::Release>, String>, bool),
     Updated(Result<(), String>),
+    /// Sous-titres automatiques (Whisper).
+    Subgen(subgen::Event),
 }
 
 /// `checked` : case cochée (à télécharger) ; `selected` : ligne surlignée (les actions portent sur elle).
@@ -223,7 +228,8 @@ impl App {
             let f = r.m.pick(&self.s.qualite, self.s.sous_titres);
             r.found = f.and_then(|f| present::find(&self.index, &f.url, f.filesize).map(|p| p.to_path_buf()));
             let available = r.m.files.iter().any(|f| f.subtitles.as_ref().map_or(false, |s| !s.url.is_empty()));
-            r.subs = if r.found.as_ref().map_or(false, |p| ["srt", "vtt"].iter().any(|x| p.with_extension(x).exists())) { "Téléchargés" }
+            let file = r.found.as_deref().and_then(convert::subtitle_of);
+            r.subs = if let Some(f) = file { if whisper::is_generated(&f) { "Générés" } else { "Téléchargés" } }
                 else if available { "Disponibles" } else { "Aucun" };
             r.size = f.map_or(0, |f| f.filesize);
         }
@@ -341,6 +347,7 @@ impl App {
                     if self.last_download != line { self.last_download = line.clone(); self.note(tf("Téléchargement {0}", &[&line])); }
                     self.status = line;
                 }
+                Msg::Subgen(e) => self.on_subgen(e),
                 Msg::Download(download::Event::Finished(msg)) => {
                     self.busy = None;
                     self.index = present::scan(&self.s.dossier);
