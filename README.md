@@ -8,7 +8,7 @@
 
 Choisissez une catégorie, cochez, téléchargez. L'application range, renomme et vérifie vos fichiers pour vous.
 
-[![Télécharger](https://img.shields.io/github/v/release/tst-jw/jw-video-downloader?label=T%C3%A9l%C3%A9charger&style=for-the-badge&color=2e7d32)](https://github.com/tst-jw/jw-video-downloader/releases/latest)
+[![Télécharger](https://img.shields.io/badge/T%C3%A9l%C3%A9charger-derni%C3%A8re%20version-2e7d32?style=for-the-badge)](https://github.com/tst-jw/jw-video-downloader/releases/latest)
 &nbsp;
 ![Windows 10 et 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white)
 &nbsp;
