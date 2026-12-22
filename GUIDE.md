@@ -44,7 +44,7 @@ Tout en bas :
 - **Cliquez sur « Dossier racine : »** pour ouvrir les Paramètres.
 - **Cliquez sur le chemin** pour l'ouvrir dans l'Explorateur.
 
-Les autres fenêtres (Paramètres, Activité, Guide, Nouvelles vidéos…) s'ouvrent par-dessus, au centre. Les grandes ont toutes la même taille ; les questions courtes sont en petite fenêtre, et quelques-unes (Convertir, les deux fenêtres de suppression, À propos) en taille moyenne. Les boutons sont toujours en bas à droite : **Fermer** ou **Annuler** est toujours le plus à droite. Si le contenu est long, une barre de défilement apparaît.
+Les autres fenêtres (Paramètres, Activité, Guide, Nouvelles vidéos…) s'ouvrent par-dessus, au centre. Les grandes ont toutes la même taille ; les questions courtes (Convertir, Supprimer une vidéo) sont en petite fenêtre, et quelques-unes (Exporter, Supprimer plusieurs fichiers, Supprimer les journaux, Bug ou amélioration, À propos) en taille moyenne. Les boutons sont toujours en bas à droite : **Fermer** ou **Annuler** est toujours le plus à droite. Si le contenu est long, une barre de défilement apparaît.
 
 ## ☑ | Choisir des vidéos (cocher)
 
@@ -55,7 +55,7 @@ Cocher une vidéo, c'est dire : « je veux la télécharger ». Les cases coché
 - **Cliquez sur une catégorie** pour l'ouvrir ou la refermer.
 - **Cliquez sur une sous-catégorie** pour afficher ses vidéos à droite.
 - **Double-cliquez sur une sous-catégorie** pour cocher toutes ses vidéos (celles de cette sous-catégorie seulement). Le double-clic ne fait rien sur une catégorie.
-- **Tout cocher**, **Tout décocher**, **Tout déplier** et **Tout replier** sont côte à côte, juste au-dessus de « Vidéos à part ».
+- **Tout cocher**, **Tout décocher**, **Tout déplier** et **Tout replier** sont côte à côte, à gauche, **juste au-dessus de l'arbre des catégories**.
 
 ### Dans la liste de droite
 
@@ -114,7 +114,7 @@ Passez la souris sur une catégorie : une bulle donne les chiffres, par exemple 
 ### Les colonnes de la liste
 
 - **Titre** : bleu et souligné si la vidéo est présente. **Cliquez dessus** pour l'ouvrir.
-- **Abréviation**, **Durée**, **Taille**, **Qualité**, **Publiée le**.
+- **Abréviation**, **Durée**, **Taille**, **Qualité**, **Publiée le** et **Mise à jour le** (la date où jw.org a remplacé la vidéo ; vide si elle n'a jamais été remplacée).
 - **État** : « Présente » en vert, « À télécharger » en rouge.
 - **Sous-titres** : « Téléchargés » (un lien qui ouvre le fichier), « **Générés** » en **violet** (créés par Whisper sur votre PC, un lien qui ouvre le fichier), « Disponibles » ou « Aucun ».
 - **Catégorie** et **Nom de fichier**.
@@ -166,6 +166,7 @@ Un lien qui contient « wtlocale » change aussi la langue des vidéos.
 Cette fonction vous montre ce qui vient d'être publié sur jw.org.
 
 - **Cliquez sur Nouvelles vidéos** (**Ctrl+N**), ou ouvrez **Outils › Nouvelles vidéos**.
+- **Choisissez ce que vous voulez voir** : **Nouvelles** (vidéos publiées) ou **Mises à jour** (vidéos remplacées par jw.org).
 - **Choisissez la période** : Dernier jour, 7, 15 ou 30 derniers jours.
 - Les vidéos sont classées par date de publication.
 - **Cliquez sur Les afficher dans la liste** pour les voir dans la fenêtre principale et les cocher.
@@ -183,6 +184,8 @@ L'application reconnaît chaque vidéo d'abord par son nom d'origine, puis par s
 - **Mettre les doublons** dans « _Doublons ».
 - **Mettre les vidéos retirées** de jw.org dans « _Retirées de jw.org ».
 - **Traiter les vidéos non reconnues**.
+- **Ranger dans « _Hors catalogue »** les vidéos publiées sur jw.org mais absentes des catégories (par exemple une aide du site).
+- **Renommer les vidéos « à part »** : les fichiers de « _Remplacées » et de « _Retirées de jw.org » reçoivent le même nom que les autres, « Titre (code) », avec leur date à la fin. Le titre vient du catalogue de jw.org, sinon de la mémoire de l'outil, sinon des propriétés de la vidéo.
 
 Seules les **lignes cochées** sont appliquées. Décochez ce que vous ne voulez pas changer.
 
@@ -195,7 +198,8 @@ Pour une vidéo non reconnue, **cliquez sur Modifier le titre…** et indiquez s
 **Cliquez sur Contrôler mes fichiers** (**Ctrl+K**) pour vérifier vos vidéos. L'application les compare à jw.org et affiche un bilan.
 
 - **Identiques** : tout va bien.
-- **Mises à jour** : une version plus récente existe sur jw.org.
+- **Mises à jour** : une version plus récente existe sur jw.org. La date de mise à jour est indiquée.
+- **Hors catalogue** : publiées sur jw.org mais hors des catégories (comptées à part).
 - **Abîmées** : le fichier est endommagé.
 - **Retirées** : la vidéo n'est plus sur jw.org.
 - **Autre langue** et **Non reconnues**.
@@ -270,6 +274,13 @@ La première fois, l'application télécharge le **modèle** de Whisper, une seu
 
 Le choix se fait dans **Paramètres › Sous-titres**. Le bouton **Supprimer le modèle** libère la place sur le disque ; il sera téléchargé à nouveau au prochain usage.
 
+### Transcrire une vidéo qui n'est pas dans les listes
+
+- **Ouvrez Outils › Transcription d'une vidéo…**
+- **Cliquez sur Parcourir** et choisissez un fichier du disque (mp4, m4v, mov, mp3, m4a, wav ou wma).
+- **Choisissez où ranger le .srt** : « Au même endroit que la vidéo » ou « Dans un autre dossier ».
+- **Cliquez sur Transcrire** (bouton violet). Si un sous-titre du même nom existe déjà, il n'est jamais écrasé : le nouveau reçoit « (2) ».
+
 ### Mots à privilégier
 
 Dans **Paramètres › Sous-titres**, la liste **Mots à privilégier** donne à Whisper l'orthographe des noms propres : Jéhovah, Béthel, livres de la Bible, etc. Séparez les mots par des virgules et gardez la liste courte (une cinquantaine de mots au plus). **Liste par défaut** la remet comme au départ.
@@ -313,16 +324,18 @@ Pour le PDF, vous choisissez aussi son contenu : titre, date, dossier racine, r�
 **Ouvrez Paramètres › Paramètres…** (**Ctrl+,**). La fenêtre a plusieurs onglets.
 
 - **Téléchargement** : dossier racine, qualité, sous-titres incrustés, téléchargements simultanés, limite de vitesse et Audiodescription.
-- **Rangement** : où ranger les sous-dossiers. Choisissez tout à la racine, « Catégorie, Sous-catégorie », Catégorie puis Sous-catégorie, catégorie seulement, ou un modèle personnalisé. Les balises sont {Catégorie}, {Sous-catégorie}, {Année} et {Langue}. Un exemple s'affiche.
+- **Rangement** (icône classeur) : où ranger les sous-dossiers. Choisissez tout à la racine, « Catégorie, Sous-catégorie », Catégorie puis Sous-catégorie, catégorie seulement, ou un modèle personnalisé. Les balises sont {Catégorie}, {Sous-catégorie}, {Année} et {Langue}. Un exemple s'affiche.
 - **Sous-titres** : fichier séparé (.srt ou .vtt), éditeur de sous-titres, et sous-titres automatiques (modèle Whisper Rapide ou Précis, bouton **Supprimer le modèle**, mots à privilégier).
 - **Renommage** : règles de nommage des fichiers, avec un aperçu. **Règles par défaut** les remet à zéro.
 - **Démarrage** : rechercher une nouvelle version, signaler les nouvelles vidéos, rechercher sur jw.org. Pour chacun : toujours demander, toujours ou jamais.
-- **Journal** : ouvrir la fenêtre Activité toute seule ou non, et format du journal des opérations (CSV, TXT ou HTML).
+- **Journal** : ouvrir la fenêtre Activité toute seule ou non, et format du journal des opérations (CSV, TXT ou HTML). Deux fichiers sont gardés, chacun avec son **emplacement affiché** : le **journal des opérations** (téléchargements, sous-titres, déplacements, erreurs) et le **journal des activités** (ce que montre la fenêtre Activité). **Choisir un autre dossier…** change l'emplacement, **Dossier par défaut** revient au départ, **Ouvrir le dossier** l'affiche dans l'Explorateur. Dans **Nettoyage**, **Supprimer le journal actuel** efface le fichier en cours, et **Supprimer tous les journaux…** efface aussi tous les anciens (.csv, .txt, .html, même temporaires) après une fenêtre de confirmation. Ces fichiers ne passent pas par la corbeille.
 - **Apparence** : thème et langue de l'application.
 
 En bas à droite, **cliquez sur Enregistrer** pour garder vos choix, ou sur **Annuler** pour les abandonner.
 
-Le thème (**Comme Windows**, **Clair** ou **Sombre**) et la langue se changent aussi dans le menu **Paramètres**.
+Le thème (**Comme Windows**, **Clair** ou **Sombre**) et la langue se changent aussi dans le menu **Paramètres**. Dans **Langue de l'application**, le code de chaque langue (fr, en…) est affiché devant son nom ; **Comme Windows** reprend l'icône du menu Apparence.
+
+Tous les boutons portent une petite icône ronde (bleue ; rouge pour une suppression définitive, violette pour Whisper), et le menu du clic droit est compact.
 
 Les fichiers déjà présents ne changent de nom ou de dossier qu'après une analyse que vous validez.
 

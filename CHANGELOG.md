@@ -1,5 +1,15 @@
 # Historique
 
+## 4.15.0
+- Icônes sur tous les boutons (pastille ronde bleue ; rouge pour la suppression définitive, violette pour Whisper) ; Paramètres › Rangement = icône de classeur.
+- Menus plus compacts (clic droit sur une vidéo et sur un fichier). Paramètres › Langue de l'application : même design que les autres menus, code de la langue devant chaque langue, « Comme Windows » avec l'icône d'Apparence.
+- Boutons de l'arbre (Tout cocher, Tout décocher, Tout déplier, Tout replier) placés à gauche, au-dessus de l'arbre des catégories.
+- Tailles des fenêtres : Convertir et Supprimer une vidéo en petite fenêtre ; Exporter et Bug ou amélioration en moyenne.
+- Analyse : les vidéos de « _Remplacées » et « _Retirées de jw.org » sont renommées « Titre (code) (date) » comme les autres.
+- Journaux : emplacement du journal des opérations et du journal des activités au choix et affiché ; boutons « Supprimer le journal actuel » et « Supprimer tous les journaux… » (anciens fichiers .csv, .txt, .html compris).
+- Outils › « Transcription d'une vidéo… » : Whisper sur n'importe quel fichier du disque, sous-titre au même endroit ou dans un autre dossier.
+- Guide et page GitHub mis à jour.
+
 ## 4.14.0
 - Date de mise à jour par jw.org : colonne « Mise à jour le » dans la liste (vide si le fichier n'a jamais été remplacé), date indiquée dans « Contrôler mes fichiers », et « Nouvelles vidéos » propose « Nouvelles » ou « Mises à jour » sur le dernier jour, 7, 15 ou 30 jours.
 
