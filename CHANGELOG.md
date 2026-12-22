@@ -1,5 +1,8 @@
 # Historique
 
+## 4.16.2
+- Fenêtre « Nouvelles vidéos » plus petite, au démarrage comme depuis le bouton.
+
 ## 4.16.1
 - Correction : la qualité des vidéos à part affichait la largeur (1280p) au lieu de la hauteur (720p).
 - Dépôt : le script PowerShell qui dessinait l'icône est retiré (le projet est entièrement en Rust).
