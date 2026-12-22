@@ -1120,13 +1120,13 @@ impl App {
             else { m.published.get(..10).map_or(false, |d| d >= cutoff.as_str()) };
         let shown: Vec<usize> = (0..news.list.len()).filter(|&i| in_period(&news.list[i].0, news.updated_only)).collect();
         let has_shown = !shown.is_empty();
-        let startup = self.ui.news_startup;
-        let size = if startup { egui::vec2(win_size(ctx).x.min(640.0), win_size(ctx).y.min(380.0)) } else { win_size(ctx) };
+        // Petite fenêtre, qu'elle s'ouvre au démarrage ou par le bouton.
+        let size = egui::vec2(win_size(ctx).x.min(540.0), win_size(ctx).y.min(320.0));
         shell_sized(ctx, t("Nouvelles vidéos"), "news_result", &mut open, false, size, |ui| {
             ui.label(tf("Vidéos de votre dossier mises à jour sur jw.org : {0}.", &[&news.changed]));
             if news.since_visit > 0 { ui.label(tf("Apparues sur jw.org depuis votre dernière visite : {0}.", &[&news.since_visit])); }
             // Filtres de période, d'après la date de publication sur jw.org.
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.selectable_value(&mut news.updated_only, false, t("Nouvelles"));
                 ui.selectable_value(&mut news.updated_only, true, t("Mises à jour"));
                 ui.separator();
@@ -1141,7 +1141,7 @@ impl App {
                 ui.style_mut().interaction.selectable_labels = false;
                 let mut table = TableBuilder::new(ui).max_scroll_height(height).min_scrolled_height(height).striped(true).resizable(true)
                     .cell_layout(egui::Layout::left_to_right(egui::Align::Center));
-                for width in if startup { [85.0, 100.0, 260.0, 150.0] } else { [100.0, 110.0, 440.0, 300.0] } { table = table.column(Column::initial(width).at_least(60.0).clip(true)); }
+                for width in [75.0, 100.0, 220.0, 110.0] { table = table.column(Column::initial(width).at_least(60.0).clip(true)); }
                 table.header(24.0, |mut header| {
                     for name in ["Publiée le", "Mise à jour le", "Titre", "Catégorie"] { header.col(|ui| { theme::header_cell(ui); ui.add(egui::Label::new(theme::bold(ui, t(name))).selectable(false)); }); }
                 }).body(|body| {
