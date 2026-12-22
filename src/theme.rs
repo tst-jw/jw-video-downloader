@@ -79,7 +79,7 @@ pub fn apply(ctx: &egui::Context, theme: &str) {
         v.panel_fill = surface;
         v.window_fill = surface;
         v.extreme_bg_color = back;
-        v.faint_bg_color = pick(Color32::from_rgb(232, 237, 243), Color32::from_rgb(37, 45, 58));
+        v.faint_bg_color = pick(rgb(0xf0f1f4), rgb(0x272f3a)); // une ligne sur deux dans les tableaux
         v.window_rounding = Rounding::same(12.0);
         v.menu_rounding = Rounding::same(10.0);
         v.window_stroke = Stroke::new(1.0_f32, line);
@@ -116,7 +116,10 @@ fn card(ctx: &egui::Context, left: f32, right: f32, inner: f32) -> egui::Frame {
         .inner_margin(egui::Margin::symmetric(inner, 10.0)).outer_margin(egui::Margin { left, right, top: 10.0, bottom: 4.0 })
         .shadow(egui::Shadow { offset: egui::vec2(0.0, 1.0), blur: 5.0, spread: 0.0, color: if dark { Color32::from_black_alpha(70) } else { Color32::from_rgba_unmultiplied(31, 58, 95, 34) } })
 }
-pub fn side(ctx: &egui::Context) -> egui::Frame { card(ctx, 10.0, 5.0, 10.0) }
+/// Partie gauche : en gris très clair, pour la distinguer de la liste.
+pub fn side(ctx: &egui::Context) -> egui::Frame {
+    card(ctx, 10.0, 5.0, 10.0).fill(rgb(if ctx.style().visuals.dark_mode { 0x272f3a } else { 0xf4f5f7 }))
+}
 pub fn center(ctx: &egui::Context) -> egui::Frame { card(ctx, 5.0, 10.0, 12.0) }
 
 pub use crate::icons::{Icon, Kind};
@@ -289,11 +292,6 @@ pub fn header_cell(ui: &egui::Ui) {
     ui.painter().hline(r.x_range(), r.bottom() - 1.0, Stroke::new(2.0_f32, line(ui)));
 }
 
-/// Trait fin entre deux lignes d'un tableau.
-pub fn row_line(ui: &egui::Ui) {
-    let r = ui.max_rect().expand2(egui::vec2(5.0, 0.0));
-    ui.painter().hline(r.x_range(), r.bottom() - 0.5, Stroke::new(1.0_f32, line(ui)));
-}
 fn line(ui: &egui::Ui) -> Color32 { if ui.visuals().dark_mode { rgb(0x323c4b) } else { LINE } }
 
 /// Tableaux : pas de traits verticaux (le bord d'une colonne réapparaît sous la souris, pour la redimensionner).

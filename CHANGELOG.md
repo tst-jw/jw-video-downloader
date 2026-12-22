@@ -1,9 +1,9 @@
 # Historique
 
 ## 4.18.0
-- Nouveau design : fond bleu très clair, contenu dans deux cartes blanches, bouton principal bien visible avec le nombre de vidéos cochées.
+- Nouveau design : fond bleu très clair, contenu dans deux cartes (la partie gauche en gris très clair), bouton principal bien visible avec le nombre de vidéos cochées.
 - Arbre des catégories : cases et lignes alignées, surlignage sur toute la largeur. La couleur (rouge, orange, vert) est dans une petite barre à côté d'un compteur, par exemple « 13 / 20 ».
-- Liste des vidéos : « État » et « Sous-titres » sont juste après le titre, en pastilles de couleur. Lignes plus hautes, nombres alignés à droite.
+- Liste des vidéos : « État » et « Sous-titres » sont juste après le titre, en pastilles de couleur. Lignes plus hautes, grises une sur deux, nombres alignés à droite.
 - Liste vide : un rappel pour commencer et le sens des couleurs.
 - Barre du bas : des blocs séparés, avec la taille totale à télécharger.
 - Fenêtres : même présentation partout, et l'application est assombrie derrière.

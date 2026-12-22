@@ -52,7 +52,6 @@ pub(crate) fn arrows(ui: &mut egui::Ui, sorted: Option<bool>) {
 
 /// Cellule de tableau, avec son trait dessous ; `right` : alignée à droite.
 fn cell(ui: &mut egui::Ui, right: bool, add: impl FnOnce(&mut egui::Ui)) {
-    theme::row_line(ui);
     if right { ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), add); } else { add(ui); }
 }
 
@@ -323,7 +322,7 @@ impl App {
         if groups.is_empty() { return; }
         let max = (ui.available_height() - 80.0).max(120.0);
         // Le bord du haut se fait glisser pour agrandir ou réduire la partie.
-        egui::TopBottomPanel::bottom("aside").resizable(true).default_height(150.0).height_range(60.0..=max).show_inside(ui, |ui| {
+        egui::TopBottomPanel::bottom("aside").frame(egui::Frame::none().inner_margin(egui::Margin::symmetric(8.0, 2.0))).resizable(true).default_height(150.0).height_range(60.0..=max).show_inside(ui, |ui| {
             ui.add_space(4.0);
             theme::band(ui, t("Vidéos à part"));
             ui.add_space(2.0);
@@ -378,7 +377,7 @@ impl App {
         egui::ScrollArea::horizontal().auto_shrink([false, false]).show(ui, |ui| {
             ui.style_mut().interaction.selectable_labels = false;
             theme::table(ui);
-            let mut table = TableBuilder::new(ui).max_scroll_height(f32::INFINITY).striped(false).resizable(true).sense(egui::Sense::click())
+            let mut table = TableBuilder::new(ui).max_scroll_height(f32::INFINITY).striped(true).resizable(true).sense(egui::Sense::click())
                 .cell_layout(egui::Layout::left_to_right(egui::Align::Center));
             for width in [320.0, 240.0, 70.0, 80.0, 90.0, 110.0, 110.0, 180.0, 360.0] { table = table.column(Column::initial(width).at_least(60.0).clip(true)); }
             table.header(30.0, |mut header| {
@@ -393,7 +392,6 @@ impl App {
                     let file = p.file_name().unwrap_or_default().to_string_lossy().into_owned();
                     let title = title_of(p);
                     line.col(|ui| {
-                        theme::row_line(ui);
                         let response = theme::link(ui, &title);
                         if response.clicked() { extras::open(p); }
                         response.context_menu(|ui| actions::file_menu(ui, p));
@@ -455,7 +453,7 @@ impl App {
             theme::table(ui);
             // Le titre prend la place qui reste : « État » et « Sous-titres » se voient sans défiler.
             let title = (ui.available_width() - 600.0).clamp(200.0, 420.0);
-            let mut table = TableBuilder::new(ui).max_scroll_height(f32::INFINITY).striped(false).resizable(true)
+            let mut table = TableBuilder::new(ui).max_scroll_height(f32::INFINITY).striped(true).resizable(true)
                 .cell_layout(egui::Layout::left_to_right(egui::Align::Center))
                 .sense(egui::Sense::click())
                 .column(Column::exact(26.0));
@@ -479,7 +477,7 @@ impl App {
                     let index = line.index();
                     let r: &mut Row = &mut rows[visible[index]];
                     line.set_selected(r.selected);
-                    line.col(|ui| { theme::row_line(ui); theme::checkbox(ui, &mut r.checked, "").on_hover_text(t("Cochée : sera téléchargée avec « Télécharger la sélection »")); });
+                    line.col(|ui| { theme::checkbox(ui, &mut r.checked, "").on_hover_text(t("Cochée : sera téléchargée avec « Télécharger la sélection »")); });
                     line.col(|ui| cell(ui, false, |ui| {
                         // Vidéo présente : titre en bleu nuit, un clic l'ouvre.
                         if let Some(p) = &r.found {

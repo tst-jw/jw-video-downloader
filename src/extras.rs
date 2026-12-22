@@ -814,7 +814,7 @@ impl App {
             }
             egui::ScrollArea::horizontal().auto_shrink([false, false]).show(ui, |ui| {
                 theme::table(ui);
-                let mut table = TableBuilder::new(ui).max_scroll_height(table_height).min_scrolled_height(table_height).striped(false).resizable(true).cell_layout(egui::Layout::left_to_right(egui::Align::Center));
+                let mut table = TableBuilder::new(ui).max_scroll_height(table_height).min_scrolled_height(table_height).striped(true).resizable(true).cell_layout(egui::Layout::left_to_right(egui::Align::Center));
                 for width in [28.0, 170.0, 420.0, 420.0, 130.0] { table = table.column(Column::initial(width).at_least(24.0).clip(true)); }
                 table.header(30.0, |mut header| {
                     header.col(|ui| theme::header_cell(ui));
@@ -835,11 +835,11 @@ impl App {
                     body.rows(24.0, order.len(), |mut line| {
                         let i = order[line.index()];
                         let r = &mut report.rows[i];
-                        line.col(|ui| { theme::row_line(ui); ui.add_enabled_ui(r.actionable, |ui| theme::checkbox(ui, &mut r.checked, "")); });
-                        line.col(|ui| { theme::row_line(ui); ui.label(t(r.kind)).on_hover_text(&r.why); });
-                        line.col(|ui| { theme::row_line(ui); ui.label(short(&r.src)).on_hover_text(&r.why); });
-                        line.col(|ui| { theme::row_line(ui); ui.label(dest(r)).on_hover_text(&r.why); });
-                        line.col(|ui| { theme::row_line(ui); if r.orphan.is_some() && big(ui, true, Icon::Pencil, t("Modifier le titre…")) { edit = Some(i); } });
+                        line.col(|ui| { ui.add_enabled_ui(r.actionable, |ui| theme::checkbox(ui, &mut r.checked, "")); });
+                        line.col(|ui| { ui.label(t(r.kind)).on_hover_text(&r.why); });
+                        line.col(|ui| { ui.label(short(&r.src)).on_hover_text(&r.why); });
+                        line.col(|ui| { ui.label(dest(r)).on_hover_text(&r.why); });
+                        line.col(|ui| { if r.orphan.is_some() && big(ui, true, Icon::Pencil, t("Modifier le titre…")) { edit = Some(i); } });
                     });
                 });
             });
@@ -1145,7 +1145,7 @@ impl App {
             egui::ScrollArea::horizontal().auto_shrink([false, false]).show(ui, |ui| {
                 ui.style_mut().interaction.selectable_labels = false;
                 theme::table(ui);
-                let mut table = TableBuilder::new(ui).max_scroll_height(height).min_scrolled_height(height).striped(false).resizable(true)
+                let mut table = TableBuilder::new(ui).max_scroll_height(height).min_scrolled_height(height).striped(true).resizable(true)
                     .cell_layout(egui::Layout::left_to_right(egui::Align::Center));
                 for width in [75.0, 100.0, 220.0, 110.0] { table = table.column(Column::initial(width).at_least(60.0).clip(true)); }
                 table.header(28.0, |mut header| {
@@ -1154,10 +1154,10 @@ impl App {
                     body.rows(22.0, shown.len(), |mut line| {
                         let (m, path) = &news.list[shown[line.index()]];
                         let p = &m.published;
-                        line.col(|ui| { theme::row_line(ui); if let (Some(y), Some(mo), Some(d)) = (p.get(0..4), p.get(5..7), p.get(8..10)) { ui.label(format!("{d}/{mo}/{y}")); } });
-                        line.col(|ui| { theme::row_line(ui); if let Some(d) = m.updated() { ui.label(api::fr_date(&d)); } });
-                        line.col(|ui| { theme::row_line(ui); ui.label(&m.title); });
-                        line.col(|ui| { theme::row_line(ui); ui.label(path.join(", ")); });
+                        line.col(|ui| { if let (Some(y), Some(mo), Some(d)) = (p.get(0..4), p.get(5..7), p.get(8..10)) { ui.label(format!("{d}/{mo}/{y}")); } });
+                        line.col(|ui| { if let Some(d) = m.updated() { ui.label(api::fr_date(&d)); } });
+                        line.col(|ui| { ui.label(&m.title); });
+                        line.col(|ui| { ui.label(path.join(", ")); });
                     });
                 });
             });
