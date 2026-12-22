@@ -1,5 +1,8 @@
 # Historique
 
+## 4.17.1
+- Après une mise à jour, le programme prend le nom fixe « jw-video-downloader.exe » au lieu de garder l'ancien numéro de version dans son nom. Un nom que vous avez choisi n'est pas modifié. Un raccourci vers l'ancien fichier est à recréer une fois.
+
 ## 4.17.0
 - Premier lancement : une fenêtre demande le dossier racine ; une autre prévient si le dossier enregistré est introuvable.
 - Paramètres › Téléchargement : « Vider le cache… », avec la taille et le dossier de chaque élément.

@@ -1,6 +1,6 @@
 //! Mise à jour de l'application d'après les versions publiées sur GitHub.
 use crate::i18n::{t, tf};
-use std::{fs, io::Read, path::PathBuf, process::Command, time::Duration};
+use std::{fs, io::Read, path::{Path, PathBuf}, process::Command, sync::OnceLock, time::Duration};
 
 const LATEST: &str = "https://api.github.com/repos/tst-jw/jw-video-downloader/releases/latest";
 
@@ -24,14 +24,63 @@ pub fn check() -> Result<Option<Release>, String> {
     Ok(Some(Release { version: latest.tag_name.trim_start_matches('v').into(), url: asset.browser_download_url, size: asset.size }))
 }
 
-fn old_path() -> Option<PathBuf> { std::env::current_exe().ok().map(|p| p.with_extension("old")) }
+/// Nom que prend le programme après une mise à jour ; il ne change plus ensuite.
+pub const FIXED_NAME: &str = "jw-video-downloader.exe";
 
-/// Efface l'ancien programme laissé par la mise à jour précédente.
-pub fn clean() { if let Some(p) = old_path() { let _ = fs::remove_file(p); } }
+/// Chemin du programme quand il a été renommé pendant cette session.
+static RENAMED: OnceLock<PathBuf> = OnceLock::new();
+
+/// Le programme en cours. Windows continue d'annoncer l'ancien chemin après un renommage.
+pub fn exe() -> Result<PathBuf, String> {
+    match RENAMED.get() { Some(p) => Ok(p.clone()), None => std::env::current_exe().map_err(|e| e.to_string()) }
+}
+
+pub fn renamed() -> bool { RENAMED.get().is_some() }
+
+/// Version écrite dans un nom publié : « jw-video-downloader_4.16.1.exe », ou avec « (1) » ajouté par le navigateur.
+fn published_version<'a>(name: &'a str, extension: &str) -> Option<&'a str> {
+    let lower = name.to_ascii_lowercase();
+    let end = lower.strip_suffix(extension)?.len();
+    let mut rest = name.get(..end)?.get("jw-video-downloader_".len()..)?;
+    if !lower.starts_with("jw-video-downloader_") { return None; }
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    if let Some((before, copy)) = rest.strip_suffix(')').and_then(|r| r.rsplit_once('(')) {
+        if digits(copy) { rest = before.strip_suffix(' ').unwrap_or(before); }
+    }
+    (rest.split('.').count() == 3 && rest.split('.').all(digits)).then_some(rest)
+}
+
+/// Donne le nom fixe à un programme publié dont le nom annonce une autre version que la sienne.
+/// Rien n'est écrasé ; si le renommage est impossible, le programme garde son nom.
+fn rename_to_fixed(exe: &Path, version: &str) -> Option<PathBuf> {
+    let named = published_version(exe.file_name()?.to_str()?, ".exe")?;
+    if named == version { return None; }
+    let target = exe.with_file_name(FIXED_NAME);
+    // `rename` remplacerait un fichier existant : on vérifie d'abord.
+    if fs::symlink_metadata(&target).is_ok() { return None; }
+    fs::rename(exe, &target).ok()?;
+    Some(target)
+}
+
+/// À appeler une fois au démarrage, avant tout le reste.
+pub fn settle_name() {
+    let Ok(current) = std::env::current_exe() else { return };
+    if let Some(p) = rename_to_fixed(&current, crate::VERSION) { let _ = RENAMED.set(p); }
+}
+
+/// Efface l'ancien programme laissé par la mise à jour précédente, même sous un nom avec version.
+pub fn clean() {
+    let Ok(exe) = exe() else { return };
+    let _ = fs::remove_file(exe.with_extension("old"));
+    let Some(dir) = exe.parent() else { return };
+    for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
+        if entry.file_name().to_str().map_or(false, |n| published_version(n, ".old").is_some()) { let _ = fs::remove_file(entry.path()); }
+    }
+}
 
 /// Télécharge la nouvelle version, la met à la place de l'application et la lance.
 pub fn install(r: &Release) -> Result<(), String> {
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let exe = exe()?;
     let (new, old) = (exe.with_extension("new"), exe.with_extension("old"));
     let mut data = Vec::new();
     ureq::get(&r.url).set("User-Agent", "JW-Video-Downloader").call().map_err(|e| e.to_string())?
@@ -50,4 +99,35 @@ pub fn install(r: &Release) -> Result<(), String> {
 mod tests {
     #[test]
     fn versions() { assert!(super::numbers("v4.10.0") > super::numbers("4.9.1")); }
+
+    #[test]
+    fn published_names() {
+        use super::published_version as v;
+        for name in ["jw-video-downloader_4.16.1.exe", "jw-video-downloader_4.16.1 (1).exe", "jw-video-downloader_4.16.1(2).exe", "JW-Video-Downloader_4.16.1.EXE"] {
+            assert_eq!(v(name, ".exe"), Some("4.16.1"), "{name}");
+        }
+        for name in ["jw-video-downloader.exe", "JW.exe", "jw-video-downloader_test.exe", "jw-video-downloader_4.16.exe",
+            "jw-video-downloader_4.16.1 - Copie.exe", "mon jw-video-downloader_4.16.1.exe", "jw-video-downloader_4.16.1 (ancien).exe", "é.exe"] {
+            assert_eq!(v(name, ".exe"), None, "{name}");
+        }
+    }
+
+    #[test]
+    fn renaming_never_overwrites() {
+        use std::fs;
+        let dir = std::env::temp_dir().join(format!("jw-nom-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let (old, fixed) = (dir.join("jw-video-downloader_4.16.1.exe"), dir.join(super::FIXED_NAME));
+        fs::write(&old, "nouveau").unwrap();
+        // Nom encore exact (fichier fraîchement téléchargé) : inchangé.
+        assert_eq!(super::rename_to_fixed(&old, "4.16.1"), None);
+        fs::write(&fixed, "déjà là").unwrap();
+        assert_eq!(super::rename_to_fixed(&old, "4.17.1"), None);
+        assert_eq!(fs::read_to_string(&fixed).unwrap(), "déjà là");
+        assert!(old.exists());
+        fs::remove_file(&fixed).unwrap();
+        assert_eq!(super::rename_to_fixed(&old, "4.17.1"), Some(fixed.clone()));
+        assert!(!old.exists() && fs::read_to_string(&fixed).unwrap() == "nouveau");
+        fs::remove_dir_all(&dir).unwrap();
+    }
 }
