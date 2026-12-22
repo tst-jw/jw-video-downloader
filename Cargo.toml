@@ -1,6 +1,6 @@
 [package]
 name = "jw-video-downloader"
-version = "4.8.2"
+version = "4.15.0"
 edition = "2021"
 description = "Téléchargeur de vidéos jw.org (réécriture en Rust)"
 
@@ -12,14 +12,20 @@ egui_extras = "0.29"
 rfd = "0.15"
 dirs = "5"
 ureq = "2"
+# Sous-titres automatiques : whisper.cpp compilé dans le programme.
+whisper-rs = "0.16"
 
 [profile.release]
 opt-level = "z"
 lto = true
 strip = true
 
+# whisper.cpp et Rust optimisés pour la vitesse (le reste reste petit).
+[profile.release.package.whisper-rs-sys]
+opt-level = 3
+
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.58", features = ["Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant"] }
+windows = { version = "0.58", features = ["Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant", "Win32_Media_MediaFoundation"] }
 
 [target.'cfg(windows)'.build-dependencies]
 winresource = "0.1"

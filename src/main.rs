@@ -1,24 +1,33 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod actions;
+mod audio;
 mod analyse;
 mod api;
 mod catalog;
+mod commands;
 mod update;
 mod convert;
 mod download;
 mod export;
 mod i18n;
+mod icons;
 mod extras;
+mod guide;
+mod journals;
+mod keys;
 mod md5;
+mod meta;
 mod names;
 mod plan;
 mod present;
 mod settings;
 mod subs;
+mod subgen;
 mod theme;
 mod treestate;
 mod verify;
 mod view;
+mod whisper;
 mod win;
 use crate::i18n::{t, tf};
 use api::{Language, Media};
@@ -52,14 +61,17 @@ enum Msg {
     Planned(Vec<download::Job>),
     Failed(String),
     Found(extras::Videos, String, bool),
-    News(extras::Videos, Option<analyse::Report>),
+    News(extras::Videos, Option<analyse::Report>, usize),
     Analysis(Result<analyse::Report, String>),
     /// (résultat, demandé par l'utilisateur)
     Update(Result<Option<update::Release>, String>, bool),
     Updated(Result<(), String>),
+    /// Sous-titres automatiques (Whisper).
+    Subgen(subgen::Event),
 }
 
-struct Row { m: Media, path: Vec<String>, checked: bool, found: Option<PathBuf>, subs: &'static str, size: u64 }
+/// `checked` : case cochée (à télécharger) ; `selected` : ligne surlignée (les actions portent sur elle).
+struct Row { m: Media, path: Vec<String>, checked: bool, selected: bool, found: Option<PathBuf>, subs: &'static str, size: u64 }
 
 struct App {
     s: Settings,
@@ -81,13 +93,28 @@ struct App {
     flagged: Vec<(&'static str, PathBuf)>, // signalées par la dernière analyse
     aside_view: Option<&'static str>, // liste « à part » affichée
     aside_sort: Option<(usize, bool)>,
+    /// Propriétés lues dans les vidéos de « Vidéos à part » (lues une seule fois).
+    props: HashMap<PathBuf, view::FileInfo>,
     focused: bool,
-    colors: HashMap<String, treestate::State>,
+    /// Dernier fichier annoncé dans le journal pendant un téléchargement.
+    last_download: String,
+    /// Dernière ligne cliquée (Maj+clic sélectionne jusqu'à elle).
+    anchor: Option<usize>,
+    colors: HashMap<String, (treestate::State, usize, usize)>,
     busy: Option<Arc<AtomicBool>>, // téléchargement en cours (drapeau d'arrêt)
     progress: (f32, String),
     tx: mpsc::Sender<Msg>,
     rx: mpsc::Receiver<Msg>,
     ctx: egui::Context,
+}
+
+/// « Analyse 5/300… » -> (avancement, 5, 300).
+fn fraction(text: &str) -> Option<(f32, u64, u64)> {
+    text.split_whitespace().find_map(|w| {
+        let (a, b) = w.trim_end_matches(['…', '.']).split_once('/')?;
+        let (a, b): (u64, u64) = (a.parse().ok()?, b.parse().ok()?);
+        (b > 0).then_some((a as f32 / b as f32, a, b))
+    })
 }
 
 fn find<'a>(nodes: &'a mut [Node], key: &str) -> Option<&'a mut Node> {
@@ -135,7 +162,7 @@ impl App {
         let mut a = App {
             s, langs: vec![], roots: vec![], rows: vec![], current: String::new(),
             status: t("Lecture de jw.org…").into(), sort: None, media_cache: HashMap::new(),
-            index: HashMap::new(), rows_key: String::new(), chosen: BTreeMap::new(), excluded: HashSet::new(), report: None, ui: extras::Panels::default(), tree: Default::default(), aside: Vec::new(), flagged: Vec::new(), aside_view: None, aside_sort: None, focused: true, colors: HashMap::new(), busy: None, progress: (0.0, String::new()), tx, rx, ctx,
+            index: HashMap::new(), rows_key: String::new(), chosen: BTreeMap::new(), excluded: HashSet::new(), report: None, ui: extras::Panels::default(), tree: Default::default(), aside: Vec::new(), flagged: Vec::new(), aside_view: None, aside_sort: None, props: HashMap::new(), focused: true, last_download: String::new(), anchor: None, colors: HashMap::new(), busy: None, progress: (0.0, String::new()), tx, rx, ctx,
         };
         a.index = present::scan(&a.s.dossier);
         a.aside = actions::aside(&a.s);
@@ -146,7 +173,7 @@ impl App {
         update::clean();
         actions::restored(&a.s.dossier);
         if a.s.maj { a.check_update(false); }
-        match a.s.scan_demarrage.as_str() { "toujours" => a.start_news(), "demander" => a.ui.ask_news = true, _ => {} }
+        match a.s.scan_demarrage.as_str() { "toujours" => a.start_news(true), "demander" => a.ui.ask_news = true, _ => {} }
         a
     }
 
@@ -180,14 +207,15 @@ impl App {
     }
 
     fn set_rows(&mut self, list: extras::Videos) {
-        self.rows = list.into_iter().map(|(m, path)| Row { m, path, checked: false, found: None, subs: "", size: 0 }).collect();
+        self.rows = list.into_iter().map(|(m, path)| Row { m, path, checked: false, selected: false, found: None, subs: "", size: 0 }).collect();
         self.refresh();
         self.sort = None;
+        self.anchor = None;
     }
 
     /// Recalcule « Présente / À télécharger » sans toucher aux cases cochées.
     /// Relit le disque : des fichiers ont pu être déplacés ou supprimés hors de l'application.
-    fn reread(&mut self) {
+    pub(crate) fn reread(&mut self) {
         let back = actions::restored(&self.s.dossier);
         if back > 0 { self.status = tf("{0} fichier(s) restauré(s), rangé(s) dans « _Restaurés après suppression ».", &[&back]); }
         self.index = present::scan(&self.s.dossier);
@@ -202,14 +230,15 @@ impl App {
             let f = r.m.pick(&self.s.qualite, self.s.sous_titres);
             r.found = f.and_then(|f| present::find(&self.index, &f.url, f.filesize).map(|p| p.to_path_buf()));
             let available = r.m.files.iter().any(|f| f.subtitles.as_ref().map_or(false, |s| !s.url.is_empty()));
-            r.subs = if r.found.as_ref().map_or(false, |p| ["srt", "vtt"].iter().any(|x| p.with_extension(x).exists())) { "Téléchargés" }
+            let file = r.found.as_deref().and_then(convert::subtitle_of);
+            r.subs = if let Some(f) = file { if whisper::is_generated(&f) { "Générés" } else { "Téléchargés" } }
                 else if available { "Disponibles" } else { "Aucun" };
             r.size = f.map_or(0, |f| f.filesize);
         }
     }
 
     /// Cases de la liste d'après la sélection et l'arbre.
-    fn sync_rows(&mut self) {
+    pub(crate) fn sync_rows(&mut self) {
         let whole = self.whole_checked();
         for r in &mut self.rows {
             r.checked = self.chosen.contains_key(&r.m.key) || (whole && !self.excluded.contains(&r.m.key));
@@ -251,8 +280,9 @@ impl App {
             match msg {
                 Msg::Update(r, asked) => match r {
                     Ok(Some(release)) => self.ui.update = Some(release),
-                    Ok(None) => if asked { self.status = tf("Vous avez la dernière version ({0}).", &[&VERSION]); },
-                    Err(e) => if asked { self.status = tf("Recherche de mise à jour impossible : {0}", &[&e]); },
+                    // Demandée par l'utilisateur : une fenêtre de résultat s'ouvre toujours.
+                    Ok(None) => if asked { self.ui.notice = Some((t("Mise à jour"), tf("Vous avez la dernière version ({0}).", &[&VERSION]))); },
+                    Err(e) => if asked { self.ui.notice = Some((t("Mise à jour"), tf("Recherche de mise à jour impossible : {0}", &[&e]))); },
                 },
                 Msg::Updated(r) => match r {
                     Ok(()) => self.ctx.send_viewport_cmd(egui::ViewportCommand::Close),
@@ -283,29 +313,48 @@ impl App {
                     }
                     Err(e) => self.status = tf("Erreur de chargement : {0}", &[&e]),
                 },
-                Msg::Status(t) => self.status = t,
+                Msg::Status(t) => {
+                    // « Analyse 5/300… » : la barre avance, et le journal garde une seule ligne d'avancement.
+                    if self.ui.logging {
+                        if let Some(f) = fraction(&t) { self.progress = (f.0, format!("{} / {}", f.1, f.2)); self.note_progress(t.clone()); }
+                        else { self.note(t.clone()); }
+                    }
+                    self.status = t;
+                }
                 Msg::Tree(lang, t) => if lang == self.s.langue { self.tree = t; self.refresh(); },
                 Msg::Planned(jobs) => { self.busy = None; self.planned(jobs); }
-                Msg::Failed(m) => { self.busy = None; self.status = m; }
-                Msg::Found(list, m, check) => { self.busy = None; self.show_list(list, m, check); }
-                Msg::News(list, updated) => { self.busy = None; self.news(list, updated); }
+                Msg::Failed(m) => { self.busy = None; self.end_activity(&m); self.status = m; }
+                Msg::Found(list, m, check) => { self.busy = None; self.note(m.clone()); self.show_list(list, m, check); }
+                Msg::News(list, updated, since) => { self.busy = None; self.news(list, updated, since); }
                 Msg::Analysis(r) => {
                     self.busy = None;
                     match r {
-                        Ok(r) => { self.status = r.summary.clone(); self.flag(&r); self.report = Some(r); }
-                        Err(e) => self.status = tf("Analyse arrêtée : {0}", &[&e]),
+                        Ok(r) => {
+                            self.end_activity(&r.summary);
+                            self.status = r.summary.replace('\n', "  ");
+                            self.flag(&r);
+                            // Pas de fenêtre à fermer : le bilan est dans « Activité », d'où l'on ouvre les propositions s'il y en a.
+                            if !r.rows.is_empty() { self.note(tf("{0} proposition(s) : bouton « Voir les propositions ».", &[&r.rows.len()])); }
+                            self.report = Some(r);
+                            self.ui.activity = true;
+                        }
+                        Err(e) => { let m = tf("Analyse arrêtée : {0}", &[&e]); self.end_activity(&m); self.status = m; }
                     }
                 }
                 Msg::Download(download::Event::Progress(i, n, title, got, total)) => {
                     let part = if total > 0 { got as f32 / total as f32 } else { 0.0 };
                     let mo = |b: u64| b as f64 / 1048576.0;
                     self.progress = (part, format!("{:.0} / {:.0} Mo", mo(got), mo(total)));
-                    self.status = format!("[{i}/{n}] {title}");
+                    let line = format!("[{i}/{n}] {title}");
+                    if self.last_download != line { self.last_download = line.clone(); self.note(tf("Téléchargement {0}", &[&line])); }
+                    self.status = line;
                 }
+                Msg::Subgen(e) => self.on_subgen(e),
                 Msg::Download(download::Event::Finished(msg)) => {
                     self.busy = None;
                     self.index = present::scan(&self.s.dossier);
                     self.refresh();
+                    self.note(msg.clone());
                     self.status = msg;
                 }
             }
@@ -321,5 +370,5 @@ fn main() -> eframe::Result {
             .with_icon(egui::IconData { rgba: include_bytes!("../assets/icon.rgba").to_vec(), width: 256, height: 256 }),
         ..Default::default()
     };
-    eframe::run_native(APP_NAME, opts, Box::new(|cc| { theme::apply(&cc.egui_ctx, &Settings::load().theme); Ok(Box::new(App::new(cc.egui_ctx.clone()))) }))
+    eframe::run_native(APP_NAME, opts, Box::new(|cc| { theme::fonts(&cc.egui_ctx); theme::apply(&cc.egui_ctx, &Settings::load().theme); Ok(Box::new(App::new(cc.egui_ctx.clone()))) }))
 }

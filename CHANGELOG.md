@@ -1,6 +1,98 @@
 # Historique
 
-## Prochaine version
+## 4.15.0
+- Icônes sur tous les boutons (pastille ronde bleue ; rouge pour la suppression définitive, violette pour Whisper) ; Paramètres › Rangement = icône de classeur.
+- Menus plus compacts (clic droit sur une vidéo et sur un fichier). Paramètres › Langue de l'application : même design que les autres menus, code de la langue devant chaque langue, « Comme Windows » avec l'icône d'Apparence.
+- Boutons de l'arbre (Tout cocher, Tout décocher, Tout déplier, Tout replier) placés à gauche, au-dessus de l'arbre des catégories.
+- Tailles des fenêtres : Convertir et Supprimer une vidéo en petite fenêtre ; Exporter et Bug ou amélioration en moyenne.
+- Analyse : les vidéos de « _Remplacées » et « _Retirées de jw.org » sont renommées « Titre (code) (date) » comme les autres.
+- Journaux : emplacement du journal des opérations et du journal des activités au choix et affiché ; boutons « Supprimer le journal actuel » et « Supprimer tous les journaux… » (anciens fichiers .csv, .txt, .html compris).
+- Outils › « Transcription d'une vidéo… » : Whisper sur n'importe quel fichier du disque, sous-titre au même endroit ou dans un autre dossier.
+- Guide et page GitHub mis à jour.
+
+## 4.14.0
+- Date de mise à jour par jw.org : colonne « Mise à jour le » dans la liste (vide si le fichier n'a jamais été remplacé), date indiquée dans « Contrôler mes fichiers », et « Nouvelles vidéos » propose « Nouvelles » ou « Mises à jour » sur le dernier jour, 7, 15 ou 30 jours.
+
+## 4.13.5
+- Vidéos publiées sur jw.org mais hors des catégories (ex. aide du site « Utiliser Chantons joyeusement pour Jéhovah ! sur JW.ORG ») : « Analyser le dossier racine » propose de les ranger dans « _Hors catalogue » (dossier de la langue) ; « Contrôler mes fichiers » les compte à part au lieu de « non reconnues ».
+
+## 4.13.4
+- « Supprimer les fichiers cochés » (plusieurs vidéos) s'ouvre aussi en fenêtre moyenne, comme « Supprimer la vidéo ? » : explication Corbeille / suppression définitive, avertissement rouge et boutons restent lisibles.
+
+## 4.13.3
+- « Convertir des sous-titres », « Supprimer la vidéo ? » et « À propos » s'ouvrent en fenêtre moyenne (plus petite que les grandes, assez haute pour lire l'explication Corbeille / suppression définitive et voir les boutons).
+- « Activité » reste au centre.
+
+## 4.13.2
+- Guide : le plan de l'écran principal (zones A à J) décrit exactement ce que fait l'application (ordre des boutons de l'arbre, zone « Vidéos à part » et son propre clic droit).
+
+## 4.13.1
+- Les questions courtes (Oui/Non, confirmation du téléchargement, mise à jour, messages, titre de la vidéo) s'ouvrent dans une petite fenêtre, toujours de la même taille. Les autres fenêtres gardent la grande taille commune.
+
+## 4.13.0
+- Sous-titres automatiques avec Whisper, intégré au programme (rien à installer, rien n'est envoyé sur internet) : « Générer les sous-titres » dans le clic droit, pour une ou plusieurs vidéos téléchargées qui n'ont aucun sous-titre (grisé sinon, avec la raison en bulle). Le fichier .srt est créé à côté de la vidéo, au même nom.
+- Le son est lu par Windows lui-même (Media Foundation), sans programme externe.
+- Colonne Sous-titres : « Générés » en violet pour ces sous-titres, avec un lien qui ouvre le fichier.
+- Le travail se suit dans la fenêtre Activité (vidéo par vidéo, pourcentage, Annuler).
+- Paramètres › Sous-titres : modèle Rapide (environ 150 Mo) ou Précis (environ 490 Mo, conseillé), téléchargé au premier usage, bouton « Supprimer le modèle », liste de mots à privilégier (Jéhovah, livres de la Bible…).
+- Guide : nouvelle section « Sous-titres automatiques ».
+
+## 4.12.0
+- Toutes les fenêtres ont maintenant la même taille (adaptée à l'écran), les boutons toujours visibles en bas à droite et le contenu qui défile. Le Guide ne change plus de taille d'une section à l'autre.
+- Barres de défilement plus fines, dans toutes les fenêtres.
+- Boutons principaux de nouveau en haut, avec leurs icônes rondes et leurs couleurs d'avant : Langue, Télécharger la sélection, Analyser le dossier racine, Contrôler mes fichiers, Nouvelles vidéos. Nouveau bouton « Activités » pour afficher ou masquer la fenêtre.
+- Panneau de gauche : Tout cocher, Tout décocher, Tout déplier, Tout replier sur une seule ligne, juste au-dessus de « Vidéos à part ». Plus de double-clic sur une catégorie ; le double-clic sur une sous-catégorie coche seulement ses vidéos.
+- Les boutons sous la liste de droite sont retirés (tout est dans le clic droit et les menus). Dans le clic droit : plus de Cocher/Décocher, « Télécharger » grisé si la vidéo est déjà là, plus de nombre de vidéos dans les libellés.
+- « Cocher les non téléchargées » fonctionne dans toutes les listes (nouveautés, recherche…), nouvelle icône. Les cases cochées par un bouton ou un menu sont maintenant bien retenues.
+- Activité = journal : tout y est noté avec la vraie heure (Nouvelles vidéos, téléchargements, suppressions, conversions…), le journal se garde d'une opération à l'autre, bouton « Vider le journal », copie dans un fichier texte. « Nouvelles vidéos » ouvre la fenêtre.
+- Contrôle et Analyse n'ouvrent plus de fenêtre à fermer : le bilan est dans Activité ; « Voir les propositions » ouvre le tableau (aux dimensions de la fenêtre principale).
+- Contrôle de mes fichiers : liste le nom des vidéos non reconnues et ajoute le nombre de vidéos retirées de jw.org déjà rangées à part.
+- Nouvelles vidéos : le filtre « Dernier jour » est choisi par défaut.
+- Convertir des sous-titres : une fois le document créé, la fenêtre se ferme (pas de second fichier par erreur).
+- Paramètres › Apparence : sous-menu aligné comme les autres, avec icônes.
+
+## 4.11.0
+- « Vidéos à part » : nouvelles colonnes Durée, Qualité, Modifiée le, Créée le et Album, lues dans les propriétés du fichier (comme « Détails » de Windows) pour toutes ces vidéos. Les colonnes se trient d'un clic.
+- Nouvelle fenêtre « Activité » (menu Outils, Ctrl+J) : journal en direct de l'analyse du dossier racine et du contrôle de mes fichiers, avec temps écoulé, barre de progression et bouton « Annuler l'opération ». Boutons en bas à droite, « Fermer » le plus à droite.
+- Paramètres › Journal : case pour ouvrir la fenêtre Activité toute seule (cochée par défaut).
+- Guide : nouvelle section « Activité », colonnes de « Vidéos à part », raccourci Ctrl+J.
+
+## 4.10.0
+- Nouveau design, plus épuré : police de Windows (Segoe UI) avec un vrai gras, boutons qui ressortent, cases carrées, bords plus nets.
+- Plus de barre de boutons en haut : seulement les menus Fichier, Sélection (nouveau), Outils, Paramètres et Aide, plus espacés, avec les raccourcis clavier affichés à droite.
+- Barre en bas de l'application, boutons à droite : Langue, Nouvelles vidéos, Contrôler mes fichiers, Analyser le dossier racine et Télécharger la sélection (Arrêter et la progression pendant un travail).
+- Panneau des catégories : boutons en bas (Tout cocher, Tout décocher, Tout déplier, Tout replier) ; bulle sur chaque catégorie qui explique sa couleur avec les chiffres (ex. « 12 vidéo(s) sur 30 téléchargée(s) »).
+- Liste : on sélectionne des lignes (clic, Ctrl+clic, Maj+clic, Ctrl+A), en plus des cases à cocher. Le clic droit et la barre sous la liste agissent sur toute la sélection, avec le nombre de vidéos ; les actions réservées à une seule vidéo sont grisées, avec la raison en bulle.
+- Barre sous la liste, boutons à droite : actions sur la sélection (Ouvrir, jw.org, JW Library, Afficher dans le dossier, Copier les liens, Cocher, Décocher, Télécharger, Supprimer) et sur la liste (Cocher la liste, Décocher la liste, Cocher les non téléchargées, Voir la sélection, Relire le dossier).
+- Case dans l'en-tête de la première colonne : coche ou décoche toutes les vidéos affichées. Titres de colonnes en gras sur fond coloré, dans toute l'application. Titres « Vidéos de jw.org par catégorie » et « Vidéos à part » en gras sur un bandeau de la même couleur.
+- Raccourcis clavier : Ctrl+D télécharger, Ctrl+E exporter, Ctrl+O dossier racine, Ctrl+Q quitter, Ctrl+L lien jw.org, Ctrl+N nouvelles vidéos, Ctrl+R analyser, Ctrl+K contrôler, Ctrl+T convertir, Ctrl+, paramètres, F1 guide, F5 relire, Ctrl+F filtrer, Ctrl+Maj+F chercher partout, Ctrl+Maj+A tout cocher, Ctrl+Maj+D tout décocher, Ctrl+Maj+S voir la sélection, Ctrl+A, Ctrl+C, Espace, Entrée, Suppr, Échap.
+- Paramètres en onglets (Téléchargement, Rangement, Sous-titres, Renommage, Démarrage, Journal, Apparence), taille fixe.
+- Toutes les fenêtres ont leurs boutons en bas à droite, « Fermer » ou « Annuler » le plus à droite (Paramètres, Exporter, Convertir, Confirmer le téléchargement, Nouvelles vidéos, tableau d'analyse, Titre de la vidéo).
+- Bulles d'aide sur les boutons utiles, dont « Filtrer » (la liste affichée) et « Chercher dans toutes les vidéos » (tout le catalogue).
+- Le mode d'emploi est remplacé par un Guide complet (F1) : sections à icônes à gauche, texte à droite, actions et raccourcis en gras.
+
+## 4.9.1
+- Bouton « Voir la sélection » : affiche dans la liste toutes les vidéos cochées, toutes catégories confondues (les cases des catégories sont alors remplacées par les vidéos).
+- Bouton « Vider la sélection » retiré (« Tout décocher » fait la même chose).
+
+## 4.9.0
+- Bouton « Langue » sur la ligne des boutons principaux, à gauche de « Télécharger la sélection ».
+- Arbre des catégories : un clic ouvre ou referme la catégorie, un double-clic sélectionne toutes ses vidéos (idem pour une sous-catégorie). Boutons « Tout déplier » et « Tout replier » en bas du panneau.
+- La liste de droite invite à « Sélectionner une sous-catégorie à gauche » tant qu'aucune n'est choisie.
+- Barre d'état à jour après « Tout cocher », « Tout décocher » et « Vider la sélection » ; le nombre de vidéos cochées compte aussi celles des catégories pas encore ouvertes. « Tout décocher » vide vraiment la sélection.
+- Boutons « Cocher la liste », « Décocher la liste » et « Cocher les non téléchargées » (avec bulles d'aide) ; « Chercher dans toutes les vidéos ».
+- Barre d'état : un clic sur « Dossier racine : » ouvre les Paramètres (le chemin ouvre toujours l'Explorateur).
+- Colonne « Qualité » pour toutes les vidéos de la liste.
+- « _Remplacées » : l'ancien fichier est renommé d'après le titre lu dans les propriétés de la vidéo, avec sa date entre parenthèses à la fin.
+- « Contrôler mes fichiers » : bilan complet (identiques, mises à jour, abîmées, retirées, autre langue, non reconnues) qui s'additionne au nombre de vidéos.
+- « Nouvelles vidéos » : liste des vidéos par date de publication sur jw.org, avec les filtres Dernier jour, 7, 15 et 30 derniers jours.
+- Fenêtre « Télécharger un lien jw.org » beaucoup plus large.
+- « Rechercher une mise à jour » affiche toujours une fenêtre de résultat (mise à jour trouvée, à jour ou échec).
+- « Signaler un bug ou proposer une amélioration » : uniquement par GitHub, plus d'e-mail.
+- « À propos » simplifié et plus soigné, sans adresse e-mail.
+- Suppression : explications claires (corbeille récupérable, suppression définitive irrécupérable avec avertissement en rouge).
+- Barres de défilement plus larges et plus foncées.
+- Boutons des fenêtres touchées : en bas à droite, « Fermer » ou « Annuler » le plus à droite.
 - Moins de risques de fausse alerte de Windows Defender : la corbeille, la copie du fichier, l'ouverture des liens et des vidéos et le PDF des sous-titres par Word passent directement par Windows, sans PowerShell, rundll32 ni explorer.
 
 ## 4.8.2

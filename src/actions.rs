@@ -1,84 +1,66 @@
 //! Menu du clic droit sur une vidéo, et dossiers « à part » (retirées, doublons…).
-use crate::i18n::{t};
-use crate::{convert, analyse, api::Media, extras, settings::Settings};
+use crate::i18n::t;
+use crate::icons::{Icon, Kind};
+use crate::{convert, analyse, extras, settings::Settings, theme};
 use eframe::egui;
 use std::path::{Path, PathBuf};
 
 pub fn link(lang: &str, key: &str) -> String { format!("https://www.jw.org/finder?wtlocale={lang}&lank={key}&srcid=share") }
 
 /// Lien qui ouvre la vidéo dans JW Library.
-fn library_link(lang: &str, key: &str) -> String { format!("https://www.jw.org/finder?srcid=jwlshare&wtlocale={lang}&lank={key}") }
+pub fn library_link(lang: &str, key: &str) -> String { format!("https://www.jw.org/finder?srcid=jwlshare&wtlocale={lang}&lank={key}") }
 
 /// Confie l'adresse à Windows (mailto:, jwlibrary:) : le navigateur ne les traite pas toujours.
-fn launch(url: &str) { crate::win::open_url(url); }
+pub fn launch(url: &str) { crate::win::open_url(url); }
 
-fn encode(t: &str) -> String {
+pub fn encode(t: &str) -> String {
     t.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
 }
 
-/// Signalement d'un bug ou demande d'amélioration, par e-mail ou sur GitHub.
-pub fn feedback(idea: bool, text: &str, mail: bool) {
+/// Signalement d'un bug ou demande d'amélioration, sur GitHub.
+pub fn feedback(idea: bool, text: &str) {
     let subject = format!("{} {} : {}", crate::APP_NAME, crate::VERSION, if idea { "amélioration" } else { "bug" });
     // Les adresses trop longues sont refusées par Windows.
     let body = encode(&text.chars().take(1500).collect::<String>());
-    if mail { launch(&format!("mailto:redacted@example.invalid?subject={}&body={body}", encode(&subject))); }
-    else { launch(&format!("https://github.com/tst-jw/jw-video-downloader/issues/new?title={}&body={body}", encode(&subject))); }
+    launch(&format!("https://github.com/tst-jw/jw-video-downloader/issues/new?title={}&body={body}", encode(&subject)));
 }
 
 /// Copie le fichier lui-même dans le presse-papiers (à coller dans un mail ou une messagerie).
-fn copy_file(p: &Path) { crate::win::copy_file(p); }
+pub fn copy_file(p: &Path) { crate::win::copy_file(p); }
 
-fn show_file(p: &Path) {
+pub fn show_file(p: &Path) {
     #[cfg(windows)]
     { use std::os::windows::process::CommandExt; let _ = std::process::Command::new("explorer").raw_arg(format!("/select,\"{}\"", p.display())).spawn(); }
     #[cfg(not(windows))]
     let _ = p;
 }
 
-/// Entrée de menu : icône, espace, texte.
-fn entry(ui: &mut egui::Ui, icon: &str, text: &'static str) -> bool {
-    let hit = ui.button(format!("{icon}    {}", t(text))).clicked();
+/// Entrée de menu : petite pastille, texte.
+fn entry(ui: &mut egui::Ui, icon: Icon, text: &'static str, kind: Kind) -> bool {
+    let hit = theme::menu_item(ui, icon, t(text), None, true, kind).clicked();
     if hit { ui.close_menu(); }
     hit
 }
 
-pub fn video_menu(ui: &mut egui::Ui, lang: &str, m: &Media, file: Option<&Path>) {
-    ui.set_min_width(300.0);
-    ui.spacing_mut().button_padding = egui::vec2(12.0, 7.0);
-    let url = link(lang, &m.key);
-    let library = library_link(lang, &m.key);
-    if entry(ui, "📖", "Ouvrir dans JW Library") { launch(&format!("jwlibrary:///finder?srcid=jwlshare&wtlocale={lang}&lank={}", m.key)); }
-    if entry(ui, "📋", "Copier le lien JW Library") { ui.output_mut(|o| o.copied_text = library.clone()); }
-    if entry(ui, "🌐", "Ouvrir sur jw.org") { ui.ctx().open_url(egui::OpenUrl::new_tab(url.clone())); }
-    if entry(ui, "🔗", "Copier le lien jw.org") { ui.output_mut(|o| o.copied_text = url.clone()); }
-    ui.separator();
-    if entry(ui, "✉", "Envoyer le lien par e-mail") { launch(&format!("mailto:?subject={}&body={}", encode(&m.title), encode(&library))); }
-    if entry(ui, "🗑", "Supprimer les fichiers cochés…") { ui.ctx().data_mut(|d| d.insert_temp(many_id(), true)); }
-    ui.separator();
-    match file {
-        Some(p) => file_menu(ui, p),
-        None => { ui.add_enabled_ui(false, |ui| file_entries(ui, Path::new(""))); }
-    }
-}
-
 fn file_entries(ui: &mut egui::Ui, p: &Path) {
-    if entry(ui, "▶", "Ouvrir la vidéo") { extras::open(p); }
+    if entry(ui, Icon::Play, "Ouvrir la vidéo", Kind::Normal) { extras::open(p); }
     let subtitle = convert::subtitle_of(p);
     ui.add_enabled_ui(subtitle.is_some(), |ui| {
-        if entry(ui, "📝", "Ouvrir les sous-titres") { ui.ctx().data_mut(|d| d.insert_temp(edit_id(), subtitle.clone().unwrap_or_default())); }
-        if entry(ui, "🔄", "Convertir les sous-titres…") { ui.ctx().data_mut(|d| d.insert_temp(convert_id(), subtitle.clone().unwrap_or_default())); }
+        if entry(ui, Icon::Cc, "Ouvrir les sous-titres", Kind::Normal) { ui.ctx().data_mut(|d| d.insert_temp(edit_id(), subtitle.clone().unwrap_or_default())); }
+        if entry(ui, Icon::Swap, "Convertir les sous-titres…", Kind::Normal) { ui.ctx().data_mut(|d| d.insert_temp(convert_id(), subtitle.clone().unwrap_or_default())); }
     });
-    if entry(ui, "📄", "Copier le fichier (pour l'envoyer)") { copy_file(p); }
-    if entry(ui, "📁", "Afficher le fichier dans le dossier") { show_file(p); }
+    if entry(ui, Icon::Copy, "Copier le fichier (pour l'envoyer)", Kind::Normal) { copy_file(p); }
+    if entry(ui, Icon::ShowFolder, "Afficher le fichier dans le dossier", Kind::Normal) { show_file(p); }
     ui.separator();
     // La confirmation est demandée par la fenêtre principale.
-    if entry(ui, "🗑", "Supprimer du dossier racine…") { ui.ctx().data_mut(|d| d.insert_temp(delete_id(), p.to_path_buf())); }
+    if entry(ui, Icon::Trash, "Supprimer du dossier racine…", Kind::Danger) { ui.ctx().data_mut(|d| d.insert_temp(delete_id(), p.to_path_buf())); }
 }
 
 /// Clic droit sur un fichier (aussi les vidéos « à part »).
 pub fn file_menu(ui: &mut egui::Ui, p: &Path) {
-    ui.set_min_width(300.0);
-    ui.spacing_mut().button_padding = egui::vec2(12.0, 7.0);
+    ui.set_min_width(260.0);
+    ui.spacing_mut().button_padding = egui::vec2(8.0, 3.0);
+    ui.spacing_mut().item_spacing.y = 2.0;
     file_entries(ui, p);
 }
 

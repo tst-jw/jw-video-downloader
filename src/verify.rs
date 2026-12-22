@@ -40,25 +40,35 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
     let mut cache = Cache::load();
     let mut rows = Vec::new();
     let (mut ok, total) = (0, videos.len());
+    // Pour que le bilan tombe juste : chaque vidéo est comptée une fois.
+    let (mut other, mut unknown) = (0, 0);
+    let mut unknown_names: Vec<String> = Vec::new();
+    let mut off_names: Vec<String> = Vec::new();
     for (i, (file, size)) in videos.into_iter().enumerate() {
         if cancel.load(Ordering::Relaxed) { break; }
         if full { status(tf("Vérification {0}/{1}…", &[&(i + 1), &total])); }
         let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-        if analyse::other_language(&stem, s).is_some() { continue; }
+        if analyse::other_language(&stem, s).is_some() { other += 1; continue; }
         let codes = analyse::codes(&stem);
         let Some((m, f)) = codes.iter().find_map(|x| by_code.get(&x.to_lowercase())).copied() else {
-            if !full { continue; }
-            let Some((lang, key)) = codes.iter().find_map(|x| analyse::key_from_code(x)) else { continue };
+            let name = || file.strip_prefix(&root).unwrap_or(&file).display().to_string();
+            if !full { unknown += 1; unknown_names.push(name()); continue; }
+            let Some((lang, key)) = codes.iter().find_map(|x| analyse::key_from_code(x)) else { unknown += 1; unknown_names.push(name()); continue; };
             if lang == s.langue.to_uppercase() && api::media_item(&s.langue, &key)?.is_none() {
                 let dest = s.lang_root().join(analyse::RETIRED).join(file.strip_prefix(s.lang_root()).or_else(|_| file.strip_prefix(&root)).unwrap_or(&file));
                 let code = codes.first().map(|x| x.to_string()).unwrap_or_default();
                 rows.push(Proposal { kind: "Retirée de jw.org", src: file, dest, actionable: true, checked: true,
                     why: t("Elle n'est plus sur jw.org : à ranger dans « _Retirées de jw.org ».").into(), job: None, orphan: Some((analyse::RETIRED, code)) });
-            }
+            } else if lang == s.langue.to_uppercase() { off_names.push(name()); } else { unknown += 1; unknown_names.push(name()); }
             continue;
         };
         let (kind, why) = if f.filesize > 0 && f.filesize != size {
-            ("Mise à jour", tf("« {0} » : taille différente de jw.org ({1} au lieu de {2} octets).", &[&m.title, &size, &f.filesize]))
+            ("Mise à jour", {
+                let mut why = tf("« {0} » : taille différente de jw.org ({1} au lieu de {2} octets).", &[&m.title, &size, &f.filesize]);
+                // La date à laquelle jw.org a remplacé le fichier.
+                if !f.modified.is_empty() { why.push_str(&tf(" Mise à jour sur jw.org le {0}.", &[&api::fr_date(&f.modified)])); }
+                why
+            })
         } else if full && !f.checksum.is_empty() && cache.md5(&file).map_or(false, |x| !x.eq_ignore_ascii_case(&f.checksum)) {
             ("Abîmée", tf("« {0} » : l'empreinte MD5 du fichier est différente de celle de jw.org.", &[&m.title]))
         } else {
@@ -78,6 +88,31 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
             why: why + t(" Cocher pour la retélécharger ; l'ancien fichier sera gardé dans « _Remplacées »."), job: Some(job), orphan: None });
     }
     cache.save();
-    let summary = tf("{0} vidéo(s) dans le dossier, {1} identique(s) à jw.org, {2} à signaler.", &[&total, &ok, &rows.len()]);
+    // Bilan complet : les lignes ci-dessous s'additionnent au nombre de vidéos du dossier.
+    let count = |kind: &str| rows.iter().filter(|r| r.kind == kind).count();
+    let (updated, damaged, retired) = (count("Mise à jour"), count("Abîmée"), count("Retirée de jw.org"));
+    let mut summary = tf("{0} vidéo(s) dans le dossier, dont :\n• {1} identique(s) à jw.org", &[&total, &ok]);
+    for (n, label) in [
+        (updated, "• {0} mise(s) à jour sur jw.org (à retélécharger)"),
+        (damaged, "• {0} abîmée(s) (empreinte différente de jw.org)"),
+        (retired, "• {0} retirée(s) de jw.org"),
+        (other, "• {0} dans une autre langue (non contrôlée(s) ici)"),
+        (off_names.len(), "• {0} publiée(s) sur jw.org mais hors des catégories (à ranger dans « _Hors catalogue » par « Analyser le dossier racine »)"),
+        (unknown, "• {0} non reconnue(s) (absente(s) du catalogue de jw.org, voir « Analyser le dossier racine »)"),
+    ] {
+        if n > 0 { summary.push('\n'); summary.push_str(&tf(label, &[&n])); }
+        // Les noms des fichiers, sous la ligne qui les compte.
+        let names = if label.contains("hors des catégories") { &off_names } else if label.contains("non reconnue") { &unknown_names } else { continue };
+        for f in names { summary.push_str(&format!("\n      – {f}")); }
+    }
+    // Déjà rangées à part (hors du total ci-dessus) : retirées de jw.org et anciennes versions.
+    let filed = |dir: &str| analyse::lang_dirs(&root, dir).iter().map(|d| analyse::videos(d).0.len()).sum::<usize>();
+    let (filed_retired, filed_replaced) = (filed(analyse::RETIRED), filed(analyse::REPLACED));
+    if filed_retired + filed_replaced > 0 {
+        summary.push_str(t("\nDéjà rangées à part (en plus) :"));
+        if filed_retired > 0 { summary.push('\n'); summary.push_str(&tf("• {0} retirée(s) de jw.org, dans « _Retirées de jw.org »", &[&filed_retired])); }
+        if filed_replaced > 0 { summary.push('\n'); summary.push_str(&tf("• {0} ancienne(s) version(s), dans « _Remplacées »", &[&filed_replaced])); }
+    }
+    if cancel.load(Ordering::Relaxed) { summary.push('\n'); summary.push_str(t("Contrôle interrompu : le bilan est incomplet.")); }
     Ok(Report { title: "Contrôle de mes fichiers", root, rows, summary })
 }
