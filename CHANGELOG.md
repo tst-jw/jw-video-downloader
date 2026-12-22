@@ -1,6 +1,6 @@
 # Historique
 
-## 4.16.3
+## Prochaine version
 - Paramètres › Sous-titres : si ni Subtitle Edit ni Notepad++ n'est détecté, deux boutons ouvrent leur site officiel pour les télécharger.
 
 ## 4.16.2
