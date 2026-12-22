@@ -53,7 +53,7 @@ Choisissez une catégorie, cochez, téléchargez. L'application range, renomme e
 ## 🚀 Démarrer en 3 étapes
 
 1. **Téléchargez** `jw-video-downloader.exe` depuis la [dernière version](https://github.com/tst-jw/jw-video-downloader/releases/latest). Pas d'installation : il suffit de le lancer.
-2. **Choisissez votre dossier** dans « Paramètres > Téléchargement… », puis la qualité.
+2. **Choisissez votre dossier** : l'application le demande au premier lancement et le garde aux versions suivantes. La qualité se règle dans « Paramètres > Téléchargement ».
 3. **Cochez et téléchargez** : cliquez sur une catégorie à gauche, cochez les vidéos, puis « Télécharger la sélection ».
 
 L'application vous prévient quand une nouvelle version est disponible et se met à jour toute seule.
@@ -68,6 +68,7 @@ Le Guide complet s'ouvre avec la touche **F1** ou **Aide › Guide** (texte dans
 - Un seul journal (CSV, TXT ou HTML) : vous choisissez son dossier, vous le convertissez d'un format à l'autre et vous pouvez le supprimer depuis Paramètres › Journal.
 - Filtre et recherche avec l'astérisque (« traduc* »), et touche Échap pour fermer les fenêtres.
 - Colonnes triables et redimensionnables, clic droit pour copier ou envoyer un lien (y compris JW Library).
+- « Vider le cache » (Paramètres > Téléchargement) : la taille et le dossier de chaque élément sont affichés avant d'effacer.
 
 ## ❓ Questions fréquentes
 
