@@ -64,7 +64,7 @@ Rien n'est renommé ni déplacé sans votre accord.
 
 ## 🚀 Démarrer en 3 étapes
 
-1. **Téléchargez** `jw-video-downloader.exe` depuis la [dernière version](https://github.com/tst-jw/jw-video-downloader/releases/latest). Pas d'installation : il suffit de le lancer.
+1. **Téléchargez** `jw-video-downloader_X.Y.Z.exe` (X.Y.Z = numéro de version) depuis la [dernière version](https://github.com/tst-jw/jw-video-downloader/releases/latest). Pas d'installation : il suffit de le lancer.
 2. **Choisissez votre dossier** : l'application le demande au premier lancement et le garde aux versions suivantes. La qualité se règle dans « Paramètres > Téléchargement ».
 3. **Cochez et téléchargez** : cliquez sur une catégorie à gauche, cochez les vidéos, puis « Télécharger la sélection ».
 

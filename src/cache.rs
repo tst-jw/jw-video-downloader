@@ -41,7 +41,7 @@ fn entries() -> Vec<Entry> {
     let data = data_dir();
     let temp = std::env::temp_dir();
     let models = whisper::dir();
-    let exe = std::env::current_exe().unwrap_or_default();
+    let exe = crate::update::exe().unwrap_or_default();
     let beside = exe.parent().map(Path::to_path_buf).unwrap_or_default();
     vec![
         entry("Cache de jw.org", "Listes de vidéos lues sur jw.org, gardées 24 h. Elles seront relues sur internet.",

@@ -173,6 +173,9 @@ impl App {
         a.load_children("VideoOnDemand");
         a.load_tree();
         update::clean();
+        if update::renamed() {
+            a.ui.notice = Some((t("Mise à jour"), tf("Le programme s'appelle maintenant « {0} » et gardera ce nom. Si vous aviez un raccourci vers l'ancien fichier, recréez-le.", &[&update::FIXED_NAME])));
+        }
         actions::restored(&a.s.dossier);
         a.ui.root = root::Ask::at_start(&a.s);
         if a.ui.root.is_none() { a.startup(); }
@@ -371,6 +374,7 @@ impl App {
 }
 
 fn main() -> eframe::Result {
+    update::settle_name();
     let opts = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1250.0, 750.0])
