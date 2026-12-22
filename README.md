@@ -33,7 +33,7 @@ Rien n'est renommé ni déplacé sans votre accord.
 <p align="center"><img src="assets/capture-principale.png" width="820" alt="Fenêtre principale : catégories de jw.org à gauche, vidéos à droite"></p>
 
 <p align="center">
-<img src="assets/capture-activite.png" width="400" alt="Fenêtre Activité pendant une recherche de nouvelles vidéos">
+<img src="assets/capture-activite.png" width="400" alt="Fenêtre Activité après une analyse du dossier racine">
 &nbsp;
 <img src="assets/capture-parametres.png" width="400" alt="Fenêtre Paramètres">
 </p>

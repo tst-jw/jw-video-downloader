@@ -2,11 +2,10 @@
 use crate::i18n::{t, tf};
 use crate::icons::{Icon, Kind};
 use crate::{audio, convert, settings::Settings, whisper, App, Msg, Row};
-use eframe::egui::{self, Color32};
+use eframe::egui;
 use std::{path::PathBuf, sync::{atomic::{AtomicBool, Ordering}, Arc}, thread, time::Instant};
 
 /// Couleur de « Générés » dans la colonne Sous-titres.
-pub const VIOLET: Color32 = Color32::from_rgb(130, 50, 190);
 
 /// Mots à privilégier proposés par défaut.
 pub const WORDS: &str = "Jéhovah, Jésus-Christ, Témoins de Jéhovah, Béthel, Salle du Royaume, Royaume de Dieu, Armaguédon, \
@@ -233,7 +232,7 @@ Plus le modèle est gros, moins il se trompe, mais plus il est lent. L'applicati
     ui.add_space(4.0);
     ui.label(crate::theme::bold(ui, t("Modèle")));
     for (key, _, size) in whisper::MODELS {
-        ui.horizontal(|ui| {
+        crate::theme::line_of(ui, |ui| {
             let label = match key {
                 "base" => tf("Rapide (environ {0} Mo) : plus léger, mais plus d'erreurs", &[&size]),
                 "turbo" => tf("Très précis (environ {0} Mo) : le meilleur, mais environ 5 fois plus lent que Précis", &[&size]),
@@ -243,7 +242,7 @@ Plus le modèle est gros, moins il se trompe, mais plus il est lent. L'applicati
             if ui.radio(whisper::model_key(&s.whisper_modele) == key, label).on_hover_text(tip).clicked() { s.whisper_modele = key.into(); }
             match whisper::installed(key) {
                 Some(bytes) => {
-                    ui.label(egui::RichText::new(tf("téléchargé ({0} Mo)", &[&(bytes / 1_048_576)])).color(crate::GREEN));
+                    ui.label(egui::RichText::new(tf("téléchargé ({0} Mo)", &[&(bytes / 1_048_576)])).color(crate::theme::tone(ui, crate::theme::Tone::Green)));
                     if crate::theme::button(ui, true, crate::icons::Icon::Trash, t("Supprimer le modèle"), crate::icons::Kind::Normal).on_hover_text(t("Libère la place sur le disque. Il sera téléchargé à nouveau au prochain usage.")).clicked() {
                         let _ = whisper::remove(key);
                     }
@@ -264,13 +263,13 @@ Plus le modèle est gros, moins il se trompe, mais plus il est lent. L'applicati
         if ui.radio(on, label).on_hover_text(t(tip)).clicked() { s.whisper_puissance = key.into(); }
     }
     ui.add_space(4.0);
-    ui.horizontal(|ui| {
+    crate::theme::line_of(ui, |ui| {
         ui.weak(tf("Dossier des modèles : {0}", &[&whisper::dir().display()]));
         if whisper::dir().is_dir() && crate::theme::small_button(ui, true, crate::icons::Icon::ShowFolder, t("Ouvrir")).clicked() { crate::extras::open(&whisper::dir()); }
     });
     ui.label(t("Mots à privilégier (séparés par des virgules) : Whisper reprend leur orthographe."));
     ui.add(egui::TextEdit::multiline(&mut s.whisper_mots).desired_rows(3).desired_width(f32::INFINITY));
-    ui.horizontal(|ui| {
+    crate::theme::line_of(ui, |ui| {
         ui.weak(t("Gardez la liste courte (une cinquantaine de mots au plus) : Whisper n'en lit que le début."));
         if crate::theme::small_button(ui, true, crate::icons::Icon::Reset, t("Liste par défaut")).clicked() { s.whisper_mots = WORDS.into(); }
     });

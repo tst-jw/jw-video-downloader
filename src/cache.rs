@@ -93,7 +93,7 @@ impl App {
             for e in &mut window.entries {
                 ui.add_space(6.0);
                 ui.add_enabled_ui(e.size > 0, |ui| {
-                    ui.checkbox(&mut e.checked, theme::bold(ui, format!("{}  ({})", t(e.title), size_text(e.size))))
+                    theme::checkbox(ui, &mut e.checked, theme::bold(ui, format!("{}  ({})", t(e.title), size_text(e.size))))
                         .on_hover_text(t(e.help));
                 });
                 ui.label(egui::RichText::new(t(e.help)).weak());

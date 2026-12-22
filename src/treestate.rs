@@ -49,11 +49,17 @@ impl TreeData {
     }
     pub fn keys(&self, node: &str) -> Option<&Vec<String>> { self.nodes.get(node) }
 
+    /// Pour chaque vidéo : (taille à la qualité choisie, déjà présente).
+    pub fn sizes(&self, s: &Settings, index: &present::Index) -> HashMap<String, (u64, bool)> {
+        self.media.iter().filter_map(|(k, m)| {
+            let f = m.pick(&s.qualite, s.sous_titres)?;
+            Some((k.clone(), (f.filesize, present::find(index, &f.url, f.filesize).is_some())))
+        }).collect()
+    }
+
     /// Couleur de chaque catégorie, avec (vidéos présentes, vidéos en tout).
-    pub fn states(&self, s: &Settings, index: &present::Index) -> HashMap<String, (State, usize, usize)> {
-        let here: HashSet<&str> = self.media.iter()
-            .filter(|(_, m)| m.pick(&s.qualite, s.sous_titres).map_or(false, |f| present::find(index, &f.url, f.filesize).is_some()))
-            .map(|(k, _)| k.as_str()).collect();
+    pub fn states(&self, sizes: &HashMap<String, (u64, bool)>) -> HashMap<String, (State, usize, usize)> {
+        let here: HashSet<&str> = sizes.iter().filter(|x| x.1.1).map(|x| x.0.as_str()).collect();
         self.nodes.iter().filter(|(_, keys)| !keys.is_empty()).map(|(node, keys)| {
             let n = keys.iter().filter(|k| here.contains(k.as_str())).count();
             let state = if n == 0 { State::None } else if n == keys.len() { State::All } else { State::Partial };

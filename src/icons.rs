@@ -26,9 +26,11 @@ pub enum Kind {
 }
 
 impl Kind {
-    pub fn disc(self) -> Color32 {
+    pub fn disc(self, dark: bool) -> Color32 {
         match self {
-            Kind::Normal => NAVY,
+            // Plus clair la nuit : la pastille se détache du fond.
+            Kind::Normal => if dark { Color32::from_rgb(52, 96, 143) } else { NAVY },
+            Kind::Main if dark => Color32::from_rgb(74, 124, 180),
             Kind::Main => Color32::from_rgb(52, 92, 142),
             Kind::Danger => Color32::from_rgb(190, 20, 20),
             Kind::Violet => Color32::from_rgb(109, 40, 217),
@@ -198,7 +200,7 @@ pub fn draw(p: &egui::Painter, c: Pos2, s: f32, icon: Icon, col: Color32) {
 
 /// Pastille ronde avec son icône ; `disabled` l'éclaircit.
 pub fn disc(p: &egui::Painter, c: Pos2, r: f32, icon: Icon, kind: Kind, enabled: bool) {
-    let (mut back, mut line) = (kind.disc(), SKY);
+    let (mut back, mut line) = (kind.disc(p.ctx().style().visuals.dark_mode), SKY);
     if !enabled { back = back.gamma_multiply(0.45); line = line.gamma_multiply(0.6); }
     p.circle_filled(c, r, back);
     draw(p, c, r / 12.0, icon, line);

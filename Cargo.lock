@@ -1826,7 +1826,7 @@ dependencies = [
 
 [[package]]
 name = "jw-video-downloader"
-version = "4.17.1"
+version = "4.18.0"
 dependencies = [
  "dirs",
  "eframe",

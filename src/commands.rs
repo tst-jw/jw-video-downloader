@@ -170,7 +170,7 @@ impl App {
     pub(crate) fn shortcuts(&mut self, ctx: &egui::Context) {
         // Une fenêtre ouverte garde le clavier pour elle (sauf F1).
         let typing = ctx.wants_keyboard_input();
-        let dialog = self.dialog_open();
+        let dialog = self.dialog_open(ctx);
         use Cmd::*;
         // Les raccourcis avec Maj d'abord : Ctrl+F répondrait aussi à Ctrl+Maj+F.
         let global = [SearchAll, CheckAll, UncheckAll, ShowSelection, Download, Export, OpenRoot, Quit, Links, News, Analyse, Verify, Convert, Settings, Guide, Reread, FocusFilter, Stop, Activity];
@@ -203,11 +203,16 @@ impl App {
     }
 
     /// Une fenêtre secondaire est ouverte.
-    fn dialog_open(&self) -> bool {
+    fn dialog_open(&self, ctx: &egui::Context) -> bool { self.ui.manual || self.asking(ctx) }
+
+    /// Une fenêtre attend une réponse (toutes, sauf le Guide et l'Activité).
+    pub(crate) fn asking(&self, ctx: &egui::Context) -> bool {
         let u = &self.ui;
-        u.settings || u.cache.is_some() || u.manual || u.about || u.history || u.confirm.is_some() || u.news.is_some() || u.ask_news || u.many.is_some() || u.journal_delete.is_some() || u.journal_convert.is_some() || u.transcribe.is_some()
+        u.settings || u.cache.is_some() || u.about || u.history || u.confirm.is_some() || u.news.is_some() || u.ask_news || u.many.is_some() || u.journal_delete.is_some() || u.journal_convert.is_some() || u.transcribe.is_some()
             || u.update.is_some() || u.feedback.is_some() || u.notice.is_some() || u.links.is_some() || u.convert.is_some()
-            || u.export.is_some() || self.ui.report_open
+            || u.export.is_some() || (u.report_open && self.report.is_some())
+            // Suppression d'une seule vidéo : la demande est gardée dans egui (voir delete_window).
+            || ctx.data(|d| d.get_temp::<std::path::PathBuf>(crate::actions::delete_id())).is_some()
     }
 
     /// Lance les commandes demandées pendant l'image.

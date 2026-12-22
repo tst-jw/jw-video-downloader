@@ -1,12 +1,47 @@
-//! Habillage clair, aux couleurs du logo (bleu nuit et bleu clair).
+//! Habillage « Cartes » : fond bleuté, panneaux blancs aux coins ronds, couleurs du logo (bleu nuit et bleu clair).
 use eframe::egui::{self, Color32, Rounding, Stroke};
 
 pub const NAVY: Color32 = Color32::from_rgb(31, 58, 95);
 pub const SKY: Color32 = Color32::from_rgb(127, 209, 255);
 const TINT: Color32 = Color32::from_rgb(226, 241, 252); // bleu très pâle : survol, sélection
 const BACK: Color32 = Color32::from_rgb(243, 245, 248);
-const LINE: Color32 = Color32::from_rgb(218, 224, 231);
-const TEXT: Color32 = Color32::from_rgb(40, 46, 56);
+const LINE: Color32 = Color32::from_rgb(221, 227, 234);
+const TEXT: Color32 = Color32::from_rgb(40, 48, 60);
+/// Fond du bouton principal dans le thème sombre (le bleu nuit s'y perdrait).
+const NAVY_NIGHT: Color32 = Color32::from_rgb(44, 86, 136);
+
+/// Couleurs qui ont un sens, lisibles dans les deux thèmes (contraste d'au moins 4,5).
+#[derive(Clone, Copy, PartialEq)]
+pub enum Tone { Red, Orange, Green, Violet, Link, Muted }
+
+const fn rgb(c: u32) -> Color32 { Color32::from_rgb((c >> 16) as u8, (c >> 8) as u8, c as u8) }
+
+/// Couleur du texte.
+pub fn tone(ui: &egui::Ui, t: Tone) -> Color32 { tone_of(ui.visuals().dark_mode, t) }
+fn tone_of(dark: bool, t: Tone) -> Color32 {
+    let (light, night) = match t {
+        Tone::Red => (0xb3261e, 0xff8f87), Tone::Orange => (0xb45309, 0xf5b04c), Tone::Green => (0x1a7f37, 0x6fd08c),
+        Tone::Violet => (0x6d28d9, 0xc4a7ff), Tone::Link => (0x1f3a5f, 0x8fc9ff), Tone::Muted => (0x5b6675, 0xa2aebd),
+    };
+    rgb(if dark { night } else { light })
+}
+
+/// Fond pâle de la même couleur (étiquettes, encadrés, barres).
+pub fn pale(ui: &egui::Ui, t: Tone) -> Color32 {
+    let (light, night) = match t {
+        Tone::Red => (0xfce8e6, 0x482523), Tone::Orange => (0xfdeeda, 0x42321a), Tone::Green => (0xe3f4e7, 0x1d3a28),
+        Tone::Violet => (0xefe6fd, 0x36284f), Tone::Link => (0xdcedfb, 0x29476b), Tone::Muted => (0xeef1f5, 0x2a3444),
+    };
+    rgb(if ui.visuals().dark_mode { night } else { light })
+}
+
+/// Fond de la fenêtre, derrière les cartes.
+pub fn ground(ctx: &egui::Context) -> Color32 {
+    if ctx.style().visuals.dark_mode { rgb(0x11161e) } else { rgb(0xe8eef5) }
+}
+
+/// Texte d'avertissement : rouge et gras.
+pub fn warning(ui: &egui::Ui, text: impl Into<String>) -> egui::RichText { bold(ui, text).color(tone(ui, Tone::Red)) }
 
 pub fn choose(ctx: &egui::Context, theme: &str) {
     ctx.set_theme(match theme {
@@ -32,11 +67,12 @@ pub fn apply(ctx: &egui::Context, theme: &str) {
         style.text_styles.insert(TextStyle::Button, FontId::new(14.0, Proportional));
         style.spacing.button_padding = egui::vec2(10.0, 5.0);
         style.spacing.item_spacing = egui::vec2(8.0, 6.0);
-        // Barres de défilement larges et foncées, toujours visibles.
+        // Barres de défilement fines et grises, toujours visibles ; plus larges sous la souris.
         style.spacing.scroll = egui::style::ScrollStyle {
-            bar_width: 9.0, handle_min_length: 28.0, bar_inner_margin: 2.0, foreground_color: true,
-            dormant_background_opacity: 1.0, active_background_opacity: 1.0, interact_background_opacity: 1.0,
-            dormant_handle_opacity: 0.7, active_handle_opacity: 0.85, interact_handle_opacity: 1.0,
+            floating: true, bar_width: 9.0, floating_width: 6.0, floating_allocated_width: 10.0,
+            handle_min_length: 28.0, foreground_color: true,
+            dormant_background_opacity: 0.0, active_background_opacity: 0.0, interact_background_opacity: 1.0,
+            dormant_handle_opacity: 0.35, active_handle_opacity: 0.4, interact_handle_opacity: 0.65,
             ..egui::style::ScrollStyle::solid()
         };
         let v = &mut style.visuals;
@@ -68,43 +104,85 @@ pub fn apply(ctx: &egui::Context, theme: &str) {
     }); }
 }
 
-fn frame(ctx: &egui::Context, back: bool, x: f32, y: f32) -> egui::Frame {
-    let v = ctx.style().visuals.clone();
-    egui::Frame::none().fill(if back { v.extreme_bg_color } else { v.panel_fill })
-        .inner_margin(egui::Margin::symmetric(x, y)).stroke(v.widgets.noninteractive.bg_stroke)
+/// Barres du haut : une seule surface, sans trait entre les menus et les boutons.
+pub fn bar(ctx: &egui::Context, top: f32, bottom: f32) -> egui::Frame {
+    egui::Frame::none().fill(ctx.style().visuals.panel_fill).inner_margin(egui::Margin { left: 12.0, right: 12.0, top, bottom })
 }
-pub fn bar(ctx: &egui::Context) -> egui::Frame { frame(ctx, false, 12.0, 8.0) }
-pub fn side(ctx: &egui::Context) -> egui::Frame { frame(ctx, false, 10.0, 10.0) }
-pub fn center(ctx: &egui::Context) -> egui::Frame { frame(ctx, true, 14.0, 10.0) }
+
+/// Une carte : coins ronds et ombre légère sur le fond bleuté.
+fn card(ctx: &egui::Context, left: f32, right: f32, inner: f32) -> egui::Frame {
+    let dark = ctx.style().visuals.dark_mode;
+    egui::Frame::none().fill(ctx.style().visuals.panel_fill).rounding(12.0)
+        .inner_margin(egui::Margin::symmetric(inner, 10.0)).outer_margin(egui::Margin { left, right, top: 10.0, bottom: 4.0 })
+        .shadow(egui::Shadow { offset: egui::vec2(0.0, 1.0), blur: 5.0, spread: 0.0, color: if dark { Color32::from_black_alpha(70) } else { Color32::from_rgba_unmultiplied(31, 58, 95, 34) } })
+}
+pub fn side(ctx: &egui::Context) -> egui::Frame { card(ctx, 10.0, 5.0, 10.0) }
+pub fn center(ctx: &egui::Context) -> egui::Frame { card(ctx, 5.0, 10.0, 12.0) }
 
 pub use crate::icons::{Icon, Kind};
 
 /// Bouton avec son icône dans une pastille ronde (taille des boutons principaux).
 pub fn icon_button(ui: &mut egui::Ui, icon: Icon, text: &str, main: bool) -> egui::Response {
-    button(ui, true, icon, text, if main { Kind::Main } else { Kind::Normal })
+    if main { return button(ui, true, icon, text, Kind::Main); }
+    flat(ui, |ui| with_icon(ui, true, icon, text, Kind::Normal, &BIG))
+}
+
+/// Dessine un bouton sans fond ni bord tant que la souris n'est pas dessus.
+fn flat<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    let old = ui.visuals().widgets.inactive;
+    let w = &mut ui.visuals_mut().widgets.inactive;
+    w.weak_bg_fill = Color32::TRANSPARENT;
+    w.bg_stroke = Stroke::NONE;
+    let r = add(ui);
+    ui.visuals_mut().widgets.inactive = old;
+    r
+}
+
+/// Onglet léger : texte gras et trait dessous pour l'onglet ouvert.
+pub fn tab(ui: &mut egui::Ui, icon: Icon, text: &str, on: bool) -> egui::Response {
+    let shape = Shape { font: 13.5, radius: 10.0, left: 6.0, gap: 5.0, right: 8.0, height: 34.0, min_width: 0.0, strong: on };
+    let r = flat(ui, |ui| with_icon(ui, true, icon, text, Kind::Normal, &shape));
+    if on {
+        let line = egui::Rect::from_min_max(egui::pos2(r.rect.left() + 4.0, r.rect.bottom() - 1.0), egui::pos2(r.rect.right() - 4.0, r.rect.bottom() + 2.0));
+        ui.painter().rect_filled(line, 1.5, ui.visuals().hyperlink_color);
+    }
+    r
+}
+
+/// Bouton principal avec un nombre dans une bulle (vidéos cochées).
+pub fn count_button(ui: &mut egui::Ui, icon: Icon, text: &str, count: usize) -> egui::Response {
+    if count == 0 { return button(ui, true, icon, text, Kind::Main); }
+    let number = ui.painter().layout_no_wrap(count.to_string(), egui::FontId::new(12.5, bold_family(ui.ctx())), NAVY);
+    let bubble = egui::vec2((number.size().x + 14.0).max(22.0), 18.0);
+    let r = with_icon(ui, true, icon, text, Kind::Main, &Shape { right: BIG.right + bubble.x + 8.0, ..BIG });
+    let rect = egui::Rect::from_min_size(egui::pos2(r.rect.right() - BIG.right - bubble.x, r.rect.center().y - 9.0), bubble);
+    ui.painter().rect_filled(rect, 9.0, SKY);
+    ui.painter().galley(rect.center() - number.size() / 2.0 - egui::vec2(0.0, lift(ui.ctx()) / 2.0), number, NAVY);
+    r
 }
 
 /// Bouton avec son icône : fenêtres, barres, onglets. `Main` = fond bleu foncé, `Danger` = pastille rouge.
 pub fn button(ui: &mut egui::Ui, enabled: bool, icon: Icon, text: &str, kind: Kind) -> egui::Response {
-    with_icon(ui, enabled, icon, text, kind, &Shape { font: 15.0, radius: 12.0, left: 8.0, gap: 6.0, right: 11.0, height: 34.0, min_width: 90.0 })
+    with_icon(ui, enabled, icon, text, kind, &BIG)
 }
 
 /// Bouton compact avec sa pastille (barre de l'arbre et au-dessus de la liste).
 pub fn small_button(ui: &mut egui::Ui, enabled: bool, icon: Icon, text: &str) -> egui::Response {
-    with_icon(ui, enabled, icon, text, Kind::Normal, &Shape { font: 12.5, radius: 8.5, left: 5.0, gap: 4.0, right: 7.0, height: 28.0, min_width: 0.0 })
+    with_icon(ui, enabled, icon, text, Kind::Normal, &Shape { font: 12.5, radius: 8.0, left: 4.0, gap: 4.0, right: 5.0, height: 28.0, min_width: 0.0, strong: false })
 }
 
 /// Mesures d'un bouton à icône.
-struct Shape { font: f32, radius: f32, left: f32, gap: f32, right: f32, height: f32, min_width: f32 }
+struct Shape { font: f32, radius: f32, left: f32, gap: f32, right: f32, height: f32, min_width: f32, strong: bool }
+const BIG: Shape = Shape { font: 15.0, radius: 12.0, left: 8.0, gap: 6.0, right: 11.0, height: 34.0, min_width: 90.0, strong: false };
 
 /// La pastille puis le texte, centrés ensemble ; le texte est aligné sur le milieu de la pastille.
 fn with_icon(ui: &mut egui::Ui, enabled: bool, icon: Icon, text: &str, kind: Kind, m: &Shape) -> egui::Response {
     let main = kind == Kind::Main;
-    let galley = ui.painter().layout_no_wrap(text.to_string(), egui::FontId::proportional(m.font), Color32::PLACEHOLDER);
+    let galley = ui.painter().layout_no_wrap(text.to_string(), egui::FontId::new(m.font, if m.strong { bold_family(ui.ctx()) } else { egui::FontFamily::Proportional }), Color32::PLACEHOLDER);
     let content = m.left + 2.0 * m.radius + m.gap + galley.size().x + m.right;
     let mut b = egui::Button::new("").min_size(egui::vec2(content.max(m.min_width), m.height));
-    if main { b = b.fill(NAVY); }
-    let r = raised(ui, enabled, b);
+    if main { b = b.fill(if ui.visuals().dark_mode { NAVY_NIGHT } else { NAVY }); }
+    let r = ui.add_enabled(enabled, b.rounding(8.0));
     let x = r.rect.left() + (r.rect.width() - content) / 2.0 + m.left;
     let c = egui::pos2(x + m.radius, r.rect.center().y);
     crate::icons::disc(ui.painter(), c, m.radius, icon, kind, r.enabled());
@@ -205,23 +283,117 @@ pub fn bold(ui: &egui::Ui, text: impl Into<String>) -> egui::RichText {
     egui::RichText::new(text.into()).family(bold_family(ui.ctx())).strong()
 }
 
-/// Fond des en-têtes de colonnes (et des bandeaux de titre).
-pub fn header_fill(ui: &egui::Ui) -> Color32 {
-    if ui.visuals().dark_mode { Color32::from_rgb(44, 54, 70) } else { Color32::from_rgb(222, 230, 240) }
-}
-
-/// Colore le fond d'une cellule d'en-tête.
+/// En-tête de colonne : un trait dessous, le titre en gras suffit.
 pub fn header_cell(ui: &egui::Ui) {
-    let r = ui.max_rect().expand2(egui::vec2(4.0, 2.0));
-    ui.painter().rect_filled(r, 0.0, header_fill(ui));
+    let r = ui.max_rect().expand2(egui::vec2(5.0, 2.0));
+    ui.painter().hline(r.x_range(), r.bottom() - 1.0, Stroke::new(2.0_f32, line(ui)));
 }
 
-/// Titre de section en gras, sur un bandeau de la couleur des en-têtes de colonnes.
+/// Trait fin entre deux lignes d'un tableau.
+pub fn row_line(ui: &egui::Ui) {
+    let r = ui.max_rect().expand2(egui::vec2(5.0, 0.0));
+    ui.painter().hline(r.x_range(), r.bottom() - 0.5, Stroke::new(1.0_f32, line(ui)));
+}
+fn line(ui: &egui::Ui) -> Color32 { if ui.visuals().dark_mode { rgb(0x323c4b) } else { LINE } }
+
+/// Tableaux : pas de traits verticaux (le bord d'une colonne réapparaît sous la souris, pour la redimensionner).
+pub fn table(ui: &mut egui::Ui) { ui.visuals_mut().widgets.noninteractive.bg_stroke = Stroke::NONE; }
+
+/// Titre d'une carte, en gras.
 pub fn band(ui: &mut egui::Ui, title: &str) {
-    let fill = header_fill(ui);
-    egui::Frame::none().fill(fill).rounding(Rounding::same(6.0)).inner_margin(egui::Margin::symmetric(8.0, 5.0)).show(ui, |ui| {
+    ui.horizontal(|ui| { ui.add_space(4.0); ui.label(bold(ui, title).size(16.0)); });
+}
+
+/// Ligne d'une fenêtre : libellés, champs et boutons centrés à la même hauteur.
+pub fn line_of<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    let size = egui::vec2(ui.available_width(), 36.0);
+    ui.allocate_ui_with_layout(size, egui::Layout::left_to_right(egui::Align::Center), add).inner
+}
+
+/// Ligne de formulaire : libellé aligné à droite dans une colonne, puis le champ.
+pub fn field<R>(ui: &mut egui::Ui, label: &str, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
+    line_of(ui, |ui| {
+        ui.allocate_ui_with_layout(egui::vec2(210.0, 36.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.set_min_width(210.0);
+            ui.label(egui::RichText::new(label).color(tone(ui, Tone::Muted)));
+        });
+        add(ui)
+    })
+}
+
+/// Case à cocher : bleue quand elle est cochée.
+pub fn checkbox(ui: &mut egui::Ui, on: &mut bool, text: impl Into<egui::WidgetText>) -> egui::Response {
+    let r = ui.checkbox(on, text);
+    if *on {
+        let (_, big) = ui.spacing().icon_rectangles(r.rect);
+        let dark = ui.visuals().dark_mode;
+        let (fill, mark) = if dark { (SKY, rgb(0x10253f)) } else { (NAVY, Color32::WHITE) };
+        let fade = |c: Color32| if r.enabled() { c } else { c.gamma_multiply(0.5) };
+        ui.painter().rect_filled(big.expand(0.5), 4.0, fade(fill));
+        let c = big.center();
+        ui.painter().add(egui::Shape::line(vec![c + egui::vec2(-3.5, 0.0), c + egui::vec2(-1.0, 3.0), c + egui::vec2(4.0, -3.0)], Stroke::new(2.0_f32, fade(mark))));
+    }
+    r
+}
+
+/// Étiquette arrondie (état, sous-titres). `link` : texte souligné, cliquable.
+pub fn pill(ui: &mut egui::Ui, text: &str, t: Tone, link: bool) -> egui::Response {
+    let galley = ui.painter().layout_no_wrap(text.to_string(), egui::FontId::new(12.5, bold_family(ui.ctx())), Color32::PLACEHOLDER);
+    let size = egui::vec2(galley.size().x + 18.0, 20.0);
+    let (rect, r) = ui.allocate_exact_size(size, if link { egui::Sense::click() } else { egui::Sense::hover() });
+    let color = tone(ui, t);
+    if t == Tone::Muted { ui.painter().rect_stroke(rect.shrink(0.5), 10.0, ui.visuals().widgets.inactive.bg_stroke); }
+    else { ui.painter().rect_filled(rect, 10.0, pale(ui, t)); }
+    let pos = rect.center() - galley.size() / 2.0 - egui::vec2(0.0, lift(ui.ctx()) / 2.0);
+    if link { ui.painter().hline(egui::Rangef::new(pos.x, pos.x + galley.size().x), pos.y + galley.size().y - 1.0, Stroke::new(1.0_f32, color)); }
+    ui.painter().galley(pos, galley, color);
+    if link { r.on_hover_cursor(egui::CursorIcon::PointingHand) } else { r }
+}
+
+/// Titre d'une vidéo présente : bleu nuit et gras, souligné sous la souris.
+pub fn link(ui: &mut egui::Ui, text: &str) -> egui::Response {
+    let color = tone(ui, Tone::Link);
+    let r = ui.add(egui::Label::new(bold(ui, text).color(color)).selectable(false).sense(egui::Sense::click())).on_hover_cursor(egui::CursorIcon::PointingHand);
+    if r.hovered() { ui.painter().hline(r.rect.x_range(), r.rect.bottom() - 1.0, Stroke::new(1.0_f32, color)); }
+    r
+}
+
+/// Ligne sur toute la largeur (arbre, vidéos à part) : fond bleu pâle si elle est choisie ou survolée.
+pub fn full_row(ui: &mut egui::Ui, on: bool) -> (egui::Rect, egui::Response) {
+    let (rect, r) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 27.0), egui::Sense::click());
+    let fill = if on { ui.visuals().selection.bg_fill } else if r.hovered() { ui.visuals().selection.bg_fill.gamma_multiply(0.45) } else { Color32::TRANSPARENT };
+    ui.painter().rect_filled(rect, 6.0, fill);
+    (rect, r.on_hover_cursor(egui::CursorIcon::PointingHand))
+}
+
+/// Texte d'une ligne pleine largeur, coupé par « … » s'il est trop long ; `right` : aligné à droite, en gris.
+pub fn row_text(ui: &egui::Ui, text: &str, left: f32, max: f32, y: f32, strong: bool, right: bool) {
+    let family = if strong { bold_family(ui.ctx()) } else { egui::FontFamily::Proportional };
+    let color = if right && !strong { tone(ui, Tone::Muted) } else { ui.visuals().text_color() };
+    let mut job = egui::text::LayoutJob::simple_singleline(text.to_string(), egui::FontId::new(if right { 12.5 } else { 14.0 }, family), color);
+    job.wrap = egui::text::TextWrapping::truncate_at_width(max);
+    let galley = ui.painter().layout_job(job);
+    let x = if right { left + max - galley.size().x } else { left };
+    ui.painter().galley(egui::pos2(x, y - galley.size().y / 2.0), galley, color);
+}
+
+/// Encadré avec son icône : une des deux façons de supprimer.
+pub fn choice_box(ui: &mut egui::Ui, icon: Icon, kind: Kind, title: &str, add: impl FnOnce(&mut egui::Ui)) {
+    let danger = kind == Kind::Danger;
+    let stroke = if danger { Stroke::new(1.0_f32, tone(ui, Tone::Red)) } else { ui.visuals().widgets.inactive.bg_stroke };
+    let fill = if danger { pale(ui, Tone::Red) } else { Color32::TRANSPARENT };
+    egui::Frame::none().fill(fill).stroke(stroke).rounding(8.0).inner_margin(egui::Margin::symmetric(12.0, 9.0)).show(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.label(bold(ui, title).size(15.0));
+        ui.horizontal_top(|ui| {
+            let (r, _) = ui.allocate_exact_size(egui::vec2(24.0, 24.0), egui::Sense::hover());
+            crate::icons::disc(ui.painter(), r.center(), 12.0, icon, kind, true);
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 3.0;
+                ui.add_space(2.0);
+                ui.label(bold(ui, title));
+                add(ui);
+            });
+        });
     });
 }
 
@@ -230,19 +402,16 @@ pub fn primary(ui: &mut egui::Ui, enabled: bool, icon: Icon, text: impl Into<Str
     button(ui, enabled, icon, &text.into(), Kind::Main)
 }
 
-/// Ajoute un bouton avec une ombre légère dessous, pour qu'il ressorte.
-pub fn raised(ui: &mut egui::Ui, enabled: bool, button: egui::Button) -> egui::Response {
-    let slot = ui.painter().add(egui::Shape::Noop);
-    let r = ui.add_enabled(enabled, button);
-    if enabled {
-        let shadow = if ui.visuals().dark_mode { Color32::from_black_alpha(110) } else { Color32::from_black_alpha(40) };
-        ui.painter().set(slot, egui::Shape::rect_filled(r.rect.translate(egui::vec2(0.0, 2.0)), 8.0, shadow));
-    }
-    r
-}
-
 /// Barre d'état, discrète.
-pub fn status(ctx: &egui::Context) -> egui::Frame { frame(ctx, true, 12.0, 4.0) }
+pub fn status(ctx: &egui::Context) -> egui::Frame { egui::Frame::none().fill(ground(ctx)).inner_margin(egui::Margin { left: 16.0, right: 12.0, top: 3.0, bottom: 5.0 }) }
+
+/// Séparation entre deux blocs de la barre d'état.
+pub fn status_gap(ui: &mut egui::Ui) {
+    ui.add_space(6.0);
+    let (r, _) = ui.allocate_exact_size(egui::vec2(1.0, 16.0), egui::Sense::hover());
+    ui.painter().vline(r.center().x, r.y_range(), ui.visuals().widgets.inactive.bg_stroke);
+    ui.add_space(6.0);
+}
 
 /// Une ligne de boutons alignés à droite, de hauteur fixe (le premier ajouté est le plus à droite).
 pub fn right_row<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {

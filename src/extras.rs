@@ -271,6 +271,7 @@ pub(crate) fn browse(dir: &mut String, title: &str) {
     if let Some(p) = d.pick_folder() { *dir = p.display().to_string(); }
 }
 
+pub(crate) fn size_text(b: u64) -> String { if b < 1 << 30 { format!("{:.1} Mo", b as f64 / 1048576.0) } else { gb(b) } }
 fn gb(b: u64) -> String { format!("{:.2} Go", b as f64 / (1u64 << 30) as f64) }
 
 pub fn open(p: &Path) { crate::win::open(p); }
@@ -394,7 +395,7 @@ impl App {
                 if log.is_empty() { ui.weak(t("Le déroulement des analyses, contrôles, téléchargements et autres opérations s'affiche ici, avec l'heure.")); }
                 for line in log { ui.add(egui::Label::new(egui::RichText::new(line).monospace()).wrap()); }
             });
-            ui.checkbox(auto, t("Ouvrir cette fenêtre toute seule au début d'une analyse ou d'un contrôle"));
+            theme::checkbox(ui, auto, t("Ouvrir cette fenêtre toute seule au début d'une analyse ou d'un contrôle"));
         }, |ui| {
             ui.add_space(6.0);
             theme::right_row(ui, |ui| {
@@ -725,12 +726,10 @@ impl App {
     }
 
     pub(crate) fn filter_bar(&mut self, ui: &mut egui::Ui) {
-        let mut picks = Vec::new();
-        picks_of(&self.roots, &[], &mut picks);
-        let checked = self.checked_videos(&picks);
+        let (checked, _, picks) = self.checked;
         ui.horizontal(|ui| {
             let text = if checked > 0 { format!("{} ({checked})", t("Voir la sélection")) } else { t("Voir la sélection").to_string() };
-            if theme::small_button(ui, checked > 0 || !picks.is_empty(), Icon::Eye, &text)
+            if theme::small_button(ui, checked > 0 || picks > 0, Icon::Eye, &text)
                 .on_hover_text(tf("Afficher toutes les vidéos cochées, de toutes les catégories ({0}).", &[&crate::keys::text(&crate::keys::SHOW_SELECTION)]))
                 .on_disabled_hover_text(t("Aucune vidéo cochée.")).clicked() { self.ui.cmds.push(crate::commands::Cmd::ShowSelection); }
             let shown = !self.rows.is_empty() || !self.current.is_empty();
@@ -814,9 +813,10 @@ impl App {
                 if !asc { order.reverse(); }
             }
             egui::ScrollArea::horizontal().auto_shrink([false, false]).show(ui, |ui| {
-                let mut table = TableBuilder::new(ui).max_scroll_height(table_height).min_scrolled_height(table_height).striped(true).resizable(true).cell_layout(egui::Layout::left_to_right(egui::Align::Center));
+                theme::table(ui);
+                let mut table = TableBuilder::new(ui).max_scroll_height(table_height).min_scrolled_height(table_height).striped(false).resizable(true).cell_layout(egui::Layout::left_to_right(egui::Align::Center));
                 for width in [28.0, 170.0, 420.0, 420.0, 130.0] { table = table.column(Column::initial(width).at_least(24.0).clip(true)); }
-                table.header(26.0, |mut header| {
+                table.header(30.0, |mut header| {
                     header.col(|ui| theme::header_cell(ui));
                     for (i, name) in ["Proposition", "Nom de fichier", "Destination"].into_iter().enumerate() {
                         let sorted = sort.and_then(|(c, asc)| (c == i).then_some(asc));
@@ -832,14 +832,14 @@ impl App {
                     header.col(|ui| theme::header_cell(ui));
                 })
                 .body(|body| {
-                    body.rows(22.0, order.len(), |mut line| {
+                    body.rows(24.0, order.len(), |mut line| {
                         let i = order[line.index()];
                         let r = &mut report.rows[i];
-                        line.col(|ui| { ui.add_enabled(r.actionable, egui::Checkbox::new(&mut r.checked, "")); });
-                        line.col(|ui| { ui.label(t(r.kind)).on_hover_text(&r.why); });
-                        line.col(|ui| { ui.label(short(&r.src)).on_hover_text(&r.why); });
-                        line.col(|ui| { ui.label(dest(r)).on_hover_text(&r.why); });
-                        line.col(|ui| { if r.orphan.is_some() && big(ui, true, Icon::Pencil, t("Modifier le titre…")) { edit = Some(i); } });
+                        line.col(|ui| { theme::row_line(ui); ui.add_enabled_ui(r.actionable, |ui| theme::checkbox(ui, &mut r.checked, "")); });
+                        line.col(|ui| { theme::row_line(ui); ui.label(t(r.kind)).on_hover_text(&r.why); });
+                        line.col(|ui| { theme::row_line(ui); ui.label(short(&r.src)).on_hover_text(&r.why); });
+                        line.col(|ui| { theme::row_line(ui); ui.label(dest(r)).on_hover_text(&r.why); });
+                        line.col(|ui| { theme::row_line(ui); if r.orphan.is_some() && big(ui, true, Icon::Pencil, t("Modifier le titre…")) { edit = Some(i); } });
                     });
                 });
             });
@@ -897,16 +897,21 @@ impl App {
         let mut subtitles = ctx.data(|d| d.get_temp::<bool>(id)).unwrap_or(true);
         let idle = self.busy.is_none();
         shell_delete(ctx, t("Supprimer la vidéo ?"), "delete", &mut open, |ui| {
-            ui.label(path.display().to_string());
+            let stem = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+            ui.label(theme::bold(ui, stem.rsplit_once(" (").map_or(stem.as_str(), |x| x.0)));
+            ui.label(egui::RichText::new(path.display().to_string()).size(12.5).color(theme::tone(ui, theme::Tone::Muted)));
             if has_subtitles {
-                ui.radio_value(&mut subtitles, true, t("Supprimer la vidéo et ses sous-titres"));
-                ui.radio_value(&mut subtitles, false, t("Supprimer uniquement la vidéo"));
+                ui.horizontal(|ui| {
+                    ui.radio_value(&mut subtitles, true, t("Supprimer la vidéo et ses sous-titres"));
+                    ui.add_space(12.0);
+                    ui.radio_value(&mut subtitles, false, t("Supprimer uniquement la vidéo"));
+                });
             }
             delete_help(ui);
         }, |ui| bottom_right(ui, |ui| {
             no = cancel_button(ui);
             forever = danger(ui, idle, t("Supprimer définitivement"));
-            bin = big(ui, idle, Icon::Bin, t("Mettre à la corbeille"));
+            bin = theme::primary(ui, idle, Icon::Bin, t("Mettre à la corbeille")).clicked();
         }));
         ctx.data_mut(|d| d.insert_temp(id, subtitles));
         if !(bin || forever || no || !open) { return; }
@@ -975,7 +980,7 @@ impl App {
             ui.label(theme::bold(ui, tf("{0} fichier(s), {1}", &[&files.len(), &size_text(total)])));
             for (p, size) in files { ui.label(format!("{}  ({})", p.display(), size_text(*size))); }
             ui.add_space(6.0);
-            ui.label(egui::RichText::new(t("⚠ Impossible à annuler : ces fichiers sont effacés tout de suite, sans passer par la corbeille.")).color(egui::Color32::from_rgb(200, 0, 0)).family(theme::bold_family(ui.ctx())));
+            ui.label(theme::warning(ui, t("⚠ Impossible à annuler : ces fichiers sont effacés tout de suite, sans passer par la corbeille.")));
         }, |ui| bottom_right(ui, |ui| {
             no = cancel_button(ui);
             yes = danger(ui, true, t("Supprimer définitivement"));
@@ -1022,7 +1027,7 @@ impl App {
         }, |ui| bottom_right(ui, |ui| {
             no = cancel_button(ui);
             forever = danger(ui, ready, t("Supprimer définitivement"));
-            bin = big(ui, ready, Icon::Bin, t("Mettre à la corbeille"));
+            bin = theme::primary(ui, ready, Icon::Bin, t("Mettre à la corbeille")).clicked();
         }));
         if !(bin || forever || no || !open_flag) { return; }
         let Some((files, mode)) = self.ui.many.take() else { return };
@@ -1064,7 +1069,7 @@ impl App {
                 ui.radio_value(word, true, "Word (.docx)");
                 ui.radio_value(word, false, "PDF");
             });
-            ui.checkbox(clean, t("Retirer les minutages"));
+            theme::checkbox(ui, clean, t("Retirer les minutages"));
             if !message.is_empty() { ui.label(message.as_str()); }
         }, |ui| bottom_right(ui, |ui| {
             close = close_button(ui);
@@ -1139,19 +1144,20 @@ impl App {
             let height = (ui.available_height() - 36.0).max(80.0);
             egui::ScrollArea::horizontal().auto_shrink([false, false]).show(ui, |ui| {
                 ui.style_mut().interaction.selectable_labels = false;
-                let mut table = TableBuilder::new(ui).max_scroll_height(height).min_scrolled_height(height).striped(true).resizable(true)
+                theme::table(ui);
+                let mut table = TableBuilder::new(ui).max_scroll_height(height).min_scrolled_height(height).striped(false).resizable(true)
                     .cell_layout(egui::Layout::left_to_right(egui::Align::Center));
                 for width in [75.0, 100.0, 220.0, 110.0] { table = table.column(Column::initial(width).at_least(60.0).clip(true)); }
-                table.header(24.0, |mut header| {
+                table.header(28.0, |mut header| {
                     for name in ["Publiée le", "Mise à jour le", "Titre", "Catégorie"] { header.col(|ui| { theme::header_cell(ui); ui.add(egui::Label::new(theme::bold(ui, t(name))).selectable(false)); }); }
                 }).body(|body| {
-                    body.rows(20.0, shown.len(), |mut line| {
+                    body.rows(22.0, shown.len(), |mut line| {
                         let (m, path) = &news.list[shown[line.index()]];
                         let p = &m.published;
-                        line.col(|ui| { if let (Some(y), Some(mo), Some(d)) = (p.get(0..4), p.get(5..7), p.get(8..10)) { ui.label(format!("{d}/{mo}/{y}")); } });
-                        line.col(|ui| { if let Some(d) = m.updated() { ui.label(api::fr_date(&d)); } });
-                        line.col(|ui| { ui.label(&m.title); });
-                        line.col(|ui| { ui.label(path.join(", ")); });
+                        line.col(|ui| { theme::row_line(ui); if let (Some(y), Some(mo), Some(d)) = (p.get(0..4), p.get(5..7), p.get(8..10)) { ui.label(format!("{d}/{mo}/{y}")); } });
+                        line.col(|ui| { theme::row_line(ui); if let Some(d) = m.updated() { ui.label(api::fr_date(&d)); } });
+                        line.col(|ui| { theme::row_line(ui); ui.label(&m.title); });
+                        line.col(|ui| { theme::row_line(ui); ui.label(path.join(", ")); });
                     });
                 });
             });
@@ -1183,46 +1189,41 @@ impl App {
         let (mut open_flag, mut save, mut cancel, mut defaults) = (true, false, false, false);
         let mut jdel: Option<bool> = None;
         let mut empty_cache = false;
-        // Même taille que toutes les fenêtres, quel que soit l'onglet.
-        let size = win_size(ctx);
-        escaped(ctx, "settings", &mut open_flag);
-        egui::Window::new(t("Paramètres")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).id(egui::Id::new("settings"))
-            .open(&mut open_flag).collapsible(false).resizable(false).fixed_size(size).show(ctx, |ui| {
+        let shown = self.ui.page;
+        shell(ctx, t("Paramètres"), "settings", &mut open_flag, false, |ui| {
             // Onglets
             ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 2.0;
                 for (i, (icon, name)) in TABS.iter().enumerate() {
-                    let on = self.ui.page as usize == i;
-                    if theme::button(ui, true, *icon, t(name), if on { Kind::Main } else { Kind::Normal }).clicked() { self.ui.page = i as u8; }
+                    if theme::tab(ui, *icon, t(name), self.ui.page as usize == i).clicked() { self.ui.page = i as u8; }
                 }
             });
             ui.separator();
             let page = self.ui.page;
             let s = &mut self.s;
-            egui::ScrollArea::vertical().max_height(size.y - 110.0).min_scrolled_height(size.y - 110.0).auto_shrink([false, false]).show(ui, |ui| {
+            egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                 ui.spacing_mut().item_spacing.y = 10.0;
                 match page {
                     0 => {
-                    ui.horizontal(|ui| {
-                        ui.label(t("Dossier racine :"));
-                        ui.add(egui::TextEdit::singleline(&mut s.dossier).desired_width(560.0));
+                    theme::field(ui, t("Dossier racine :"), |ui| {
+                        ui.add(egui::TextEdit::singleline(&mut s.dossier).desired_width(ui.available_width() - 150.0));
                         if big(ui, true, Icon::Folder, t("Parcourir…")) { browse(&mut s.dossier, t("Dossier racine où enregistrer toutes les vidéos")); }
                     });
-                    ui.horizontal(|ui| {
-                        ui.label(t("Qualité :"));
+                    theme::field(ui, t("Qualité :"), |ui| {
                         egui::ComboBox::from_id_salt("s_quality").selected_text(if s.qualite == "Meilleure dispo" { t("Meilleure dispo").to_string() } else { s.qualite.clone() }).show_ui(ui, |ui| {
                             for q in crate::QUALITIES { ui.selectable_value(&mut s.qualite, q.to_string(), t(q)); }
                         });
-                        ui.checkbox(&mut s.sous_titres, t("Sous-titres incrustés (si jw.org les propose)"));
+                        ui.add_space(8.0);
+                        theme::checkbox(ui, &mut s.sous_titres, t("Sous-titres incrustés (si jw.org les propose)"));
                     });
-                    ui.checkbox(&mut s.audiodescription, t("Inclure la catégorie « Audiodescription » (dans la colonne Catégories, « Tout cocher » et les téléchargements)"));
-                    ui.horizontal(|ui| {
-                        ui.label(t("Téléchargements simultanés :"));
+                    theme::field(ui, t("Téléchargements simultanés :"), |ui| {
                         ui.add(egui::DragValue::new(&mut s.simultanes).range(1..=4));
-                        ui.add_space(20.0);
-                        ui.checkbox(&mut s.limite_vitesse, t("Limiter la vitesse à"));
+                        ui.add_space(8.0);
+                        theme::checkbox(ui, &mut s.limite_vitesse, t("Limiter la vitesse à"));
                         ui.add(egui::DragValue::new(&mut s.vitesse_max).range(0.5..=100.0).speed(0.5));
                         ui.label(t("Mo/s au total"));
                     });
+                    theme::checkbox(ui, &mut s.audiodescription, t("Inclure la catégorie « Audiodescription » (dans la colonne Catégories, « Tout cocher » et les téléchargements)"));
                     ui.separator();
                     ui.label(theme::bold(ui, t("Cache de l'application")));
                     hint(ui, t("Fichiers temporaires et fichiers que l'application peut recréer. La fenêtre montre leur taille et leur dossier avant d'effacer."));
@@ -1230,16 +1231,14 @@ impl App {
                         .on_hover_text(t("Choisir les fichiers temporaires à effacer")).clicked();
                     }
                     1 => {
-                    ui.horizontal(|ui| {
-                        ui.label(t("Rangement :"));
+                    theme::field(ui, t("Rangement :"), |ui| {
                         let current = LAYOUTS.iter().find(|l| l.0 == s.rangement).map_or("", |l| t(l.1));
                         egui::ComboBox::from_id_salt("s_layout").selected_text(current).width(430.0).show_ui(ui, |ui| {
                             for (key, name) in LAYOUTS { ui.selectable_value(&mut s.rangement, key.to_string(), t(name)); }
                         });
                     });
                     if s.rangement == "modele" {
-                        ui.horizontal(|ui| {
-                            ui.label(t("Modèle :"));
+                        theme::field(ui, t("Modèle :"), |ui| {
                             ui.add(egui::TextEdit::singleline(&mut s.modele_dossier).desired_width(500.0));
                         });
                         hint(ui, t("Balises : {Catégorie} {Sous-catégorie} {Année} {Langue}. « \\ » crée un sous-dossier dans le dossier."));
@@ -1247,19 +1246,18 @@ impl App {
                     s.sous_dossier = s.rangement != "racine";
                     let path = ["JW Télédiffusion".to_string(), "Émissions mensuelles".to_string()];
                     let example = s.lang_root().join(names::target_dir(&path, s, "2024-01-01"));
-                    ui.colored_label(egui::Color32::from_rgb(31, 58, 95), tf("Exemple : {0}", &[&example.display()]));
+                    ui.colored_label(theme::tone(ui, theme::Tone::Link), tf("Exemple : {0}", &[&example.display()]));
                     hint(ui, t("« Analyser le dossier racine » vérifie toutes les vidéos, y compris les vidéos à part, et propose de les renommer ou de les déplacer selon vos réglages. Les vidéos à part restent dans leur dossier et ne comptent pas comme déjà téléchargées."));
                     }
                     2 => {
-                    ui.horizontal(|ui| {
-                        ui.checkbox(&mut s.sous_titres_fichier, t("Télécharger aussi les sous-titres dans un fichier séparé (même nom que la vidéo)"));
+                    theme::line_of(ui, |ui| {
+                        theme::checkbox(ui, &mut s.sous_titres_fichier, t("Télécharger aussi les sous-titres dans un fichier séparé (même nom que la vidéo)"));
                         egui::ComboBox::from_id_salt("s_format").selected_text(format!(".{}", s.format_sous_titres)).width(70.0).show_ui(ui, |ui| {
                             for f in ["srt", "vtt"] { ui.selectable_value(&mut s.format_sous_titres, f.to_string(), format!(".{f}")); }
                         });
                     });
                     let found = convert::editors();
-                    ui.horizontal(|ui| {
-                        ui.label(t("Éditeur de sous-titres :"));
+                    theme::field(ui, t("Éditeur de sous-titres :"), |ui| {
                         let current = if s.editeur.is_empty() { found.first().map_or(String::new(), |e| e.0.to_string()) }
                             else { found.iter().find(|e| e.1 == Path::new(&s.editeur)).map_or(s.editeur.clone(), |e| e.0.to_string()) };
                         egui::ComboBox::from_id_salt("s_editor").selected_text(current).width(300.0).show_ui(ui, |ui| {
@@ -1290,19 +1288,19 @@ impl App {
                         ("EspacesNormaux", "Remplacer les espaces insécables (devant « : », « ? », « ! ») par des espaces normaux"),
                     ] {
                         let mut v = s.regles.get(key).copied().unwrap_or(key != "SupprGuillemets");
-                        if ui.checkbox(&mut v, t(name)).changed() { s.regles.insert(key.to_string(), v); }
+                        if theme::checkbox(ui, &mut v, t(name)).changed() { s.regles.insert(key.to_string(), v); }
                     }
                     hint(ui, t("Toujours appliqué, car Windows refuse ces caractères : « ? » supprimé ; « / » et « \\ » remplacés par « - » ; * < > | \" remplacés par un espace. Les accents, apostrophes et virgules sont gardés."));
                     ui.label(t("Aperçu (vous pouvez modifier le titre d'exemple) :"));
                     ui.add(egui::TextEdit::singleline(&mut self.ui.sample).desired_width(800.0));
                     let code = if s.regles.get("CodeOrigine").copied().unwrap_or(true) { " (jwb-142_F_04_r720P)" } else { "" };
                     ui.label(theme::bold(ui, format!("{}{code}.mp4", names::safe_name(&self.ui.sample, &s.regles))));
-                    ui.colored_label(egui::Color32::from_rgb(120, 60, 0), t("Pour appliquer les nouvelles règles aux fichiers déjà présents, relancez l'analyse : elle vous proposera les nouveaux noms."));
+                    ui.colored_label(theme::tone(ui, theme::Tone::Orange), t("Pour appliquer les nouvelles règles aux fichiers déjà présents, relancez l'analyse : elle vous proposera les nouveaux noms."));
                     }
                     4 => {
-                    ui.checkbox(&mut s.maj, t("Au démarrage, rechercher une nouvelle version de l'application"));
-                    ui.checkbox(&mut s.nouveautes, t("Au démarrage, signaler les nouvelles vidéos de jw.org depuis la dernière visite"));
-                    ui.horizontal(|ui| {
+                    theme::checkbox(ui, &mut s.maj, t("Au démarrage, rechercher une nouvelle version de l'application"));
+                    theme::checkbox(ui, &mut s.nouveautes, t("Au démarrage, signaler les nouvelles vidéos de jw.org depuis la dernière visite"));
+                    theme::line_of(ui, |ui| {
                         ui.label(t("Au démarrage, rechercher sur jw.org :"));
                         let choices = [("demander", t("Toujours demander")), ("toujours", t("Toujours")), ("jamais", t("Jamais"))];
                         let current = choices.iter().find(|c| c.0 == s.scan_demarrage).map_or("", |c| t(c.1));
@@ -1312,11 +1310,11 @@ impl App {
                     });
                     }
                     5 => {
-                    ui.checkbox(&mut s.activite_auto, t("Ouvrir la fenêtre « Activité » toute seule au début d'une analyse ou d'un contrôle"));
+                    theme::checkbox(ui, &mut s.activite_auto, t("Ouvrir la fenêtre « Activité » toute seule au début d'une analyse ou d'un contrôle"));
                     hint(ui, t("La fenêtre Activité (Outils › Activité, Ctrl+J) montre en direct le déroulement de l'analyse et du contrôle, avec la progression et un bouton Annuler."));
                     ui.separator();
                     ui.label(theme::bold(ui, t("Journal")));
-                    ui.checkbox(&mut s.journal, t("Tenir un journal"));
+                    theme::checkbox(ui, &mut s.journal, t("Tenir un journal"));
                     hint(ui, t("Un seul fichier note les téléchargements, sous-titres, déplacements et erreurs, ainsi que les activités de la fenêtre Activité, avec la date."));
                     ui.add_enabled_ui(s.journal, |ui| {
                         ui.label(t("Format du journal :"));
@@ -1349,17 +1347,15 @@ impl App {
                                 if ui.selectable_label(s.langue_interface == code, name).clicked() { s.langue_interface = code.into(); i18n::set(code); }
                             }
                         });
-                        hint(ui, t("La langue des vidéos se choisit avec le bouton « Langue » en bas de la fenêtre principale."));
+                        hint(ui, t("La langue des vidéos se choisit avec le bouton « Langue » en haut de la fenêtre principale."));
                     }
                 }
             });
-            ui.separator();
-            bottom_right(ui, |ui| {
-                cancel = cancel_button(ui);
-                save = theme::primary(ui, true, Icon::Save, t("Enregistrer")).clicked();
-                if page == 3 { defaults = big(ui, true, Icon::Reset, t("Règles par défaut")); }
-            });
-        });
+        }, |ui| bottom_right(ui, |ui| {
+            cancel = cancel_button(ui);
+            save = theme::primary(ui, true, Icon::Save, t("Enregistrer")).clicked();
+            if shown == 3 { defaults = big(ui, true, Icon::Reset, t("Règles par défaut")); }
+        }));
         if defaults { self.s.regles.clear(); }
         if empty_cache { self.open_cache_window(); }
         if let Some(all) = jdel {
@@ -1467,7 +1463,7 @@ impl App {
             ui.radio_value(&mut source, Source::Folder, t("Les vidéos présentes dans le dossier racine"));
             ui.radio_value(&mut source, Source::Orphans, t("Les vidéos retirées de jw.org ou non reconnues"));
             if source == Source::Orphans {
-                ui.horizontal(|ui| { ui.checkbox(&mut retired, t("Retirées")); ui.checkbox(&mut unknown, t("Non reconnues")); });
+                ui.horizontal(|ui| { theme::checkbox(ui, &mut retired, t("Retirées")); theme::checkbox(ui, &mut unknown, t("Non reconnues")); });
             }
             ui.separator();
             ui.add_enabled_ui(!matches!(source, Source::Folder | Source::Orphans), |ui| {
@@ -1478,27 +1474,27 @@ impl App {
                 });
             });
             ui.separator();
-            ui.checkbox(&mut self.s.export_groupe, t("Grouper par catégorie"));
+            theme::checkbox(ui, &mut self.s.export_groupe, t("Grouper par catégorie"));
             ui.horizontal(|ui| {
                 ui.label(t("Format :"));
                 ui.radio_value(&mut self.s.export_format, "pdf".to_string(), "PDF");
                 ui.radio_value(&mut self.s.export_format, "xlsx".to_string(), "Excel (.xlsx)");
             });
             ui.label(t("Dossier des exports (par défaut, le dossier racine) :"));
-            ui.horizontal(|ui| {
+            theme::line_of(ui, |ui| {
                 let mut shown = if self.s.export_dossier.trim().is_empty() { self.s.dossier.clone() } else { self.s.export_dossier.clone() };
                 if ui.add(egui::TextEdit::singleline(&mut shown).desired_width(420.0)).changed() { self.s.export_dossier = shown.clone(); }
                 if big(ui, true, Icon::Folder, t("Parcourir…")) { browse(&mut shown, t("Dossier des exports")); self.s.export_dossier = shown; }
                 if self.s.export_dossier == self.s.dossier { self.s.export_dossier.clear(); }
             });
-            ui.checkbox(&mut self.s.ouvrir_export, t("Ouvrir le fichier après l'export"));
+            theme::checkbox(ui, &mut self.s.ouvrir_export, t("Ouvrir le fichier après l'export"));
             ui.collapsing(t("Contenu du PDF"), |ui| {
-                ui.checkbox(&mut self.s.pdf_titre, t("Titre"));
+                theme::checkbox(ui, &mut self.s.pdf_titre, t("Titre"));
                 ui.add(egui::TextEdit::singleline(&mut self.s.pdf_titre_texte).desired_width(350.0));
-                ui.checkbox(&mut self.s.pdf_date, t("Date"));
-                ui.checkbox(&mut self.s.pdf_racine, t("Dossier racine"));
-                ui.checkbox(&mut self.s.pdf_resume, t("Résumé"));
-                ui.checkbox(&mut self.s.pdf_sommaire, t("Sommaire"));
+                theme::checkbox(ui, &mut self.s.pdf_date, t("Date"));
+                theme::checkbox(ui, &mut self.s.pdf_racine, t("Dossier racine"));
+                theme::checkbox(ui, &mut self.s.pdf_resume, t("Résumé"));
+                theme::checkbox(ui, &mut self.s.pdf_sommaire, t("Sommaire"));
             });
         }, |ui| bottom_right(ui, |ui| { close = close_button(ui); go = big(ui, true, Icon::Upload, t("Exporter")); }));
         close |= !open;
@@ -1516,16 +1512,12 @@ impl App {
 /// Explication des deux façons de supprimer, avec un avertissement en rouge pour la définitive.
 fn delete_help(ui: &mut egui::Ui) {
     ui.add_space(4.0);
-    ui.group(|ui| {
-        ui.set_width(ui.available_width());
-        ui.label(theme::bold(ui, t("Mettre à la corbeille")));
+    theme::choice_box(ui, Icon::Bin, Kind::Normal, t("Mettre à la corbeille"), |ui| {
         ui.label(t("Les fichiers vont dans la corbeille : vous pouvez les récupérer. Si votre dossier est dans Box, Box les garde aussi dans sa propre corbeille. Un fichier restauré est rangé dans « _Restaurés après suppression »."));
     });
-    ui.group(|ui| {
-        ui.set_width(ui.available_width());
-        ui.label(theme::bold(ui, t("Supprimer définitivement")));
+    theme::choice_box(ui, Icon::Trash, Kind::Danger, t("Supprimer définitivement"), |ui| {
         ui.label(t("Les fichiers sont effacés tout de suite."));
-        ui.label(egui::RichText::new(t("⚠ Impossible à annuler : les fichiers ne pourront plus être récupérés.")).color(egui::Color32::from_rgb(200, 0, 0)).family(theme::bold_family(ui.ctx())));
+        ui.label(theme::warning(ui, t("⚠ Impossible à annuler : les fichiers ne pourront plus être récupérés.")));
     });
 }
 
@@ -1585,14 +1577,40 @@ fn escaped(ctx: &egui::Context, id: &str, open: &mut bool) {
 fn shell_sized(ctx: &egui::Context, title: &str, id: &str, open: &mut bool, scroll: bool, size: egui::Vec2,
                body: impl FnOnce(&mut egui::Ui), buttons: impl FnOnce(&mut egui::Ui)) {
     escaped(ctx, id, open);
+    if !*open { return; }
+    // Bandeau de titre et marges compris, la fenêtre garde la taille d'avant.
+    let outer = size + egui::vec2(12.0, 46.0);
+    let v = ctx.style().visuals.clone();
+    let frame = egui::Frame::none().fill(v.window_fill).rounding(v.window_rounding).stroke(v.window_stroke).shadow(v.window_shadow);
     egui::Window::new(title).id(egui::Id::new(id)).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
-        .open(open).collapsible(false).resizable(false).fixed_size(size).show(ctx, |ui| {
-        ui.set_min_size(size);
-        ui.set_max_size(size);
-        egui::TopBottomPanel::bottom(egui::Id::new(id).with("buttons")).frame(egui::Frame::none()).show_separator_line(true).show_inside(ui, buttons);
-        egui::CentralPanel::default().frame(egui::Frame::none()).show_inside(ui, |ui| {
+        .title_bar(false).frame(frame).resizable(false).fixed_size(outer).show(ctx, |ui| {
+        ui.set_min_size(outer);
+        ui.set_max_size(outer);
+        let side = |top: f32, bottom: f32| egui::Frame::none().inner_margin(egui::Margin { left: 16.0, right: 16.0, top, bottom });
+        egui::TopBottomPanel::top(egui::Id::new(id).with("title")).frame(side(10.0, 9.0)).show_separator_line(true).show_inside(ui, |ui| {
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let (r, cross) = ui.allocate_exact_size(egui::vec2(24.0, 24.0), egui::Sense::click());
+                if cross.hovered() { ui.painter().rect_filled(r, 6.0, ui.visuals().selection.bg_fill); }
+                let stroke = egui::Stroke::new(1.5_f32, ui.visuals().text_color());
+                for d in [egui::vec2(5.0, 5.0), egui::vec2(5.0, -5.0)] { ui.painter().line_segment([r.center() - d, r.center() + d], stroke); }
+                if cross.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() { *open = false; }
+                ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| { ui.add(egui::Label::new(theme::bold(ui, title).size(17.0)).truncate().selectable(false)); });
+            });
+        });
+        egui::TopBottomPanel::bottom(egui::Id::new(id).with("buttons")).frame(side(3.0, 9.0)).show_separator_line(true).show_inside(ui, buttons);
+        egui::CentralPanel::default().frame(side(10.0, 6.0)).show_inside(ui, |ui| {
             if scroll { egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, body); } else { body(ui); }
         });
+    });
+}
+
+/// Assombrit l'appli derrière une fenêtre ouverte ; les clics n'y passent plus.
+// PanelResizeLine : seul rang entre les panneaux et les fenêtres.
+pub(crate) fn dim(ctx: &egui::Context) {
+    let rect = ctx.screen_rect();
+    egui::Area::new(egui::Id::new("dim")).order(egui::Order::PanelResizeLine).fixed_pos(rect.min).show(ctx, |ui| {
+        ui.allocate_rect(rect, egui::Sense::click_and_drag());
+        ui.painter().rect_filled(rect, 0.0, egui::Color32::from_rgba_unmultiplied(11, 23, 38, 115));
     });
 }
 

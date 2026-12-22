@@ -33,14 +33,12 @@ mod whisper;
 mod win;
 use crate::i18n::{t, tf};
 use api::{Language, Media};
-use eframe::egui::{self, Color32};
+use eframe::egui;
 use settings::Settings;
 use std::{collections::{BTreeMap, HashMap, HashSet}, path::PathBuf, sync::{atomic::AtomicBool, mpsc, Arc}, thread};
 
 pub const APP_NAME: &str = "JW Video Downloader";
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
-const GREEN: Color32 = Color32::from_rgb(0, 130, 0);
-const DARK_RED: Color32 = Color32::from_rgb(139, 0, 0);
 const QUALITIES: [&str; 6] = ["Meilleure dispo", "1080p", "720p", "480p", "360p", "240p"];
 
 struct Node {
@@ -103,6 +101,10 @@ struct App {
     /// Dernière ligne cliquée (Maj+clic sélectionne jusqu'à elle).
     anchor: Option<usize>,
     colors: HashMap<String, (treestate::State, usize, usize)>,
+    /// Taille de chaque vidéo du catalogue, et si elle est déjà présente.
+    sizes: HashMap<String, (u64, bool)>,
+    /// Vidéos cochées, octets à télécharger, branches cochées (recalculés à chaque image).
+    checked: (usize, u64, usize),
     busy: Option<Arc<AtomicBool>>, // téléchargement en cours (drapeau d'arrêt)
     progress: (f32, String),
     tx: mpsc::Sender<Msg>,
@@ -164,7 +166,7 @@ impl App {
         let mut a = App {
             s, langs: vec![], roots: vec![], rows: vec![], current: String::new(),
             status: t("Lecture de jw.org…").into(), sort: None, media_cache: HashMap::new(),
-            index: HashMap::new(), rows_key: String::new(), chosen: BTreeMap::new(), excluded: HashSet::new(), report: None, ui: extras::Panels::default(), tree: Default::default(), aside: Vec::new(), flagged: Vec::new(), aside_view: None, aside_sort: None, props: HashMap::new(), focused: true, last_download: String::new(), anchor: None, colors: HashMap::new(), busy: None, progress: (0.0, String::new()), tx, rx, ctx,
+            index: HashMap::new(), rows_key: String::new(), chosen: BTreeMap::new(), excluded: HashSet::new(), report: None, ui: extras::Panels::default(), tree: Default::default(), aside: Vec::new(), flagged: Vec::new(), aside_view: None, aside_sort: None, props: HashMap::new(), focused: true, last_download: String::new(), anchor: None, colors: HashMap::new(), sizes: HashMap::new(), checked: (0, 0, 0), busy: None, progress: (0.0, String::new()), tx, rx, ctx,
         };
         a.index = present::scan(&a.s.dossier);
         a.aside = actions::aside(&a.s);
@@ -214,7 +216,7 @@ impl App {
         let path = self.path_of_current();
         self.set_rows(media.into_iter().map(|m| (m, path.clone())).collect());
         self.rows_key = self.current.clone();
-        self.status = tf("{0} vidéo(s).", &[&self.rows.len()]);
+        self.status = tf("{0} vidéo(s) affichée(s)", &[&self.rows.len()]);
     }
 
     fn set_rows(&mut self, list: extras::Videos) {
@@ -236,7 +238,8 @@ impl App {
     fn refresh(&mut self) {
         self.aside = actions::aside(&self.s);
         self.flagged.retain(|x| x.1.exists());
-        self.colors = self.tree.states(&self.s, &self.index);
+        self.sizes = self.tree.sizes(&self.s, &self.index);
+        self.colors = self.tree.states(&self.sizes);
         for r in &mut self.rows {
             let f = r.m.pick(&self.s.qualite, self.s.sous_titres);
             r.found = f.and_then(|f| present::find(&self.index, &f.url, f.filesize).map(|p| p.to_path_buf()));
@@ -277,6 +280,7 @@ impl App {
         self.load_children("VideoOnDemand");
         self.tree = Default::default();
         self.colors.clear();
+        self.sizes.clear();
         self.load_tree();
     }
 

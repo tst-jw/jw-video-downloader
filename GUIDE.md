@@ -26,27 +26,27 @@ Du haut vers le bas :
 
 - **A, la barre de titre** : le nom de l'application et sa version, avec les boutons de Windows (réduire, agrandir, fermer).
 - **B, les menus** : **Fichier**, **Sélection**, **Outils**, **Paramètres**, **Aide**. Le raccourci clavier est affiché à droite de chaque entrée.
-- **C, les boutons principaux** : **Langue : …**, **Télécharger la sélection**, **Analyser le dossier racine**, **Contrôler mes fichiers**, **Nouvelles vidéos** et **Activités**. Pendant un travail, **Arrêter** et une barre de progression remplacent les quatre boutons du milieu.
+- **C, les boutons principaux** : **Langue : …**, **Télécharger la sélection**, **Analyser le dossier racine**, **Contrôler mes fichiers**, **Nouvelles vidéos** et **Activités**. Le bouton bleu foncé **Télécharger la sélection** montre le nombre de vidéos cochées. Pendant un travail, **Arrêter** et une barre de progression remplacent les quatre boutons du milieu.
 
 Le panneau de **gauche** :
 
-- **D, l'arbre des catégories** : titre « Vidéos de jw.org par catégorie », puis les catégories et sous-catégories avec leurs cases à cocher.
+- **D, l'arbre des catégories** : titre « Vidéos de jw.org par catégorie », puis les catégories et sous-catégories avec leurs cases à cocher. À droite de chaque nom, une petite barre de couleur et un compteur (« 13 / 20 ») montrent ce que vous avez déjà.
 - **E, les boutons de l'arbre** : de gauche à droite, **Tout cocher**, **Tout décocher**, **Tout déplier**, **Tout replier**.
 - **F, « Vidéos à part »** : les fichiers de votre dossier racine qui ne sont pas (ou plus) dans le catalogue de jw.org. Cette zone n'apparaît que s'il y en a. Un clic sur un groupe affiche sa liste à droite, à la place des zones G, H et I, avec ses propres colonnes et un bouton **Retour à la liste des vidéos**. Le clic droit sur un de ces fichiers ouvre un menu plus court (ouvrir, sous-titres, copier, afficher dans le dossier, supprimer). Vous pouvez glisser le bord du haut pour agrandir ou réduire la zone F.
 
 Le panneau de **droite** :
 
 - **G, au-dessus de la liste** : de gauche à droite, **Voir la sélection** (avec le nombre de vidéos cochées), **Vider la liste**, le champ **Filtrer** et le bouton **Chercher dans toutes les vidéos**.
-- **H, les en-têtes de colonnes** : la case qui coche toutes les vidéos affichées, puis les colonnes (Titre, Abréviation, Durée, Taille, Qualité, Publiée le, État, Sous-titres, Catégorie, Nom de fichier). Un clic sur un titre trie la liste.
-- **I, la liste des vidéos** : une ligne par vidéo. **Clic droit** sur une ou plusieurs vidéos sélectionnées : le menu contextuel avec toutes les actions. Tant qu'aucune sous-catégorie n'est choisie, la liste est vide et invite à en choisir une.
+- **H, les en-têtes de colonnes** : la case qui coche toutes les vidéos affichées, puis les colonnes (Titre, État, Sous-titres, Durée, Taille, Qualité, Publiée le, Mise à jour le, Abréviation, Catégorie, Nom de fichier). Un clic sur un titre trie la liste.
+- **I, la liste des vidéos** : une ligne par vidéo. **Clic droit** sur une ou plusieurs vidéos sélectionnées : le menu contextuel avec toutes les actions. Tant qu'aucune sous-catégorie n'est choisie, la liste est vide : elle rappelle comment commencer et ce que veulent dire les couleurs.
 
 Tout en bas :
 
-- **J, la barre d'état** : un message, le nombre de vidéos et de catégories cochées, puis « Dossier racine : » suivi du chemin.
+- **J, la barre d'état** : plusieurs blocs séparés par un trait : un message (par exemple le nombre de vidéos affichées), le nombre de vidéos cochées avec la taille à télécharger, puis « Dossier racine : » suivi du chemin.
 - **Cliquez sur « Dossier racine : »** pour ouvrir les Paramètres.
 - **Cliquez sur le chemin** pour l'ouvrir dans l'Explorateur.
 
-Les autres fenêtres (Paramètres, Activité, Guide…) s'ouvrent par-dessus, au centre. Les grandes ont toutes la même taille ; les questions courtes (confirmation du téléchargement, Convertir, messages) sont en petite fenêtre, quelques-unes (Exporter, Bug ou amélioration, À propos) en taille moyenne, et **Nouvelles vidéos** a sa propre petite fenêtre. Les boutons sont toujours en bas à droite : **Fermer** ou **Annuler** est toujours le plus à droite. **Échap** ferme la fenêtre du dessus, comme ce bouton ; dans une question, il répond **Annuler** ou **Non**, et ne supprime jamais rien.
+Les autres fenêtres (Paramètres, Activité, Guide…) s'ouvrent par-dessus, au centre. L'application est assombrie derrière celles qui attendent une réponse ; le Guide et l'Activité, eux, restent ouverts pendant que vous travaillez. Les grandes ont toutes la même taille ; les questions courtes (confirmation du téléchargement, Convertir, messages) sont en petite fenêtre, quelques-unes (Exporter, Bug ou amélioration, À propos) en taille moyenne, et **Nouvelles vidéos** a sa propre petite fenêtre. Les boutons sont toujours en bas à droite : **Fermer** ou **Annuler** est toujours le plus à droite. **Échap** ferme la fenêtre du dessus, comme ce bouton ; dans une question, il répond **Annuler** ou **Non**, et ne supprime jamais rien.
 
 ## ☑ | Choisir des vidéos (cocher)
 
@@ -106,7 +106,7 @@ Si la vidéo est présente sur votre ordinateur, il ajoute : **Générer les sou
 
 ## 🎨 | Couleurs et colonnes
 
-Les couleurs de l'arbre vous montrent d'un coup d'œil ce que vous avez déjà.
+Dans l'arbre, la petite barre à droite de chaque nom montre d'un coup d'œil ce que vous avez déjà : plus elle est remplie, plus vous avez de vidéos. Le compteur donne les chiffres : « 13 / 20 » veut dire 13 vidéos téléchargées sur 20.
 
 - **Rouge** : aucune vidéo téléchargée.
 - **Orange** : une partie seulement.
@@ -116,11 +116,11 @@ Passez la souris sur une catégorie : une bulle donne les chiffres, par exemple 
 
 ### Les colonnes de la liste
 
-- **Titre** : bleu et souligné si la vidéo est présente. **Cliquez dessus** pour l'ouvrir.
-- **Abréviation**, **Durée**, **Taille**, **Qualité**, **Publiée le** et **Mise à jour le** (la date où jw.org a remplacé la vidéo ; vide si elle n'a jamais été remplacée).
-- **État** : « Présente » en vert, « À télécharger » en rouge.
-- **Sous-titres** : « Téléchargés » (un lien qui ouvre le fichier), « **Générés** » en **violet** (créés par Whisper sur votre PC, un lien qui ouvre le fichier), « Disponibles » ou « Aucun ».
-- **Catégorie** et **Nom de fichier**.
+- **Titre** : en bleu et en gras si la vidéo est présente. **Cliquez dessus** pour l'ouvrir.
+- **État** : une pastille verte « Présente » ou rouge « À télécharger ».
+- **Sous-titres** : une pastille « Téléchargés » en bleu (un lien qui ouvre le fichier), « **Générés** » en **violet** (créés par Whisper sur votre PC, un lien qui ouvre le fichier), « Disponibles » ou « Aucun ».
+- **Durée**, **Taille**, **Qualité**, **Publiée le** et **Mise à jour le** (la date où jw.org a remplacé la vidéo ; vide si elle n'a jamais été remplacée).
+- **Abréviation**, **Catégorie** et **Nom de fichier**.
 
 **Cliquez sur le titre d'une colonne** pour trier la liste. Une flèche indique le sens du tri. **Faites glisser le bord d'une colonne** pour la redimensionner. **Faites glisser le bord du panneau de gauche** pour l'agrandir.
 
@@ -129,7 +129,7 @@ Passez la souris sur une catégorie : une bulle donne les chiffres, par exemple 
 Le téléchargement se fait en quelques gestes.
 
 - **Cochez** les vidéos voulues.
-- **Cliquez sur Télécharger la sélection** (**Ctrl+D**), le bouton bleu en haut. Pour des lignes sélectionnées, utilisez **Télécharger** dans le clic droit.
+- **Cliquez sur Télécharger la sélection** (**Ctrl+D**), le bouton bleu foncé en haut. Pour des lignes sélectionnées, utilisez **Télécharger** dans le clic droit.
 - **Vérifiez** la fenêtre de confirmation : elle donne la taille totale et l'espace libre sur le disque.
 - **Confirmez**.
 
@@ -316,7 +316,9 @@ Dans **Paramètres › Sous-titres**, la liste **Mots à privilégier** donne à
 
 Une fenêtre vous demande comment faire.
 
-- **Mettre à la corbeille** : la vidéo est récupérable. Si votre dossier est dans Box, Box la garde aussi dans sa corbeille.
+Deux cadres expliquent les deux choix ; les boutons sont en bas.
+
+- **Mettre à la corbeille** (bouton bleu foncé) : la vidéo est récupérable. Si votre dossier est dans Box, Box la garde aussi dans sa corbeille.
 - **Supprimer définitivement** : bouton rouge. La vidéo est **irrécupérable**.
 
 Pour une seule vidéo avec sous-titres, choisissez : **vidéo et sous-titres**, ou **vidéo seule**.

@@ -1,5 +1,15 @@
 # Historique
 
+## 4.18.0
+- Nouveau design : fond bleu très clair, contenu dans deux cartes blanches, bouton principal bien visible avec le nombre de vidéos cochées.
+- Arbre des catégories : cases et lignes alignées, surlignage sur toute la largeur. La couleur (rouge, orange, vert) est dans une petite barre à côté d'un compteur, par exemple « 13 / 20 ».
+- Liste des vidéos : « État » et « Sous-titres » sont juste après le titre, en pastilles de couleur. Lignes plus hautes, nombres alignés à droite.
+- Liste vide : un rappel pour commencer et le sens des couleurs.
+- Barre du bas : des blocs séparés, avec la taille totale à télécharger.
+- Fenêtres : même présentation partout, et l'application est assombrie derrière.
+- Fenêtre « Supprimer » : deux cadres expliquent la corbeille et la suppression définitive.
+- Thème sombre plus contrasté. Barres de défilement plus fines, toujours visibles.
+
 ## 4.17.1
 - Après une mise à jour, le programme prend le nom fixe « jw-video-downloader.exe » au lieu de garder l'ancien numéro de version dans son nom. Un nom que vous avez choisi n'est pas modifié. Un raccourci vers l'ancien fichier est à recréer une fois.
 - Le fichier à télécharger sur GitHub s'appelle lui aussi « jw-video-downloader.exe ».
