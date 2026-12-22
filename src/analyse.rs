@@ -32,6 +32,14 @@ pub struct Proposal {
 
 pub struct Report { pub title: &'static str, pub root: PathBuf, pub rows: Vec<Proposal>, pub summary: String }
 
+/// Nom sans la date « (2026-12-21) » ajoutée à la fin des vidéos remplacées.
+fn split_date(stem: &str) -> (&str, Option<&str>) {
+    match stem.strip_suffix(')').and_then(|x| x.rsplit_once(" (")) {
+        Some((base, d)) if d.len() == 10 && d.bytes().enumerate().all(|(i, b)| if i == 4 || i == 7 { b == b'-' } else { b.is_ascii_digit() }) => (base, Some(d)),
+        _ => (stem, None),
+    }
+}
+
 /// Noms d'origine jw.org contenus dans un nom de fichier (« jwb-142_F_04_r720P »).
 pub fn codes(stem: &str) -> Vec<&str> {
     let mut out = Vec::new();
@@ -244,6 +252,34 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
         rows.push(Proposal { kind, src: file.clone(), dest: dest.clone(), actionable: !conflict, checked: !conflict, why, job: None, orphan: None });
         subtitle_row(&mut rows, s, &c.media[&key].title, &f, &file, if conflict { &file } else { &dest });
     }
+    // Vidéos « à part » rangées dans « _Remplacées » et « _Retirées de jw.org » (un dossier par langue) :
+    // même nom que les vidéos de jw.org, « Titre (nom d'origine) », la date de remplacement restant à la fin.
+    for special in [REPLACED, RETIRED] {
+        for dir in lang_dirs(&root, special).into_iter().skip(1) {
+            for (file, _) in self::videos(&dir).0 {
+                let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+                let (base, date) = split_date(&stem);
+                let code = codes(base).first().map(|x| x.to_lowercase());
+                let (title, how): (String, &str) = if let Some((key, f)) = code.as_ref().and_then(|x| by_code.get(x)) {
+                    (names::target_name(&c.media[key], f, &s.regles).rsplit_once('.').map_or(String::new(), |x| x.0.to_string()), "le catalogue de jw.org")
+                } else if let Some(m) = code.as_ref().and_then(|x| memory.get(x)) {
+                    (format!("{} ({})", names::safe_name(&m.title, &s.regles), code.clone().unwrap_or_default()), "la mémoire de l'outil")
+                } else if let Some(title) = crate::meta::title(&file).map(|x| names::safe_name(&x, &s.regles)).filter(|x| !x.is_empty()) {
+                    (match &code { Some(cd) => format!("{title} ({cd})"), None => title }, "le titre inscrit dans les propriétés de la vidéo")
+                } else { continue };
+                if title.is_empty() { continue; }
+                let date = date.map(String::from).or_else(|| if special == REPLACED { download::modified(&file) } else { None });
+                let ext = file.extension().unwrap_or_default().to_string_lossy().into_owned();
+                let name = match &date { Some(d) => format!("{title} ({d}).{ext}"), None => format!("{title}.{ext}") };
+                let dest = file.with_file_name(name);
+                if dest == file { continue; }
+                let conflict = dest.exists() && dest.to_string_lossy().to_lowercase() != file.to_string_lossy().to_lowercase();
+                let mut why = tf("Vidéo à part (« {0} ») : nom d'après {1}.", &[&special, &t(how)]);
+                if conflict { why.push_str(t(" Un autre fichier porte déjà ce nom : rien n'est fait.")); }
+                rows.push(Proposal { kind: if conflict { "Conflit" } else { "Renommer" }, src: file, dest, actionable: !conflict, checked: !conflict, why, job: None, orphan: None });
+            }
+        }
+    }
     // Anciens dossiers « _Retirées » et « _Remplacées » de la racine : à déplacer dans le dossier de leur langue.
     for special in [RETIRED, REPLACED] {
         let old = root.join(special);
@@ -379,6 +415,11 @@ pub fn apply(report: &Report, lang: &str) -> (String, Vec<Job>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn dates() {
+        assert_eq!(split_date("Titre (jwb-1_F_04_r720P) (2026-12-21)"), ("Titre (jwb-1_F_04_r720P)", Some("2026-12-21")));
+        assert_eq!(split_date("Titre (jwb-1_F_04_r720P)"), ("Titre (jwb-1_F_04_r720P)", None));
+    }
     #[test]
     fn original_names() {
         assert_eq!(codes("Titre (jwb-142_F_04_r720P)"), ["jwb-142_F_04_r720P"]);
