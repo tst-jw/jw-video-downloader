@@ -39,7 +39,7 @@ Choisissez une catégorie, cochez, téléchargez. L'application range, renomme e
 | 🔍 **Analyse de votre dossier** | L'application reconnaît les vidéos déjà présentes, même renommées, et propose de les renommer, les déplacer ou mettre les doublons de côté. Les vidéos mises à part (remplacées, retirées, doublons, non reconnues, hors catalogue) sont aussi vérifiées et renommées, et celles publiées hors des catégories vont dans « _Hors catalogue ». |
 | 🛡️ **Contrôle de vos fichiers** | Repère les vidéos abîmées, mises à jour (avec la date de mise à jour) ou retirées de jw.org. |
 | 💬 **Sous-titres** | En fichier séparé .srt ou .vtt, avec le même nom que la vidéo. Conversion en document Word ou PDF. |
-| 🎙️ **Sous-titres automatiques** | Pour une vidéo sans sous-titres, ou n'importe quel fichier de votre disque (Outils › Transcription d'une vidéo…) : Whisper tourne sur votre PC, rien n'est envoyé sur internet. |
+| 🎙️ **Sous-titres automatiques** | Pour une vidéo sans sous-titres, ou n'importe quel fichier de votre disque (Outils › Transcription d'une vidéo…) : [Whisper](https://github.com/openai/whisper) (OpenAI, via [whisper.cpp](https://github.com/ggml-org/whisper.cpp)) tourne sur votre PC, rien n'est envoyé sur internet. Trois modèles au choix, et une puissance réglable pour les petits PC. |
 | 🆕 **Nouvelles vidéos** | Affiche les vidéos parues ou mises à jour sur le dernier jour, 7, 15 ou 30 jours. |
 | 🔗 **Liens et recherche** | Collez un lien jw.org (vidéo, catégorie, article) ou cherchez dans tout le catalogue. |
 | 📄 **Exports PDF et Excel** | Une liste de vos vidéos, dans l'ordre de jw.org. |

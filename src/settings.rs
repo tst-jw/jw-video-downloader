@@ -53,8 +53,10 @@ pub struct Settings {
     pub langue_interface: String,
     /// systeme / clair / sombre
     pub theme: String,
-    /// Sous-titres automatiques (Whisper) : modèle « base » (rapide) ou « small » (précis).
+    /// Sous-titres automatiques (Whisper) : modèle « base » (rapide), « small » (précis) ou « turbo » (très précis).
     pub whisper_modele: String,
+    /// Puissance laissée à Whisper : econome / equilibre / maximum.
+    pub whisper_puissance: String,
     /// Mots à privilégier (orthographe reprise par Whisper), séparés par des virgules.
     pub whisper_mots: String,
     /// Code -> nom, lu sur jw.org au démarrage.
@@ -103,6 +105,7 @@ impl Default for Settings {
             dossier_activites: String::new(),
             activite_auto: true,
             whisper_modele: "small".into(),
+            whisper_puissance: "equilibre".into(),
             whisper_mots: crate::subgen::WORDS.into(),
             noms_langues: BTreeMap::new(),
         }

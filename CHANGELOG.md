@@ -1,5 +1,10 @@
 # Historique
 
+## Prochaine version
+- Whisper : nouveau modèle « Très précis » (Large-v3-turbo, 547 Mo), en plus de Rapide et Précis.
+- Whisper : réglage « Puissance utilisée » (Économe, Équilibré, Maximum). Par défaut, la moitié du processeur, et les autres programmes passent en premier.
+- Whisper : explications, mémoire nécessaire, avertissement sur la charge de l'ordinateur et liens officiels dans Paramètres › Sous-titres.
+
 ## 4.16.1
 - Correction : la qualité des vidéos à part affichait la largeur (1280p) au lieu de la hauteur (720p).
 - Dépôt : le script PowerShell qui dessinait l'icône est retiré (le projet est entièrement en Rust).
