@@ -15,6 +15,8 @@ Choisissez une catégorie, cochez, téléchargez. L'application range, renomme e
 ![Gratuit](https://img.shields.io/badge/gratuit-sans%20installation-555?style=for-the-badge)
 &nbsp;
 ![Téléchargements](https://img.shields.io/github/downloads/tst-jw/jw-video-downloader/total?label=T%C3%A9l%C3%A9chargements&style=for-the-badge&color=1f3a5f)
+&nbsp;
+[![Licence MIT](https://img.shields.io/badge/licence-MIT-2e7d32?style=for-the-badge)](LICENSE)
 
 </div>
 
