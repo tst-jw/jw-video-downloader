@@ -2,6 +2,7 @@
 
 ## 4.17.1
 - Après une mise à jour, le programme prend le nom fixe « jw-video-downloader.exe » au lieu de garder l'ancien numéro de version dans son nom. Un nom que vous avez choisi n'est pas modifié. Un raccourci vers l'ancien fichier est à recréer une fois.
+- Le fichier à télécharger sur GitHub s'appelle lui aussi « jw-video-downloader.exe ».
 - Whisper : vitesse et mémoire du modèle « Très précis » corrigées d'après un essai réel (environ 5 fois plus lent que Précis, 1050 Mo de mémoire).
 
 ## 4.17.0
