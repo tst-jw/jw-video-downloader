@@ -3,6 +3,7 @@ mod actions;
 mod audio;
 mod analyse;
 mod api;
+mod cache;
 mod catalog;
 mod commands;
 mod update;
@@ -20,6 +21,7 @@ mod meta;
 mod names;
 mod plan;
 mod present;
+mod root;
 mod settings;
 mod subs;
 mod subgen;
@@ -172,9 +174,15 @@ impl App {
         a.load_tree();
         update::clean();
         actions::restored(&a.s.dossier);
-        if a.s.maj { a.check_update(false); }
-        match a.s.scan_demarrage.as_str() { "toujours" => a.start_news(true), "demander" => a.ui.ask_news = true, _ => {} }
+        a.ui.root = root::Ask::at_start(&a.s);
+        if a.ui.root.is_none() { a.startup(); }
         a
+    }
+
+    /// Ce qui attend que le dossier racine soit choisi.
+    fn startup(&mut self) {
+        if self.s.maj { self.check_update(false); }
+        match self.s.scan_demarrage.as_str() { "toujours" => self.start_news(true), "demander" => self.ui.ask_news = true, _ => {} }
     }
 
     fn load_children(&mut self, key: &str) {

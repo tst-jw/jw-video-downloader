@@ -4,9 +4,11 @@
 
 Bienvenue dans JW Video Downloader. Ce guide explique, pas à pas et simplement, toutes les actions de l'application.
 
-Pour commencer, ouvrez **Paramètres › Paramètres…** (**Ctrl+,**), puis l'onglet **Téléchargement**.
+Au tout premier lancement, l'application demande le **dossier racine** : c'est là que seront rangées toutes vos vidéos. Acceptez le dossier proposé ou prenez-en un autre avec **Parcourir…**, puis cliquez sur **Utiliser ce dossier**. Ce choix est gardé pour les versions suivantes.
 
-- **Choisissez le dossier racine** avec le bouton **Parcourir…**. C'est là que seront rangées toutes vos vidéos.
+Si ce dossier devient introuvable (disque débranché, dossier renommé), l'application le signale au démarrage : **Réessayer**, **Choisir un autre…**, **Le créer** ou **Plus tard**.
+
+Pour le reste, ouvrez **Paramètres › Paramètres…** (**Ctrl+,**), puis l'onglet **Téléchargement**.
 - **Choisissez la qualité** (720p est conseillée).
 - Cliquez sur **Enregistrer**.
 
@@ -327,6 +329,7 @@ Pour le PDF, vous choisissez aussi son contenu : titre, date, dossier racine, r�
 
 - **Téléchargement** : dossier racine, qualité, sous-titres incrustés, téléchargements simultanés, limite de vitesse et Audiodescription.
 - **Rangement** (icône classeur) : où ranger les sous-dossiers. Choisissez tout à la racine, « Catégorie, Sous-catégorie », Catégorie puis Sous-catégorie, catégorie seulement, ou un modèle personnalisé. Les balises sont {Catégorie}, {Sous-catégorie}, {Année} et {Langue}. Un exemple s'affiche.
+- **Cache de l'application** (onglet Téléchargement) : **Vider le cache…** ouvre une liste à cocher avec la taille et le dossier de chaque élément (cliquez sur un dossier pour l'ouvrir). Sont cochés d'avance : le cache de jw.org, les fichiers temporaires des exports PDF, les restes de mise à jour et les modèles Whisper inachevés. Les empreintes des vidéos et les modèles Whisper ne le sont pas. Les réglages, la mémoire des vidéos, les sous-titres générés, les journaux et les fichiers en attente de la corbeille sont toujours conservés.
 - **Sous-titres** : fichier séparé (.srt ou .vtt), éditeur de sous-titres, et sous-titres automatiques (modèle Whisper Rapide ou Précis, bouton **Supprimer le modèle**, mots à privilégier).
 - **Renommage** : règles de nommage des fichiers, avec un aperçu. **Règles par défaut** les remet à zéro.
 - **Démarrage** : rechercher une nouvelle version, signaler les nouvelles vidéos, rechercher sur jw.org. Pour chacun : toujours demander, toujours ou jamais.

@@ -23,8 +23,8 @@ pub enum Cmd {
 }
 
 /// Identifiants de toutes les fenêtres (pour Échap).
-const WINDOWS: [&str; 21] = ["report", "video_title", "confirm", "news_ask", "news_result", "activity", "settings", "notice", "guide", "about",
-    "links", "export", "delete", "many", "convert", "feedback", "update", "journal_delete", "journal_convert", "transcribe", "history"];
+const WINDOWS: [&str; 22] = ["report", "video_title", "confirm", "news_ask", "news_result", "activity", "settings", "notice", "guide", "about",
+    "links", "export", "delete", "many", "convert", "feedback", "update", "journal_delete", "journal_convert", "transcribe", "history", "cache"];
 
 /// Ce que permet la sélection actuelle (pour griser boutons et menus).
 pub struct Sel {
@@ -205,7 +205,7 @@ impl App {
     /// Une fenêtre secondaire est ouverte.
     fn dialog_open(&self) -> bool {
         let u = &self.ui;
-        u.settings || u.manual || u.about || u.history || u.confirm.is_some() || u.news.is_some() || u.ask_news || u.many.is_some() || u.journal_delete.is_some() || u.journal_convert.is_some() || u.transcribe.is_some()
+        u.settings || u.cache.is_some() || u.manual || u.about || u.history || u.confirm.is_some() || u.news.is_some() || u.ask_news || u.many.is_some() || u.journal_delete.is_some() || u.journal_convert.is_some() || u.transcribe.is_some()
             || u.update.is_some() || u.feedback.is_some() || u.notice.is_some() || u.links.is_some() || u.convert.is_some()
             || u.export.is_some() || self.ui.report_open
     }

@@ -111,6 +111,9 @@ pub struct Panels {
     /// Fenêtre « Transcription d'une vidéo » : (fichier, même dossier que la vidéo, autre dossier, message).
     pub(crate) transcribe: Option<(String, bool, String, String)>,
     pub(crate) journal_delete: Option<(Vec<(PathBuf, u64)>, bool)>,
+    /// Question du dossier racine (premier lancement ou dossier introuvable).
+    pub(crate) root: Option<crate::root::Ask>,
+    pub(crate) cache: Option<crate::cache::Window>,
     /// Changement de format du journal : (ancien fichier, nouveau, question de l'effacement, message).
     pub(crate) journal_convert: Option<(PathBuf, PathBuf, bool, String)>,
 }
@@ -262,7 +265,7 @@ fn journal_place(ui: &mut egui::Ui, custom: &mut String, current: PathBuf, label
     });
 }
 
-fn browse(dir: &mut String, title: &str) {
+pub(crate) fn browse(dir: &mut String, title: &str) {
     let mut d = rfd::FileDialog::new().set_title(title);
     if Path::new(dir.as_str()).is_dir() { d = d.set_directory(dir.as_str()); }
     if let Some(p) = d.pick_folder() { *dir = p.display().to_string(); }
@@ -774,6 +777,7 @@ impl App {
         self.many_window(ctx);
         self.journal_window(ctx);
         self.journal_convert_window(ctx);
+        self.cache_window(ctx);
         self.transcribe_window(ctx);
         if self.ui.history {
             let mut close = false;
@@ -1178,6 +1182,7 @@ impl App {
         if !self.ui.settings { return; }
         let (mut open_flag, mut save, mut cancel, mut defaults) = (true, false, false, false);
         let mut jdel: Option<bool> = None;
+        let mut empty_cache = false;
         // Même taille que toutes les fenêtres, quel que soit l'onglet.
         let size = win_size(ctx);
         escaped(ctx, "settings", &mut open_flag);
@@ -1218,6 +1223,11 @@ impl App {
                         ui.add(egui::DragValue::new(&mut s.vitesse_max).range(0.5..=100.0).speed(0.5));
                         ui.label(t("Mo/s au total"));
                     });
+                    ui.separator();
+                    ui.label(theme::bold(ui, t("Cache de l'application")));
+                    hint(ui, t("Fichiers temporaires et fichiers que l'application peut recréer. La fenêtre montre leur taille et leur dossier avant d'effacer."));
+                    empty_cache = theme::button(ui, true, Icon::Broom, t("Vider le cache…"), Kind::Normal)
+                        .on_hover_text(t("Choisir les fichiers temporaires à effacer")).clicked();
                     }
                     1 => {
                     ui.horizontal(|ui| {
@@ -1342,6 +1352,7 @@ impl App {
             });
         });
         if defaults { self.s.regles.clear(); }
+        if empty_cache { self.open_cache_window(); }
         if let Some(all) = jdel {
             let files = if all { crate::journals::found(&self.s) } else { crate::journals::current(&self.s) };
             if files.is_empty() { self.ui.notice = Some((t("Journal"), t("Aucun journal à supprimer.").into())); } else { self.ui.journal_delete = Some((files, all)); }

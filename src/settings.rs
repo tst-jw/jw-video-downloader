@@ -57,6 +57,12 @@ pub struct Settings {
     pub whisper_modele: String,
     /// Mots à privilégier (orthographe reprise par Whisper), séparés par des virgules.
     pub whisper_mots: String,
+    /// Dossier racine pas encore choisi : rien n'est enregistré avant (la question revient au prochain lancement).
+    #[serde(skip)]
+    pub pending: bool,
+    /// Le fichier des réglages existait mais n'a pas pu être lu.
+    #[serde(skip)]
+    pub unreadable: bool,
     /// Code -> nom, lu sur jw.org au démarrage.
     #[serde(skip)]
     pub noms_langues: BTreeMap<String, String>,
@@ -105,6 +111,8 @@ impl Default for Settings {
             whisper_modele: "small".into(),
             whisper_mots: crate::subgen::WORDS.into(),
             noms_langues: BTreeMap::new(),
+            pending: false,
+            unreadable: false,
         }
     }
 }
@@ -114,12 +122,17 @@ fn path() -> PathBuf {
 }
 
 impl Settings {
-    pub fn load() -> Self {
-        fs::read_to_string(path())
-            .ok()
-            .and_then(|t| serde_json::from_str(t.trim_start_matches('\u{feff}')).ok())
-            .unwrap_or_default()
+    /// Sans réglages lisibles : ceux par défaut, avec `pending` (premier lancement).
+    pub fn load() -> Self { Self::read(&path()) }
+    fn read(file: &std::path::Path) -> Self {
+        match fs::read_to_string(file) {
+            Ok(t) => serde_json::from_str(t.trim_start_matches('\u{feff}'))
+                .unwrap_or_else(|_| Self { pending: true, unreadable: true, ..Self::default() }),
+            Err(e) => Self { pending: true, unreadable: e.kind() != std::io::ErrorKind::NotFound, ..Self::default() },
+        }
     }
+    /// Garde une copie des réglages illisibles avant qu'ils soient remplacés.
+    pub fn keep_unreadable() { let _ = fs::copy(path(), path().with_extension("illisible.json")); }
     /// Nom du dossier d'une langue.
     pub fn lang_dir(&self, code: &str) -> String {
         let name = self.noms_langues.get(code).cloned()
@@ -131,8 +144,29 @@ impl Settings {
     /// Dossier des vidéos de la langue choisie.
     pub fn lang_root(&self) -> PathBuf { PathBuf::from(self.dossier.trim()).join(self.lang_dir(&self.langue)) }
     pub fn save(&self) -> std::io::Result<()> {
+        if self.pending { return Ok(()); }
         let p = path();
         if let Some(d) = p.parent() { fs::create_dir_all(d)?; }
         fs::write(p, serde_json::to_string_pretty(self).unwrap())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Settings;
+    #[test]
+    fn first_launch() {
+        let dir = std::env::temp_dir().join(format!("jw-reglages-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("reglages.json");
+        let s = Settings::read(&file);
+        assert!(s.pending && !s.unreadable);
+        std::fs::write(&file, "\u{feff}{\"Dossier\": \"D:\\\\Videos\"}").unwrap();
+        let s = Settings::read(&file);
+        assert!(!s.pending && s.dossier == "D:\\Videos");
+        std::fs::write(&file, "{ abîmé").unwrap();
+        let s = Settings::read(&file);
+        assert!(s.pending && s.unreadable);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

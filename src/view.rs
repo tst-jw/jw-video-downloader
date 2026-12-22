@@ -527,6 +527,12 @@ impl eframe::App for App {
         let focused = ctx.input(|i| i.focused);
         if focused && !self.focused { self.reread(); }
         self.focused = focused;
+        // Dossier racine à choisir : seule cette question est affichée.
+        if self.ui.root.is_some() {
+            egui::CentralPanel::default().frame(theme::center(ctx)).show(ctx, |_| {});
+            self.root_window(ctx);
+            return;
+        }
         self.shortcuts(ctx);
         let mut acts = Vec::new();
         let mut lang_changed = false;

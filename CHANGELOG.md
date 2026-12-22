@@ -1,5 +1,9 @@
 # Historique
 
+## Prochaine version
+- Premier lancement : une fenêtre demande le dossier racine ; une autre prévient si le dossier enregistré est introuvable.
+- Paramètres › Téléchargement : « Vider le cache… », avec la taille et le dossier de chaque élément.
+
 ## 4.16.1
 - Correction : la qualité des vidéos à part affichait la largeur (1280p) au lieu de la hauteur (720p).
 - Dépôt : le script PowerShell qui dessinait l'icône est retiré (le projet est entièrement en Rust).
