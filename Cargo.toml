@@ -1,6 +1,6 @@
 [package]
 name = "jw-video-downloader"
-version = "4.13.5"
+version = "4.14.0"
 edition = "2021"
 description = "Téléchargeur de vidéos jw.org (réécriture en Rust)"
 

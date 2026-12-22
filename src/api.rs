@@ -27,6 +27,8 @@ pub struct SubCat {
 pub struct VFile {
     #[serde(default, rename = "progressiveDownloadURL")] pub url: String,
     #[serde(default)] pub filesize: u64,
+    /// Date de la dernière mise à jour du fichier sur jw.org.
+    #[serde(default, rename = "modifiedDatetime")] pub modified: String,
     #[serde(default)] pub label: String,
     #[serde(default)] pub mimetype: String,
     #[serde(default)] pub checksum: String,
@@ -51,6 +53,12 @@ pub struct Media {
 impl Media {
     /// Fichier mp4 le plus proche de la qualité demandée (la plus haute ≤ demandée, sinon la plus basse).
     /// `subtitled` : préférer la version avec sous-titres incrustés.
+    /// Date (AAAA-MM-JJ) du fichier le plus récemment mis à jour sur jw.org, si c'est après la publication.
+    pub fn updated(&self) -> Option<String> {
+        let day = |s: &str| s.get(..10).map(String::from);
+        let last = self.files.iter().filter_map(|f| day(&f.modified)).max()?;
+        (last.as_str() > day(&self.published)?.as_str()).then_some(last)
+    }
     pub fn pick(&self, quality: &str, subtitled: bool) -> Option<&VFile> {
         let want = if quality.starts_with("Meilleure") { u32::MAX } else { height(quality) };
         let mut v: Vec<(u32, &VFile)> = self.files.iter()
@@ -59,6 +67,11 @@ impl Media {
         v.sort_by_key(|x| x.0);
         v.iter().rev().find(|x| x.0 <= want).or(v.first()).map(|x| x.1)
     }
+}
+
+/// « 2026-12-18T15:36:02Z » -> « 18/12/2026 ».
+pub fn fr_date(iso: &str) -> String {
+    match (iso.get(0..4), iso.get(5..7), iso.get(8..10)) { (Some(y), Some(m), Some(d)) => format!("{d}/{m}/{y}"), _ => String::new() }
 }
 
 pub fn height(label: &str) -> u32 {

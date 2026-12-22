@@ -63,7 +63,12 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
             continue;
         };
         let (kind, why) = if f.filesize > 0 && f.filesize != size {
-            ("Mise à jour", tf("« {0} » : taille différente de jw.org ({1} au lieu de {2} octets).", &[&m.title, &size, &f.filesize]))
+            ("Mise à jour", {
+                let mut why = tf("« {0} » : taille différente de jw.org ({1} au lieu de {2} octets).", &[&m.title, &size, &f.filesize]);
+                // La date à laquelle jw.org a remplacé le fichier.
+                if !f.modified.is_empty() { why.push_str(&tf(" Mise à jour sur jw.org le {0}.", &[&api::fr_date(&f.modified)])); }
+                why
+            })
         } else if full && !f.checksum.is_empty() && cache.md5(&file).map_or(false, |x| !x.eq_ignore_ascii_case(&f.checksum)) {
             ("Abîmée", tf("« {0} » : l'empreinte MD5 du fichier est différente de celle de jw.org.", &[&m.title]))
         } else {

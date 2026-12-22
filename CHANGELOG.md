@@ -1,5 +1,8 @@
 # Historique
 
+## 4.14.0
+- Date de mise à jour par jw.org : colonne « Mise à jour le » dans la liste (vide si le fichier n'a jamais été remplacé), date indiquée dans « Contrôler mes fichiers », et « Nouvelles vidéos » propose « Nouvelles » ou « Mises à jour » sur le dernier jour, 7, 15 ou 30 jours.
+
 ## 4.13.5
 - Vidéos publiées sur jw.org mais hors des catégories (ex. aide du site « Utiliser Chantons joyeusement pour Jéhovah ! sur JW.ORG ») : « Analyser le dossier racine » propose de les ranger dans « _Hors catalogue » (dossier de la langue) ; « Contrôler mes fichiers » les compte à part au lieu de « non reconnues ».
 

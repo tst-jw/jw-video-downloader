@@ -9,7 +9,7 @@ use std::{collections::HashSet, path::{Path, PathBuf}, sync::{atomic::AtomicBool
 pub type Videos = Vec<(Media, Vec<String>)>;
 
 /// Fenêtre « Nouvelles vidéos » : les vidéos des 30 derniers jours, filtrées par période.
-pub(crate) struct News { list: Videos, days: i64, changed: usize, since_visit: usize }
+pub(crate) struct News { list: Videos, days: i64, changed: usize, since_visit: usize, updated_only: bool }
 
 /// Date et heure locales (jour, mois, année, heures, minutes, secondes). Sans Windows : en UTC.
 fn local_now() -> (u32, u32, u32, u32, u32, u32) {
@@ -391,7 +391,8 @@ impl App {
                     let since_visit = catalog::new_keys(&s.langue, &c).len();
                     // Les vidéos publiées ces 30 derniers jours, d'après leur date de publication sur jw.org.
                     let cutoff = days_ago(30);
-                    let mut list = c.ordered(|m| m.published.get(..10).map_or(false, |d| d >= cutoff.as_str()));
+                    // Publiées ou mises à jour ces 30 derniers jours.
+                    let mut list = c.ordered(|m| m.published.get(..10).map_or(false, |d| d >= cutoff.as_str()) || m.updated().map_or(false, |d| d >= cutoff));
                     list.sort_by(|a, b| b.0.published.cmp(&a.0.published));
                     let updated = verify::check(&s, &c, false, &cancel, &status).ok().filter(|r| !r.rows.is_empty());
                     send(Msg::News(list, updated, since_visit));
@@ -408,7 +409,7 @@ impl App {
         self.status = tf("{0} vidéo(s) publiée(s) ces 30 derniers jours, {1} mise(s) à jour.", &[&list.len(), &changed]);
         self.end_activity(&self.status.clone());
         if let Some(r) = &updated { self.flag(r); }
-        self.ui.news = Some(News { list, days: 1, changed, since_visit });
+        self.ui.news = Some(News { list, days: 1, changed, since_visit, updated_only: false });
         self.report = updated;
     }
 
@@ -1008,14 +1009,19 @@ impl App {
         let (mut show, mut close) = (false, false);
         let mut open = true;
         let cutoff = days_ago(news.days);
-        let shown: Vec<usize> = (0..news.list.len()).filter(|&i| news.list[i].0.published.get(..10).map_or(false, |d| d >= cutoff.as_str())).collect();
+        let in_period = |m: &api::Media, only_updated: bool| if only_updated { m.updated().map_or(false, |d| d >= cutoff) }
+            else { m.published.get(..10).map_or(false, |d| d >= cutoff.as_str()) };
+        let shown: Vec<usize> = (0..news.list.len()).filter(|&i| in_period(&news.list[i].0, news.updated_only)).collect();
         let has_shown = !shown.is_empty();
         shell(ctx, t("Nouvelles vidéos"), "news_result", &mut open, false, |ui| {
             ui.label(tf("Vidéos de votre dossier mises à jour sur jw.org : {0}.", &[&news.changed]));
             if news.since_visit > 0 { ui.label(tf("Apparues sur jw.org depuis votre dernière visite : {0}.", &[&news.since_visit])); }
             // Filtres de période, d'après la date de publication sur jw.org.
             ui.horizontal(|ui| {
-                ui.label(theme::bold(ui, t("Publiées depuis :")));
+                ui.selectable_value(&mut news.updated_only, false, t("Nouvelles"));
+                ui.selectable_value(&mut news.updated_only, true, t("Mises à jour"));
+                ui.separator();
+                ui.label(theme::bold(ui, t("Depuis :")));
                 for (days, name) in [(1, "Dernier jour"), (7, "7 derniers jours"), (15, "15 derniers jours"), (30, "30 derniers jours")] {
                     ui.selectable_value(&mut news.days, days, t(name));
                 }
@@ -1026,14 +1032,15 @@ impl App {
                 ui.style_mut().interaction.selectable_labels = false;
                 let mut table = TableBuilder::new(ui).max_scroll_height(height).min_scrolled_height(height).striped(true).resizable(true)
                     .cell_layout(egui::Layout::left_to_right(egui::Align::Center));
-                for width in [100.0, 460.0, 300.0] { table = table.column(Column::initial(width).at_least(60.0).clip(true)); }
+                for width in [100.0, 110.0, 440.0, 300.0] { table = table.column(Column::initial(width).at_least(60.0).clip(true)); }
                 table.header(24.0, |mut header| {
-                    for name in ["Publiée le", "Titre", "Catégorie"] { header.col(|ui| { theme::header_cell(ui); ui.add(egui::Label::new(theme::bold(ui, t(name))).selectable(false)); }); }
+                    for name in ["Publiée le", "Mise à jour le", "Titre", "Catégorie"] { header.col(|ui| { theme::header_cell(ui); ui.add(egui::Label::new(theme::bold(ui, t(name))).selectable(false)); }); }
                 }).body(|body| {
                     body.rows(20.0, shown.len(), |mut line| {
                         let (m, path) = &news.list[shown[line.index()]];
                         let p = &m.published;
                         line.col(|ui| { if let (Some(y), Some(mo), Some(d)) = (p.get(0..4), p.get(5..7), p.get(8..10)) { ui.label(format!("{d}/{mo}/{y}")); } });
+                        line.col(|ui| { if let Some(d) = m.updated() { ui.label(api::fr_date(&d)); } });
                         line.col(|ui| { ui.label(&m.title); });
                         line.col(|ui| { ui.label(path.join(", ")); });
                     });
@@ -1044,7 +1051,9 @@ impl App {
         if show {
             if let Some(news) = self.ui.news.take() {
                 let cutoff = days_ago(news.days);
-                let list: Videos = news.list.into_iter().filter(|v| v.0.published.get(..10).map_or(false, |d| d >= cutoff.as_str())).collect();
+                let only = news.updated_only;
+                let list: Videos = news.list.into_iter().filter(|v| if only { v.0.updated().map_or(false, |d| d >= cutoff) }
+                    else { v.0.published.get(..10).map_or(false, |d| d >= cutoff.as_str()) }).collect();
                 let msg = tf("Nouveautés publiées sur jw.org : {0} vidéo(s).", &[&list.len()]);
                 self.show_list(list, msg, false);
             }

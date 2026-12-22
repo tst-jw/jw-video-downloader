@@ -7,7 +7,7 @@ use std::{collections::HashMap, sync::atomic::Ordering};
 
 const DARK_ORANGE: Color32 = Color32::from_rgb(200, 100, 0);
 const LINK_BLUE: Color32 = Color32::from_rgb(0, 110, 255);
-const COLUMNS: [&str; 10] = ["Titre", "Abréviation", "Durée", "Taille", "Qualité", "Publiée le", "État", "Sous-titres", "Catégorie", "Nom de fichier"];
+const COLUMNS: [&str; 11] = ["Titre", "Abréviation", "Durée", "Taille", "Qualité", "Publiée le", "Mise à jour le", "État", "Sous-titres", "Catégorie", "Nom de fichier"];
 
 /// Nom d'origine jw.org sans la langue ni la qualité : « pkon_F_035_r720P » -> « pkon_035 ».
 fn short(m: &api::Media, lang: &str) -> String {
@@ -218,9 +218,10 @@ impl App {
             3 => self.rows.sort_by_key(|r| r.size),
             4 => self.rows.sort_by_key(|r| quality_of(r, s)),
             5 => self.rows.sort_by(|x, y| x.m.published.cmp(&y.m.published)),
-            6 => self.rows.sort_by_key(|r| (r.size == 0, r.found.is_none())),
-            7 => self.rows.sort_by_key(|r| r.subs),
-            8 => self.rows.sort_by_cached_key(|r| api::natural_key(&r.path.join(", "))),
+            6 => self.rows.sort_by_cached_key(|r| r.m.updated().unwrap_or_default()),
+            7 => self.rows.sort_by_key(|r| (r.size == 0, r.found.is_none())),
+            8 => self.rows.sort_by_key(|r| r.subs),
+            9 => self.rows.sort_by_cached_key(|r| api::natural_key(&r.path.join(", "))),
             _ => self.rows.sort_by_cached_key(|r| api::natural_key(&file_name(r, s))),
         }
         if !asc { self.rows.reverse(); }
@@ -367,7 +368,7 @@ impl App {
                 .cell_layout(egui::Layout::left_to_right(egui::Align::Center))
                 .sense(egui::Sense::click())
                 .column(Column::exact(26.0));
-            for width in [320.0, 110.0, 70.0, 90.0, 80.0, 100.0, 120.0, 110.0, 200.0, 360.0] {
+            for width in [320.0, 110.0, 70.0, 90.0, 80.0, 100.0, 110.0, 120.0, 110.0, 200.0, 360.0] {
                 table = table.column(Column::initial(width).at_least(50.0).clip(true));
             }
             table.header(26.0, |mut header| {
@@ -412,6 +413,10 @@ impl App {
                     line.col(|ui| {
                         let p = &r.m.published;
                         if let (Some(y), Some(m), Some(d)) = (p.get(0..4), p.get(5..7), p.get(8..10)) { ui.label(format!("{d}/{m}/{y}")); }
+                    });
+                    line.col(|ui| {
+                        // Seulement si jw.org a remplacé le fichier après la publication.
+                        if let Some(d) = r.m.updated() { ui.label(api::fr_date(&d)).on_hover_text(t("Date à laquelle jw.org a remplacé le fichier de cette vidéo")); }
                     });
                     line.col(|ui| {
                         if r.size == 0 { return; }
