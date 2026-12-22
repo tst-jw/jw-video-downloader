@@ -83,6 +83,14 @@ Relancez le même téléchargement : il reprend là où il s'était arrêté.
 « Aide > Afficher le journal » liste les téléchargements et les erreurs. Leur emplacement se choisit dans « Paramètres > Journal ».
 </details>
 
+## 🛡️ Windows affiche un avertissement ?
+
+L'application n'est pas signée numériquement (une signature coûte cher pour un projet gratuit). Au premier lancement, Windows peut afficher « Windows a protégé votre ordinateur » (SmartScreen), et Defender peut parfois signaler à tort un programme récent. Ce n'est pas un virus : le code est ouvert et chacun peut le lire ici.
+
+- **SmartScreen** : cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**.
+- **Defender** : ouvrez **Sécurité Windows › Protection contre les virus et menaces › Historique de protection**, puis autorisez l'application.
+- Téléchargez toujours l'exécutable depuis la page [Releases](https://github.com/tst-jw/jw-video-downloader/releases/latest) de ce dépôt, et nulle part ailleurs.
+
 ## ⚖️ Conditions d'utilisation de jw.org
 
 Ce type de logiciel est permis par jw.org. Ses [conditions d'utilisation](https://www.jw.org/fr/conditions-d-utilisation/) autorisent de regarder et de télécharger les vidéos et les publications pour un usage personnel et non commercial, et précisent que cela « n'interdit pas la diffusion d'applications gratuites et non commerciales conçues pour télécharger des fichiers électroniques depuis la partie publique du site, par exemple des fichiers EPUB, PDF, MP3 et MP4 ».

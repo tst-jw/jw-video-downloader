@@ -393,6 +393,7 @@ Le menu **Aide** contient :
 
 ### Si quelque chose ne va pas
 
+- **« Windows a protégé votre ordinateur » (SmartScreen)** : l'application n'est pas signée numériquement. Cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**.
 - **Windows Defender** peut signaler à tort un programme récent et non signé. Vérifiez l'historique de protection et autorisez l'application.
 - **Après une coupure**, relancez le même téléchargement : il reprend.
 - **La liste n'est pas à jour ?** Appuyez sur **F5** (**Relire le dossier**).
