@@ -15,6 +15,16 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --release
       - run: cargo build --release
+      # Essai temporaire : ce que Windows lit dans l'exe publié et dans l'exe fabriqué.
+      - name: Lire les propriétés
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/$env:GITHUB_REPOSITORY/releases/download/v4.18.0/jw-video-downloader.exe -OutFile publie.exe
+          foreach ($f in "publie.exe", "target/release/jw-video-downloader.exe") {
+            $i = (Get-Item $f).VersionInfo
+            $s = (Get-AuthenticodeSignature $f).Status
+            Write-Output "::notice title=$f::description=$($i.FileDescription) | produit=$($i.ProductName) | version=$($i.FileVersion) / $($i.ProductVersion) | societe=$($i.CompanyName) | copyright=$($i.LegalCopyright) | langue=$($i.Language) | signature=$s"
+          }
       - uses: actions/upload-artifact@v6
         with:
           name: jw-video-downloader-windows
