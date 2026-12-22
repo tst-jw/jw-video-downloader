@@ -267,7 +267,7 @@ Certaines vidéos n'ont aucun sous-titre sur jw.org. L'application peut les cré
 
 - La fenêtre **Activité** (bouton **Activités** en haut, ou **Ctrl+J**) montre chaque vidéo, la durée du son, puis le fichier créé. La barre de progression avance en pour cent.
 - **Annuler l'opération** dans la fenêtre Activité (ou **Échap** quand aucune fenêtre n'est ouverte) arrête le travail. Les fichiers déjà créés sont gardés.
-- La durée dépend beaucoup de votre ordinateur. Le modèle Précis est environ 3 fois plus lent que Rapide, et Très précis 4 à 5 fois plus lent que Précis : sur un PC modeste, il peut prendre plus de temps que la durée de la vidéo.
+- La durée dépend beaucoup de votre ordinateur. Le modèle Précis est environ 3 fois plus lent que Rapide, et Très précis environ 5 fois plus lent que Précis : il prend souvent plus de temps que la durée de la vidéo. Dans nos essais, sur 4 cœurs au maximum, 2 minutes de vidéo ont demandé 42 secondes avec Précis et presque 4 minutes avec Très précis.
 
 ### Comment ça marche
 
@@ -289,7 +289,7 @@ La première fois, l'application télécharge le **modèle** de Whisper, une seu
 
 - **Rapide** (environ 142 Mo) : plus léger, mais plus d'erreurs. Mémoire vive : environ 388 Mo.
 - **Précis** (environ 466 Mo, conseillé) : bien meilleur. Mémoire vive : environ 852 Mo.
-- **Très précis** (environ 547 Mo) : le meilleur, mais le plus lent. Mémoire vive : environ 980 Mo.
+- **Très précis** (environ 547 Mo) : le meilleur, mais le plus lent. Mémoire vive : environ 1050 Mo.
 
 Le choix se fait dans **Paramètres › Sous-titres**. Le bouton **Supprimer le modèle** libère la place sur le disque ; il sera téléchargé à nouveau au prochain usage.
 
