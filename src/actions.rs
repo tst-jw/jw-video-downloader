@@ -1,6 +1,7 @@
 //! Menu du clic droit sur une vidéo, et dossiers « à part » (retirées, doublons…).
-use crate::i18n::{t};
-use crate::{convert, analyse, extras, settings::Settings};
+use crate::i18n::t;
+use crate::icons::{Icon, Kind};
+use crate::{convert, analyse, extras, settings::Settings, theme};
 use eframe::egui;
 use std::path::{Path, PathBuf};
 
@@ -34,31 +35,32 @@ pub fn show_file(p: &Path) {
     let _ = p;
 }
 
-/// Entrée de menu : icône, espace, texte.
-fn entry(ui: &mut egui::Ui, icon: &str, text: &'static str) -> bool {
-    let hit = ui.button(format!("{icon}    {}", t(text))).clicked();
+/// Entrée de menu : petite pastille, texte.
+fn entry(ui: &mut egui::Ui, icon: Icon, text: &'static str, kind: Kind) -> bool {
+    let hit = theme::menu_item(ui, icon, t(text), None, true, kind).clicked();
     if hit { ui.close_menu(); }
     hit
 }
 
 fn file_entries(ui: &mut egui::Ui, p: &Path) {
-    if entry(ui, "▶", "Ouvrir la vidéo") { extras::open(p); }
+    if entry(ui, Icon::Play, "Ouvrir la vidéo", Kind::Normal) { extras::open(p); }
     let subtitle = convert::subtitle_of(p);
     ui.add_enabled_ui(subtitle.is_some(), |ui| {
-        if entry(ui, "📝", "Ouvrir les sous-titres") { ui.ctx().data_mut(|d| d.insert_temp(edit_id(), subtitle.clone().unwrap_or_default())); }
-        if entry(ui, "🔄", "Convertir les sous-titres…") { ui.ctx().data_mut(|d| d.insert_temp(convert_id(), subtitle.clone().unwrap_or_default())); }
+        if entry(ui, Icon::Cc, "Ouvrir les sous-titres", Kind::Normal) { ui.ctx().data_mut(|d| d.insert_temp(edit_id(), subtitle.clone().unwrap_or_default())); }
+        if entry(ui, Icon::Swap, "Convertir les sous-titres…", Kind::Normal) { ui.ctx().data_mut(|d| d.insert_temp(convert_id(), subtitle.clone().unwrap_or_default())); }
     });
-    if entry(ui, "📄", "Copier le fichier (pour l'envoyer)") { copy_file(p); }
-    if entry(ui, "📁", "Afficher le fichier dans le dossier") { show_file(p); }
+    if entry(ui, Icon::Copy, "Copier le fichier (pour l'envoyer)", Kind::Normal) { copy_file(p); }
+    if entry(ui, Icon::ShowFolder, "Afficher le fichier dans le dossier", Kind::Normal) { show_file(p); }
     ui.separator();
     // La confirmation est demandée par la fenêtre principale.
-    if entry(ui, "🗑", "Supprimer du dossier racine…") { ui.ctx().data_mut(|d| d.insert_temp(delete_id(), p.to_path_buf())); }
+    if entry(ui, Icon::Trash, "Supprimer du dossier racine…", Kind::Danger) { ui.ctx().data_mut(|d| d.insert_temp(delete_id(), p.to_path_buf())); }
 }
 
 /// Clic droit sur un fichier (aussi les vidéos « à part »).
 pub fn file_menu(ui: &mut egui::Ui, p: &Path) {
-    ui.set_min_width(300.0);
-    ui.spacing_mut().button_padding = egui::vec2(12.0, 7.0);
+    ui.set_min_width(260.0);
+    ui.spacing_mut().button_padding = egui::vec2(8.0, 3.0);
+    ui.spacing_mut().item_spacing.y = 2.0;
     file_entries(ui, p);
 }
 

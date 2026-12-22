@@ -1,7 +1,8 @@
 //! Toutes les actions de l'application, d'où qu'elles viennent : menus, barres de boutons,
 //! clic droit ou raccourci clavier. Les actions sur la sélection portent sur les lignes surlignées.
 use crate::i18n::{t, tf};
-use crate::{actions, convert, extras, keys, plan, set_checked, App};
+use crate::icons::{Icon, Kind};
+use crate::{actions, convert, extras, keys, plan, set_checked, theme, App};
 use eframe::egui;
 use std::path::PathBuf;
 
@@ -75,42 +76,61 @@ impl Cmd {
     /// Libellé avec son icône ; `n` : nombre de vidéos sélectionnées, affiché pour les actions groupables.
     pub fn label(self, n: usize) -> String {
         use Cmd::*;
-        let (icon, text) = match self {
-            Export => ("📤", "Exporter une liste…"), OpenRoot => ("📂", "Ouvrir le dossier racine"), Quit => ("✖", "Quitter"),
-            CheckAll => ("☑", "Tout cocher"), UncheckAll => ("☐", "Tout décocher"), CheckList => ("☑", "Cocher la liste"),
-            UncheckList => ("☐", "Décocher la liste"), CheckMissing => ("📥", "Cocher les non téléchargées"),
-            ShowSelection => ("👁", "Voir la sélection"), SelectRows => ("▤", "Sélectionner toutes les lignes"),
-            ExpandAll => ("▾", "Tout déplier"), CollapseAll => ("▴", "Tout replier"),
-            Download => ("⬇", "Télécharger la sélection"), Analyse => ("🔍", "Analyser le dossier racine"), Verify => ("✔", "Contrôler mes fichiers"),
-            News => ("⭐", "Nouvelles vidéos"), Links => ("🔗", "Télécharger un lien jw.org"), Convert => ("🔄", "Convertir des sous-titres…"),
-            Reread => ("🔄", "Relire le dossier"), Stop => ("⏹", "Arrêter"), Activity => ("📜", "Activité"), Settings => ("⚙", "Paramètres…"), Guide => ("📖", "Guide"),
-            FocusFilter => ("🔎", "Filtrer la liste"), SearchAll => ("🔍", "Chercher dans toutes les vidéos"),
-            ToggleSel => ("☑", "Cocher ou décocher"),
-            DownloadSel => ("⬇", "Télécharger"), CopyLinks => ("🔗", "Copier les liens jw.org"), CopyLibraryLinks => ("📋", "Copier les liens JW Library"),
-            EmailLinks => ("✉", "Envoyer les liens par e-mail"), DeleteSel => ("🗑", "Supprimer…"),
-            OpenVideo => ("▶", "Ouvrir la vidéo"), OpenJw => ("🌐", "Ouvrir sur jw.org"), OpenLibrary => ("📖", "Ouvrir dans JW Library"),
-            ShowInFolder => ("📁", "Afficher dans le dossier"), CopyFile => ("📄", "Copier le fichier (pour l'envoyer)"),
-            OpenSubs => ("📝", "Ouvrir les sous-titres"), GenerateSubs => ("🎙", "Générer les sous-titres"), ConvertSubs => ("🔄", "Convertir les sous-titres…"),
+        let text = match self {
+            Export => "Exporter une liste…", OpenRoot => "Ouvrir le dossier racine", Quit => "Quitter",
+            CheckAll => "Tout cocher", UncheckAll => "Tout décocher", CheckList => "Cocher la liste",
+            UncheckList => "Décocher la liste", CheckMissing => "Cocher les non téléchargées",
+            ShowSelection => "Voir la sélection", SelectRows => "Sélectionner toutes les lignes",
+            ExpandAll => "Tout déplier", CollapseAll => "Tout replier",
+            Download => "Télécharger la sélection", Analyse => "Analyser le dossier racine", Verify => "Contrôler mes fichiers",
+            News => "Nouvelles vidéos", Links => "Télécharger un lien jw.org", Convert => "Convertir des sous-titres…",
+            Reread => "Relire le dossier", Stop => "Arrêter", Activity => "Activité", Settings => "Paramètres…", Guide => "Guide",
+            FocusFilter => "Filtrer la liste", SearchAll => "Chercher dans toutes les vidéos",
+            ToggleSel => "Cocher ou décocher",
+            DownloadSel => "Télécharger", CopyLinks => "Copier les liens jw.org", CopyLibraryLinks => "Copier les liens JW Library",
+            EmailLinks => "Envoyer les liens par e-mail", DeleteSel => "Supprimer…",
+            OpenVideo => "Ouvrir la vidéo", OpenJw => "Ouvrir sur jw.org", OpenLibrary => "Ouvrir dans JW Library",
+            ShowInFolder => "Afficher dans le dossier", CopyFile => "Copier le fichier (pour l'envoyer)",
+            OpenSubs => "Ouvrir les sous-titres", GenerateSubs => "Générer les sous-titres", ConvertSubs => "Convertir les sous-titres…",
         };
         let _ = n;
-        format!("{icon}  {}", t(text))
+        t(text).to_string()
+    }
+
+    /// Icône de la pastille (menus, clic droit, boutons).
+    pub fn icon(self) -> Icon {
+        use Cmd::*;
+        match self {
+            Export => Icon::Upload, OpenRoot => Icon::Folder, Quit => Icon::Exit,
+            CheckAll | CheckList | ToggleSel => Icon::BoxCheck, UncheckAll | UncheckList => Icon::BoxX, CheckMissing => Icon::Download,
+            ShowSelection => Icon::Eye, SelectRows => Icon::Log, ExpandAll => Icon::Expand, CollapseAll => Icon::Collapse,
+            Download | DownloadSel => Icon::Download, Analyse => Icon::Search, Verify => Icon::Check, News => Icon::Star, Links | CopyLinks => Icon::Link,
+            Convert | ConvertSubs => Icon::Swap, Reread => Icon::Refresh, Stop => Icon::Stop, Activity => Icon::Log,
+            Settings => Icon::Gear, Guide | OpenLibrary => Icon::Book, FocusFilter => Icon::Filter, SearchAll => Icon::SearchAll,
+            CopyLibraryLinks => Icon::CopyBook, EmailLinks => Icon::Mail, DeleteSel => Icon::Trash, GenerateSubs => Icon::Mic,
+            OpenVideo => Icon::Play, OpenJw => Icon::Globe, ShowInFolder => Icon::ShowFolder, CopyFile => Icon::Copy, OpenSubs => Icon::Cc,
+        }
+    }
+
+    /// Couleur de la pastille : rouge pour supprimer, violet pour Whisper.
+    pub fn kind(self) -> Kind {
+        match self { Cmd::DeleteSel => Kind::Danger, Cmd::GenerateSubs => Kind::Violet, _ => Kind::Normal }
     }
 }
 
 /// Entrée de menu : grisée (avec la raison en bulle) si l'action n'est pas possible, raccourci à droite.
 pub fn item(ui: &mut egui::Ui, cmd: Cmd, sel: &Sel, enabled: bool, out: &mut Vec<Cmd>) {
     let allowed = cmd.allowed(sel);
-    let mut b = egui::Button::new(cmd.label(sel.n));
-    if let Some(k) = cmd.shortcut() { b = b.shortcut_text(keys::text(&k)); }
-    let r = ui.add_enabled(enabled && allowed.is_ok(), b);
+    let r = theme::menu_item(ui, cmd.icon(), &cmd.label(sel.n), cmd.shortcut().map(|k| keys::text(&k)), enabled && allowed.is_ok(), cmd.kind());
     let r = match allowed { Err(why) => r.on_disabled_hover_text(t(why)), Ok(()) => r };
     if r.clicked() { out.push(cmd); ui.close_menu(); }
 }
 
 /// Menu du clic droit : il agit sur toutes les lignes sélectionnées.
 pub fn row_menu(ui: &mut egui::Ui, sel: &Sel, idle: bool, out: &mut Vec<Cmd>) {
-    ui.set_min_width(340.0);
-    ui.spacing_mut().button_padding = egui::vec2(12.0, 7.0);
+    ui.set_min_width(270.0);
+    ui.spacing_mut().button_padding = egui::vec2(8.0, 3.0);
+    ui.spacing_mut().item_spacing.y = 2.0;
     for c in [Cmd::OpenVideo, Cmd::OpenLibrary, Cmd::OpenJw] { item(ui, c, sel, true, out); }
     ui.separator();
     item(ui, Cmd::DownloadSel, sel, idle, out);

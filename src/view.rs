@@ -1,5 +1,6 @@
 //! La fenêtre principale : menu, arbre des catégories, liste en colonnes.
-use crate::i18n::{ic, t, tf};
+use crate::i18n::{t, tf};
+use crate::icons::{Icon, Kind};
 use crate::{actions, convert, api, extras, picks_of, plan, set_checked, theme, treestate::State, App, Node, Row, DARK_RED, GREEN};
 use eframe::egui::{self, Color32, RichText};
 use egui_extras::{Column, TableBuilder};
@@ -245,14 +246,17 @@ impl App {
         let idle = self.busy.is_none();
         ui.add_enabled_ui(idle, |ui| {
             ui.spacing_mut().interact_size.y = 32.0;
-            egui::ComboBox::from_id_salt("lang").selected_text(format!("{} {}", t("Langue :"), cur)).width(230.0).show_ui(ui, |ui| {
+            let combo = egui::ComboBox::from_id_salt("lang").selected_text(format!("{}{} {}", crate::icons::LEAD_MENU, t("Langue :"), cur)).width(250.0).show_ui(ui, |ui| {
                 ui.spacing_mut().interact_size.y = 20.0;
                 for l in &self.langs {
                     if ui.selectable_label(l.code == self.s.langue, l.label()).clicked() && l.code != self.s.langue {
                         self.s.langue = l.code.clone(); *lang_changed = true;
                     }
                 }
-            }).response.on_hover_text(t("Langue des vidéos"));
+            });
+            let rect = combo.response.rect;
+            crate::icons::disc(ui.painter(), egui::pos2(rect.left() + 20.0, rect.center().y), 11.0, Icon::Globe, Kind::Normal, true);
+            combo.response.on_hover_text(t("Langue des vidéos"));
         });
     }
 
@@ -279,7 +283,7 @@ impl App {
         let mut files = self.aside_groups().into_iter().find(|g| g.0 == name).map(|g| g.1).unwrap_or_default();
         ui.horizontal(|ui| {
             ui.label(theme::bold(ui, format!("{} ({})", t(name), files.len())).size(16.0));
-            if ui.button(ic("⏴", "Retour à la liste des vidéos")).clicked() { self.aside_view = None; }
+            if theme::button(ui, true, Icon::Back, t("Retour à la liste des vidéos"), Kind::Normal).clicked() { self.aside_view = None; }
         });
         ui.separator();
         let root = std::path::PathBuf::from(self.s.dossier.trim());
@@ -540,25 +544,23 @@ impl eframe::App for App {
         egui::SidePanel::left("tree").frame(theme::side(ctx)).default_width(500.0).min_width(470.0).resizable(true).show(ctx, |ui| {
             theme::band(ui, t("Vidéos de jw.org par catégorie"));
             ui.add_space(4.0);
-            self.aside_section(ui);
-            // Juste au-dessus de « Vidéos à part » : les quatre boutons de l'arbre, côte à côte sur une ligne.
-            egui::TopBottomPanel::bottom("tree_buttons").frame(egui::Frame::none()).show_separator_line(false).show_inside(ui, |ui| {
+            // Au-dessus de l'arbre, à gauche : les quatre boutons de l'arbre.
+            {
                 use crate::commands::Cmd;
                 let mut out = Vec::new();
-                ui.add_space(4.0);
-                ui.spacing_mut().button_padding = egui::vec2(6.0, 4.0);
-                ui.spacing_mut().item_spacing.x = 5.0;
-                theme::right_row(ui, |ui| {
-                    for (c, help) in [(Cmd::CollapseAll, "Refermer toutes les catégories"), (Cmd::ExpandAll, "Ouvrir toutes les catégories et sous-catégories"),
-                                      (Cmd::UncheckAll, "Décocher toutes les vidéos, de toutes les catégories"), (Cmd::CheckAll, "Cocher toutes les vidéos de toutes les catégories")] {
-                        let label = egui::RichText::new(c.label(0)).size(13.0);
-                        let r = theme::raised(ui, true, egui::Button::new(label).min_size(egui::vec2(0.0, 30.0))).on_hover_text(t(help));
+                ui.spacing_mut().item_spacing = egui::vec2(5.0, 4.0);
+                ui.horizontal_wrapped(|ui| {
+                    for (c, help) in [(Cmd::CheckAll, "Cocher toutes les vidéos de toutes les catégories"), (Cmd::UncheckAll, "Décocher toutes les vidéos, de toutes les catégories"),
+                                      (Cmd::ExpandAll, "Ouvrir toutes les catégories et sous-catégories"), (Cmd::CollapseAll, "Refermer toutes les catégories")] {
+                        let r = theme::small_button(ui, c.icon(), &c.label(0)).on_hover_text(t(help));
                         if r.clicked() { out.push(c); }
                     }
                 });
                 if out.iter().any(|c| matches!(c, Cmd::CheckAll | Cmd::UncheckAll)) { acts.push(Act::Checked); }
                 self.ui.cmds.extend(out);
-            });
+                ui.add_space(4.0);
+            }
+            self.aside_section(ui);
             egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
                 let cur = self.current.clone();
                 for n in self.roots.iter_mut() { draw(ui, n, &mut acts, &cur, &self.colors); }

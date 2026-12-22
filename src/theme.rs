@@ -77,34 +77,69 @@ pub fn bar(ctx: &egui::Context) -> egui::Frame { frame(ctx, false, 12.0, 8.0) }
 pub fn side(ctx: &egui::Context) -> egui::Frame { frame(ctx, false, 10.0, 10.0) }
 pub fn center(ctx: &egui::Context) -> egui::Frame { frame(ctx, true, 14.0, 10.0) }
 
-#[derive(Clone, Copy)]
-pub enum Icon { Download, Search, Check, Star, Stop, Log }
+pub use crate::icons::{Icon, Kind};
 
-/// Bouton avec son icône dans une pastille ronde.
+/// Bouton avec son icône dans une pastille ronde (taille des boutons principaux).
 pub fn icon_button(ui: &mut egui::Ui, icon: Icon, text: &str, main: bool) -> egui::Response {
-    let mut label = egui::RichText::new(format!("           {text}")).size(15.0);
+    button(ui, true, icon, text, if main { Kind::Main } else { Kind::Normal })
+}
+
+/// Bouton avec son icône : fenêtres, barres, onglets. `Main` = fond bleu foncé, `Danger` = pastille rouge.
+pub fn button(ui: &mut egui::Ui, enabled: bool, icon: Icon, text: &str, kind: Kind) -> egui::Response {
+    let main = kind == Kind::Main;
+    let mut label = egui::RichText::new(format!("{}{text}", crate::icons::LEAD)).size(15.0);
     if main { label = label.color(Color32::WHITE); }
-    let mut button = egui::Button::new(label).min_size(egui::vec2(0.0, 36.0));
-    if main { button = button.fill(NAVY); }
-    let response = ui.add(button);
-    let c = egui::pos2(response.rect.left() + 21.0, response.rect.center().y);
-    let at = |x: f32, y: f32| c + egui::vec2(x, y);
-    let painter = ui.painter();
-    painter.circle_filled(c, 12.0, if main { Color32::from_rgb(52, 92, 142) } else { NAVY });
-    let line = Stroke::new(2.0_f32, SKY);
-    let path = |points: Vec<egui::Pos2>| { painter.add(egui::Shape::line(points, line)); };
-    match icon {
-        Icon::Download => { path(vec![at(0.0, -6.0), at(0.0, 3.0)]); path(vec![at(-4.0, -1.0), at(0.0, 3.0), at(4.0, -1.0)]); path(vec![at(-5.0, 6.0), at(5.0, 6.0)]); }
-        Icon::Search => { painter.circle_stroke(at(-1.5, -1.5), 4.5, line); path(vec![at(2.0, 2.0), at(6.0, 6.0)]); }
-        Icon::Check => path(vec![at(-5.0, 0.0), at(-1.5, 4.0), at(6.0, -4.0)]),
-        Icon::Star => path((0..=10).map(|i| {
-            let (a, r) = (i as f32 * std::f32::consts::PI / 5.0, if i % 2 == 0 { 7.0_f32 } else { 3.0 });
-            at(r * a.sin(), -r * a.cos())
-        }).collect()),
-        Icon::Log => for y in [-4.0, 0.0, 4.0] { path(vec![at(-5.0, y), at(5.0, y)]); },
-        Icon::Stop => { painter.rect_filled(egui::Rect::from_center_size(c, egui::vec2(9.0, 9.0)), 1.0, SKY); }
+    let mut b = egui::Button::new(label).min_size(egui::vec2(90.0, 34.0));
+    if main { b = b.fill(NAVY); }
+    let r = raised(ui, enabled, b);
+    let c = egui::pos2(r.rect.left() + 21.0, r.rect.center().y);
+    crate::icons::disc(ui.painter(), c, 12.0, icon, kind, enabled);
+    r
+}
+
+/// Bouton compact avec sa pastille (barre de l'arbre).
+pub fn small_button(ui: &mut egui::Ui, icon: Icon, text: &str) -> egui::Response {
+    let label = egui::RichText::new(format!("        {text}")).size(13.0);
+    let r = raised(ui, true, egui::Button::new(label).min_size(egui::vec2(0.0, 28.0)));
+    crate::icons::disc(ui.painter(), egui::pos2(r.rect.left() + 17.0, r.rect.center().y), 10.0, icon, Kind::Normal, true);
+    r
+}
+
+/// Entrée de menu avec une petite pastille (le menu reste compact).
+pub fn menu_item(ui: &mut egui::Ui, icon: Icon, text: &str, shortcut: Option<String>, enabled: bool, kind: Kind) -> egui::Response {
+    let mut b = egui::Button::new(format!("{}{text}", crate::icons::LEAD_MENU));
+    if let Some(k) = shortcut { b = b.shortcut_text(k); }
+    let r = ui.add_enabled(enabled, b);
+    let c = egui::pos2(r.rect.left() + ui.spacing().button_padding.x + 9.0, r.rect.center().y);
+    crate::icons::disc(ui.painter(), c, 8.5, icon, kind, enabled);
+    r
+}
+
+/// Sous-menu avec sa petite pastille.
+pub fn sub_menu(ui: &mut egui::Ui, icon: Icon, text: &str, add: impl FnOnce(&mut egui::Ui)) {
+    let r = ui.menu_button(format!("{}{text}", crate::icons::LEAD_MENU), add);
+    let c = egui::pos2(r.response.rect.left() + ui.spacing().button_padding.x + 9.0, r.response.rect.center().y);
+    crate::icons::disc(ui.painter(), c, 8.5, icon, Kind::Normal, true);
+}
+
+/// Choix dans un menu (thème, langue) : entrée en surbrillance si elle est choisie.
+pub fn choice(ui: &mut egui::Ui, icon: Option<Icon>, text: &str, on: bool) -> egui::Response {
+    let lead = if icon.is_some() { crate::icons::LEAD_MENU } else { "" };
+    let r = ui.add(egui::Button::new(format!("{lead}{text}")).selected(on));
+    if let Some(icon) = icon {
+        let c = egui::pos2(r.rect.left() + ui.spacing().button_padding.x + 9.0, r.rect.center().y);
+        crate::icons::disc(ui.painter(), c, 8.5, icon, Kind::Normal, true);
     }
-    response
+    r
+}
+
+/// Choix d'une langue : son code dans une pastille ronde, puis son nom.
+pub fn choice_code(ui: &mut egui::Ui, code: &str, name: &str, on: bool) -> egui::Response {
+    let r = ui.add(egui::Button::new(format!("{}{name}", crate::icons::LEAD_MENU)).selected(on));
+    let c = egui::pos2(r.rect.left() + ui.spacing().button_padding.x + 9.0, r.rect.center().y);
+    ui.painter().circle_filled(c, 8.5, NAVY);
+    ui.painter().text(c, egui::Align2::CENTER_CENTER, code, egui::FontId::proportional(9.5), SKY);
+    r
 }
 
 /// Le logo réduit à 64 px (chargé une seule fois), affiché à la taille voulue.
@@ -175,10 +210,9 @@ pub fn band(ui: &mut egui::Ui, title: &str) {
     });
 }
 
-/// Bouton principal (bleu), à la hauteur des boutons des barres.
-pub fn primary(ui: &mut egui::Ui, enabled: bool, text: impl Into<String>) -> egui::Response {
-    let label = egui::RichText::new(text.into()).size(14.5).color(Color32::WHITE).family(bold_family(ui.ctx()));
-    raised(ui, enabled, egui::Button::new(label).fill(NAVY).min_size(egui::vec2(0.0, 32.0)))
+/// Bouton principal (fond bleu foncé), avec son icône.
+pub fn primary(ui: &mut egui::Ui, enabled: bool, icon: Icon, text: impl Into<String>) -> egui::Response {
+    button(ui, enabled, icon, &text.into(), Kind::Main)
 }
 
 /// Ajoute un bouton avec une ombre légère dessous, pour qu'il ressorte.

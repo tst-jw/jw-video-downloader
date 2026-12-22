@@ -1,7 +1,8 @@
 //! Étapes 5 à 7 : vérification, nouveautés, recherche, liens, exports, paramètres, historique.
-use crate::i18n::{ic, t, tf};
+use crate::i18n::{t, tf};
 use crate::{analyse, api::{self, Media}, catalog::{self, Catalog}, download, export::{self, Filter, Source}, find, names, names_of, picks_of, plan, present, set_checked, theme, i18n, actions, convert, update,
             settings::Settings, verify, App, Msg};
+use crate::icons::{Icon, Kind};
 use eframe::egui;
 use egui_extras::{Column, TableBuilder};
 use std::{collections::HashSet, path::{Path, PathBuf}, sync::{atomic::AtomicBool, mpsc, Arc, Mutex}, thread};
@@ -109,8 +110,8 @@ pub struct Panels {
 }
 
 /// Onglets des Paramètres.
-const TABS: [(&str, &str); 7] = [("⬇", "Téléchargement"), ("🗂", "Rangement"), ("📝", "Sous-titres"), ("✏", "Renommage"),
-    ("🚀", "Démarrage"), ("📋", "Journal"), ("🎨", "Apparence")];
+const TABS: [(Icon, &str); 7] = [(Icon::Download, "Téléchargement"), (Icon::Cabinet, "Rangement"), (Icon::Cc, "Sous-titres"), (Icon::Pencil, "Renommage"),
+    (Icon::Power, "Démarrage"), (Icon::Doc, "Journal"), (Icon::Theme, "Apparence")];
 
 const LAYOUTS: [(&str, &str); 5] = [
     ("racine", "Tout dans le dossier racine"),
@@ -347,10 +348,10 @@ impl App {
             ui.add_space(6.0);
             theme::right_row(ui, |ui| {
                 close = close_button(ui);
-                cancel = big(ui, following, format!("⏹  {}", t("Annuler l'opération")));
-                clear = big(ui, !log.is_empty() && !following, format!("🧹  {}", t("Vider le journal")));
-                open_file = big(ui, true, format!("📄  {}", t("Fichier du journal")));
-                if rows > 0 { proposals = big(ui, !following, format!("📋  {}", tf("Voir les propositions ({0})", &[&rows]))); }
+                cancel = big(ui, following, Icon::CancelOp, t("Annuler l'opération"));
+                clear = big(ui, !log.is_empty() && !following, Icon::Broom, t("Vider le journal"));
+                open_file = big(ui, true, Icon::Doc, t("Fichier du journal"));
+                if rows > 0 { proposals = big(ui, !following, Icon::Clip, tf("Voir les propositions ({0})", &[&rows])); }
             });
         });
         if cancel { self.ui.cmds.push(crate::commands::Cmd::Stop); }
@@ -592,30 +593,35 @@ impl App {
             ui.separator();
             // Changer d'identifiant referme le sous-menu quand la souris passe ailleurs.
             ui.push_id(self.ui.submenu, |ui| {
-            ui.menu_button(ic("🎨", "Apparence"), |ui| {
+            theme::sub_menu(ui, Icon::Theme, t("Apparence"), |ui| {
                 roomy(ui);
-                for (key, icon, name) in [("systeme", "🖥", "Comme Windows"), ("clair", "☀", "Clair"), ("sombre", "🌙", "Sombre")] {
+                for (key, icon, name) in [("systeme", Icon::Screen, "Comme Windows"), ("clair", Icon::Sun, "Clair"), ("sombre", Icon::Moon, "Sombre")] {
                     let on = self.s.theme == key;
-                    if ui.add(egui::Button::new(format!("{}  {}", ic(icon, name), if on { "✔" } else { "" })).selected(on)).clicked() {
+                    if theme::choice(ui, Some(icon), t(name), on).clicked() {
                         self.s.theme = key.into(); theme::choose(ui.ctx(), key); let _ = self.s.save(); ui.close_menu();
                     }
                 }
             });
-            ui.menu_button(ic("🌐", "Langue de l'application"), |ui| {
+            theme::sub_menu(ui, Icon::Globe, t("Langue de l'application"), |ui| {
                 roomy(ui);
-                for (code, name) in std::iter::once(("auto", t("Comme Windows"))).chain(i18n::LANGUAGES) {
-                    if ui.radio(self.s.langue_interface == code, name).clicked() {
+                // « Comme Windows » : même bouton que dans Apparence ; les langues, précédées de leur code.
+                let auto = self.s.langue_interface == "auto";
+                if theme::choice(ui, Some(Icon::Screen), t("Comme Windows"), auto).clicked() {
+                    self.s.langue_interface = "auto".into(); i18n::set("auto"); let _ = self.s.save(); ui.close_menu();
+                }
+                for (code, name) in i18n::LANGUAGES {
+                    if theme::choice_code(ui, code, name, self.s.langue_interface == code).clicked() {
                         self.s.langue_interface = code.into(); i18n::set(code); let _ = self.s.save(); ui.close_menu();
                     }
                 }
             });
             ui.add_enabled_ui(idle, |ui| {
-                ui.menu_button(ic("🎬", "Langue des vidéos"), |ui| {
+                theme::sub_menu(ui, Icon::Play, t("Langue des vidéos"), |ui| {
                     roomy(ui);
                     let mut chosen = None;
                     egui::ScrollArea::vertical().max_height(400.0).show(ui, |ui| {
                         for l in &self.langs {
-                            if ui.selectable_label(l.code == self.s.langue, l.label()).clicked() && l.code != self.s.langue { chosen = Some(l.code.clone()); }
+                            if theme::choice(ui, None, &l.label(), l.code == self.s.langue).clicked() && l.code != self.s.langue { chosen = Some(l.code.clone()); }
                         }
                     });
                     if let Some(code) = chosen { self.s.langue = code; self.reset_language(); ui.close_menu(); }
@@ -626,15 +632,15 @@ impl App {
             roomy(ui);
             item(ui, Cmd::Guide, &sel, true, &mut out);
             ui.separator();
-            let plain = |ui: &mut egui::Ui, text: String| { let hit = ui.button(text).clicked(); if hit { ui.close_menu(); } hit };
-            if plain(ui, ic("🌐", "Site jw.org")) { ui.ctx().open_url(egui::OpenUrl::new_tab("https://www.jw.org/")); }
-            if plain(ui, ic("📋", "Afficher le journal (activités)")) { self.ui.activity = true; }
-            if plain(ui, ic("🕘", "Historique des versions")) { self.ui.history = true; }
+            let plain = |ui: &mut egui::Ui, icon: Icon, text: &str| { let hit = theme::menu_item(ui, icon, text, None, true, Kind::Normal).clicked(); if hit { ui.close_menu(); } hit };
+            if plain(ui, Icon::Globe, t("Site jw.org")) { ui.ctx().open_url(egui::OpenUrl::new_tab("https://www.jw.org/")); }
+            if plain(ui, Icon::Log, t("Afficher le journal (activités)")) { self.ui.activity = true; }
+            if plain(ui, Icon::History, t("Historique des versions")) { self.ui.history = true; }
             ui.separator();
-            if plain(ui, ic("🐞", "Signaler un bug ou proposer une amélioration…")) { self.ui.feedback = Some((false, String::new())); }
-            if plain(ui, ic("⬆", "Rechercher une mise à jour")) { self.check_update(true); }
+            if plain(ui, Icon::Bug, t("Signaler un bug ou proposer une amélioration…")) { self.ui.feedback = Some((false, String::new())); }
+            if plain(ui, Icon::Restart, t("Rechercher une mise à jour")) { self.check_update(true); }
             ui.separator();
-            if plain(ui, ic("ℹ", "À propos")) { self.ui.about = true; }
+            if plain(ui, Icon::Info, t("À propos")) { self.ui.about = true; }
         });
         self.ui.cmds.extend(out);
     }
@@ -677,7 +683,7 @@ impl App {
                 .on_hover_text(tf("Filtrer : ne garde dans la liste affichée que les vidéos dont le titre contient ces mots ({0}).", &[&crate::keys::text(&crate::keys::FILTER)]));
             if std::mem::take(&mut self.ui.focus_filter) { field.request_focus(); }
             let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            let search = theme::raised(ui, self.busy.is_none(), egui::Button::new(ic("🔍", "Chercher dans toutes les vidéos")).min_size(egui::vec2(0.0, 28.0)))
+            let search = theme::button(ui, self.busy.is_none(), Icon::SearchAll, t("Chercher dans toutes les vidéos"), Kind::Normal)
                 .on_hover_text(tf("Cherche ces mots dans tout le catalogue de jw.org, pas seulement dans la liste affichée ({0}, ou Entrée dans le champ).", &[&crate::keys::text(&crate::keys::SEARCH_ALL)]));
             if (search.clicked() || enter) && self.busy.is_none() { self.start_search(); }
         });
@@ -758,13 +764,13 @@ impl App {
                         line.col(|ui| { ui.label(t(r.kind)).on_hover_text(&r.why); });
                         line.col(|ui| { ui.label(short(&r.src)).on_hover_text(&r.why); });
                         line.col(|ui| { ui.label(dest(r)).on_hover_text(&r.why); });
-                        line.col(|ui| { if r.orphan.is_some() && ui.button(ic("✏", "Modifier le titre…")).clicked() { edit = Some(i); } });
+                        line.col(|ui| { if r.orphan.is_some() && big(ui, true, Icon::Pencil, t("Modifier le titre…")) { edit = Some(i); } });
                     });
                 });
             });
         }, |ui| bottom_right(ui, |ui| {
             close = close_button(ui);
-            apply = big(ui, !busy, ic("✔", "Appliquer les lignes cochées"));
+            apply = big(ui, !busy, Icon::Applied, t("Appliquer les lignes cochées"));
         }));
         close |= !open;
         if let Some(i) = edit {
@@ -779,7 +785,7 @@ impl App {
                 ui.add(egui::TextEdit::singleline(title).desired_width(f32::INFINITY));
                 ui.label(t("Sous-dossier (facultatif, niveaux séparés par « \\ ») :"));
                 ui.add(egui::TextEdit::singleline(sub).desired_width(f32::INFINITY));
-            }, |ui| bottom_right(ui, |ui| { cancel = cancel_button(ui); ok = big(ui, true, "OK"); }));
+            }, |ui| bottom_right(ui, |ui| { cancel = cancel_button(ui); ok = big(ui, true, Icon::Check, "OK"); }));
             cancel |= !open;
             if ok && !title.trim().is_empty() {
                 if let Some(r) = report.rows.get_mut(*i) {
@@ -815,7 +821,7 @@ impl App {
         let id = egui::Id::new("delete_subtitles");
         let mut subtitles = ctx.data(|d| d.get_temp::<bool>(id)).unwrap_or(true);
         let idle = self.busy.is_none();
-        shell_medium(ctx, t("Supprimer la vidéo ?"), "delete", &mut open, |ui| {
+        shell_small(ctx, t("Supprimer la vidéo ?"), "delete", &mut open, |ui| {
             ui.label(path.display().to_string());
             if has_subtitles {
                 ui.radio_value(&mut subtitles, true, t("Supprimer la vidéo et ses sous-titres"));
@@ -824,8 +830,8 @@ impl App {
             delete_help(ui);
         }, |ui| bottom_right(ui, |ui| {
             no = cancel_button(ui);
-            forever = danger(ui, idle, ic("✖", "Supprimer définitivement"));
-            bin = big(ui, idle, ic("🗑", "Mettre à la corbeille"));
+            forever = danger(ui, idle, t("Supprimer définitivement"));
+            bin = big(ui, idle, Icon::Bin, t("Mettre à la corbeille"));
         }));
         ctx.data_mut(|d| d.insert_temp(id, subtitles));
         if !(bin || forever || no || !open) { return; }
@@ -854,7 +860,7 @@ impl App {
             |ui| { ui.label(tf("La version {0} est disponible (vous avez la {1}).", &[&release.version, &crate::VERSION])); },
             |ui| bottom_right(ui, |ui| {
                 no = cancel_button(ui);
-                yes = big(ui, idle, ic("⬇", "Installer et redémarrer"));
+                yes = big(ui, idle, Icon::Restart, t("Installer et redémarrer"));
             }));
         if !(yes || no || !open_flag) { return; }
         self.ui.update = None;
@@ -868,7 +874,7 @@ impl App {
         let Some((idea, text)) = self.ui.feedback.as_mut() else { return };
         let (mut github, mut close, mut open_flag) = (false, false, true);
         let ready = !text.trim().is_empty();
-        shell(ctx, t("Bug ou amélioration"), "feedback", &mut open_flag, true, |ui| {
+        shell_medium(ctx, t("Bug ou amélioration"), "feedback", &mut open_flag, |ui| {
             ui.horizontal(|ui| {
                 ui.radio_value(idea, false, t("Signaler un bug"));
                 ui.radio_value(idea, true, t("Proposer une amélioration"));
@@ -878,7 +884,7 @@ impl App {
             ui.label(egui::RichText::new(t("Votre message sera envoyé sur la page GitHub du projet (un compte GitHub est nécessaire).")).weak());
         }, |ui| bottom_right(ui, |ui| {
             close = close_button(ui);
-            github = big(ui, ready, ic("🌐", "Ouvrir sur GitHub"));
+            github = big(ui, ready, Icon::Ext, t("Ouvrir sur GitHub"));
         }));
         if github { actions::feedback(*idea, text); }
         if github || close || !open_flag { self.ui.feedback = None; }
@@ -915,8 +921,8 @@ impl App {
             delete_help(ui);
         }, |ui| bottom_right(ui, |ui| {
             no = cancel_button(ui);
-            forever = danger(ui, ready, ic("✖", "Supprimer définitivement"));
-            bin = big(ui, ready, ic("🗑", "Mettre à la corbeille"));
+            forever = danger(ui, ready, t("Supprimer définitivement"));
+            bin = big(ui, ready, Icon::Bin, t("Mettre à la corbeille"));
         }));
         if !(bin || forever || no || !open_flag) { return; }
         let Some((files, mode)) = self.ui.many.take() else { return };
@@ -941,11 +947,11 @@ impl App {
         let Some((file, word, clean, message)) = self.ui.convert.as_mut() else { return };
         let (mut go, mut close, mut open_flag) = (false, false, true);
         let ready = Path::new(file.as_str()).is_file();
-        shell_medium(ctx, t("Convertir des sous-titres"), "convert", &mut open_flag, |ui| {
+        shell_small(ctx, t("Convertir des sous-titres"), "convert", &mut open_flag, |ui| {
             ui.label(t("Fichier de sous-titres (.srt ou .vtt) :"));
             ui.horizontal(|ui| {
                 ui.add(egui::TextEdit::singleline(file).desired_width((ui.available_width() - 130.0).max(150.0)));
-                if big(ui, true, ic("📂", "Parcourir…")) {
+                if big(ui, true, Icon::Folder, t("Parcourir…")) {
                     let mut d = rfd::FileDialog::new().add_filter("srt, vtt", &["srt", "vtt"]);
                     let parent = Path::new(file.as_str()).parent().filter(|p| p.is_dir()).map_or(PathBuf::from(&folder), Path::to_path_buf);
                     if parent.is_dir() { d = d.set_directory(parent); }
@@ -961,7 +967,7 @@ impl App {
             if !message.is_empty() { ui.label(message.as_str()); }
         }, |ui| bottom_right(ui, |ui| {
             close = close_button(ui);
-            go = big(ui, ready, ic("🔄", "Convertir"));
+            go = big(ui, ready, Icon::Swap, t("Convertir"));
         }));
         let mut done = None;
         if go {
@@ -983,7 +989,7 @@ impl App {
         let mut open = true;
         let idle = self.busy.is_none();
         shell_small(ctx, t("Lancer le téléchargement ?"), "confirm", &mut open, |ui| { ui.label(text); },
-            |ui| bottom_right(ui, |ui| { no = cancel_button(ui); yes = theme::primary(ui, idle, format!("⬇  {}", t("Télécharger"))).clicked(); }));
+            |ui| bottom_right(ui, |ui| { no = cancel_button(ui); yes = theme::primary(ui, idle, Icon::Download, t("Télécharger")).clicked(); }));
         no |= !open;
         if yes { if let Some((jobs, _)) = self.ui.confirm.take() { self.run_jobs(jobs); } }
         if no { self.ui.confirm = None; self.status = t("Téléchargement non lancé.").into(); }
@@ -996,9 +1002,9 @@ impl App {
             shell_small(ctx, t("Nouvelles vidéos"), "news_ask", &mut open,
                 |ui| { ui.label(t("Rechercher les nouvelles vidéos et les vidéos mises à jour sur jw.org ?")); },
                 |ui| bottom_right(ui, |ui| {
-                    no = big(ui, true, ic("✖", "Non"));
-                    yes = big(ui, true, ic("✔", "Oui"));
-                    never = big(ui, true, ic("🔕", "Ne plus demander"));
+                    no = big(ui, true, Icon::X, t("Non"));
+                    yes = big(ui, true, Icon::Check, t("Oui"));
+                    never = big(ui, true, Icon::Bell, t("Ne plus demander"));
                 }));
             no |= !open;
             if never { self.s.scan_demarrage = "jamais".into(); let _ = self.s.save(); }
@@ -1046,7 +1052,7 @@ impl App {
                     });
                 });
             });
-        }, |ui| bottom_right(ui, |ui| { close = close_button(ui); show = big(ui, has_shown, ic("👁", "Les afficher dans la liste")); }));
+        }, |ui| bottom_right(ui, |ui| { close = close_button(ui); show = big(ui, has_shown, Icon::Eye, t("Les afficher dans la liste")); }));
         close |= !open;
         if show {
             if let Some(news) = self.ui.news.take() {
@@ -1080,11 +1086,7 @@ impl App {
             ui.horizontal(|ui| {
                 for (i, (icon, name)) in TABS.iter().enumerate() {
                     let on = self.ui.page as usize == i;
-                    let text = egui::RichText::new(format!("{icon}  {}", t(name))).size(14.5);
-                    let text = if on { text.color(egui::Color32::WHITE) } else { text };
-                    let mut b = egui::Button::new(text).min_size(egui::vec2(0.0, 32.0)).frame(on);
-                    if on { b = b.fill(theme::NAVY); }
-                    if ui.add(b).clicked() { self.ui.page = i as u8; }
+                    if theme::button(ui, true, *icon, t(name), if on { Kind::Main } else { Kind::Normal }).clicked() { self.ui.page = i as u8; }
                 }
             });
             ui.separator();
@@ -1097,7 +1099,7 @@ impl App {
                     ui.horizontal(|ui| {
                         ui.label(t("Dossier racine :"));
                         ui.add(egui::TextEdit::singleline(&mut s.dossier).desired_width(560.0));
-                        if ui.button(ic("📂", "Parcourir…")).clicked() { browse(&mut s.dossier, t("Dossier racine où enregistrer toutes les vidéos")); }
+                        if big(ui, true, Icon::Folder, t("Parcourir…")) { browse(&mut s.dossier, t("Dossier racine où enregistrer toutes les vidéos")); }
                     });
                     ui.horizontal(|ui| {
                         ui.label(t("Qualité :"));
@@ -1152,7 +1154,7 @@ impl App {
                         egui::ComboBox::from_id_salt("s_editor").selected_text(current).width(300.0).show_ui(ui, |ui| {
                             for (name, path) in &found { ui.selectable_value(&mut s.editeur, path.display().to_string(), *name); }
                         });
-                        if big(ui, true, ic("📂", "Parcourir…")) {
+                        if big(ui, true, Icon::Folder, t("Parcourir…")) {
                             if let Some(p) = rfd::FileDialog::new().add_filter("exe", &["exe"]).pick_file() { s.editeur = p.display().to_string(); }
                         }
                     });
@@ -1225,8 +1227,8 @@ impl App {
             ui.separator();
             bottom_right(ui, |ui| {
                 cancel = cancel_button(ui);
-                save = theme::primary(ui, true, format!("💾  {}", t("Enregistrer"))).clicked();
-                if page == 3 { defaults = big(ui, true, ic("🔄", "Règles par défaut")); }
+                save = theme::primary(ui, true, Icon::Save, t("Enregistrer")).clicked();
+                if page == 3 { defaults = big(ui, true, Icon::Reset, t("Règles par défaut")); }
             });
         });
         if defaults { self.s.regles.clear(); }
@@ -1261,7 +1263,7 @@ impl App {
                 ui.add(egui::TextEdit::multiline(text).desired_width(f32::INFINITY).desired_rows((height / 18.0) as usize));
             });
             ui.label(tf("{0} lien(s) reconnu(s).", &[&found]));
-        }, |ui| bottom_right(ui, |ui| { close = close_button(ui); show = big(ui, found > 0, ic("👁", "Afficher")); }));
+        }, |ui| bottom_right(ui, |ui| { close = close_button(ui); show = big(ui, found > 0, Icon::Eye, t("Afficher")); }));
         close |= !open;
         if show && self.busy.is_none() { if let Some(t) = self.ui.links.take() { self.open_links(&t); } }
         if close { self.ui.links = None; }
@@ -1271,7 +1273,7 @@ impl App {
         let Some((mut source, mut filter, mut retired, mut unknown)) = self.ui.export else { return };
         let (mut go, mut close) = (false, false);
         let mut open = true;
-        shell(ctx, t("Exporter une liste"), "export", &mut open, true, |ui| {
+        shell_medium(ctx, t("Exporter une liste"), "export", &mut open, |ui| {
             ui.label(t("Quelles vidéos ?"));
             ui.radio_value(&mut source, Source::Shown, tf("Les vidéos affichées dans la liste ({0})", &[&self.rows.len()]));
             ui.radio_value(&mut source, Source::Checked, t("Les vidéos cochées"));
@@ -1300,7 +1302,7 @@ impl App {
             ui.horizontal(|ui| {
                 let mut shown = if self.s.export_dossier.trim().is_empty() { self.s.dossier.clone() } else { self.s.export_dossier.clone() };
                 if ui.add(egui::TextEdit::singleline(&mut shown).desired_width(420.0)).changed() { self.s.export_dossier = shown.clone(); }
-                if ui.button(ic("📂", "Parcourir…")).clicked() { browse(&mut shown, t("Dossier des exports")); self.s.export_dossier = shown; }
+                if big(ui, true, Icon::Folder, t("Parcourir…")) { browse(&mut shown, t("Dossier des exports")); self.s.export_dossier = shown; }
                 if self.s.export_dossier == self.s.dossier { self.s.export_dossier.clear(); }
             });
             ui.checkbox(&mut self.s.ouvrir_export, t("Ouvrir le fichier après l'export"));
@@ -1312,7 +1314,7 @@ impl App {
                 ui.checkbox(&mut self.s.pdf_resume, t("Résumé"));
                 ui.checkbox(&mut self.s.pdf_sommaire, t("Sommaire"));
             });
-        }, |ui| bottom_right(ui, |ui| { close = close_button(ui); go = big(ui, true, ic("📤", "Exporter")); }));
+        }, |ui| bottom_right(ui, |ui| { close = close_button(ui); go = big(ui, true, Icon::Upload, t("Exporter")); }));
         close |= !open;
         self.ui.export = Some((source, filter, retired, unknown));
         if go && self.busy.is_none() { self.ui.export = None; let _ = self.s.save(); self.start_export(source, filter, retired, unknown); }
@@ -1343,8 +1345,7 @@ fn delete_help(ui: &mut egui::Ui) {
 
 /// Bouton de suppression définitive, en rouge.
 fn danger(ui: &mut egui::Ui, enabled: bool, text: impl Into<String>) -> bool {
-    let label = egui::RichText::new(text.into()).size(15.0).color(egui::Color32::WHITE);
-    theme::raised(ui, enabled, egui::Button::new(label).fill(egui::Color32::from_rgb(190, 20, 20)).min_size(egui::vec2(90.0, 34.0))).clicked()
+    theme::button(ui, enabled, Icon::Trash, &text.into(), Kind::Danger).clicked()
 }
 
 /// Taille unique de toutes les fenêtres : elle suit seulement celle de l'application.
@@ -1368,7 +1369,7 @@ pub(crate) fn shell_small(ctx: &egui::Context, title: &str, id: &str, open: &mut
     shell_sized(ctx, title, id, open, true, size, body, buttons);
 }
 
-/// Fenêtre un peu plus haute que la petite : Convertir, Supprimer une vidéo, Supprimer plusieurs fichiers, À propos (explications et boutons toujours lisibles).
+/// Fenêtre un peu plus haute que la petite : Exporter, Bug ou amélioration, Supprimer plusieurs fichiers, À propos (explications et boutons toujours lisibles).
 pub(crate) fn shell_medium(ctx: &egui::Context, title: &str, id: &str, open: &mut bool,
                            body: impl FnOnce(&mut egui::Ui), buttons: impl FnOnce(&mut egui::Ui)) {
     let screen = ctx.screen_rect().size();
@@ -1390,17 +1391,16 @@ fn shell_sized(ctx: &egui::Context, title: &str, id: &str, open: &mut bool, scro
 }
 
 /// Boutons des fenêtres, à la taille de ceux de la barre principale.
-fn big(ui: &mut egui::Ui, enabled: bool, text: impl Into<String>) -> bool {
-    let label = egui::RichText::new(text.into()).size(15.0);
-    theme::raised(ui, enabled, egui::Button::new(label).min_size(egui::vec2(90.0, 34.0))).clicked()
+fn big(ui: &mut egui::Ui, enabled: bool, icon: Icon, text: impl Into<String>) -> bool {
+    theme::button(ui, enabled, icon, &text.into(), Kind::Normal).clicked()
 }
 /// Boutons en bas à droite, côte à côte : le premier ajouté est le plus à droite (« Fermer » ou « Annuler »).
 fn bottom_right(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
     ui.add_space(6.0);
     theme::right_row(ui, add);
 }
-fn close_button(ui: &mut egui::Ui) -> bool { big(ui, true, format!("✖  {}", t("Fermer"))) }
-fn cancel_button(ui: &mut egui::Ui) -> bool { big(ui, true, format!("✖  {}", t("Annuler"))) }
+fn close_button(ui: &mut egui::Ui) -> bool { big(ui, true, Icon::X, t("Fermer")) }
+fn cancel_button(ui: &mut egui::Ui) -> bool { big(ui, true, Icon::Undo, t("Annuler")) }
 
 #[cfg(test)]
 mod tests {

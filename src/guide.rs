@@ -89,7 +89,7 @@ pub fn window(ctx: &egui::Context, open: &mut bool, page: &mut usize) {
         let (up, down) = ui.input(|i| (i.key_pressed(egui::Key::ArrowUp), i.key_pressed(egui::Key::ArrowDown)));
         if up && *page > 0 { *page -= 1; }
         if down && *page + 1 < list.len() { *page += 1; }
-    }, |ui| { ui.add_space(6.0); theme::right_row(ui, |ui| { close = theme::primary(ui, true, t("Fermer")).clicked(); }); });
+    }, |ui| { ui.add_space(6.0); theme::right_row(ui, |ui| { close = theme::primary(ui, true, crate::icons::Icon::X, t("Fermer")).clicked(); }); });
     if close { *open = false; }
 }
 

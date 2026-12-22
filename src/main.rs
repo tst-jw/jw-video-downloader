@@ -10,6 +10,7 @@ mod convert;
 mod download;
 mod export;
 mod i18n;
+mod icons;
 mod extras;
 mod guide;
 mod keys;

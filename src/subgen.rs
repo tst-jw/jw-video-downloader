@@ -140,7 +140,7 @@ Whisper écoute la vidéo et écrit un fichier .srt au même nom, sur ce PC, san
             match whisper::installed(key) {
                 Some(bytes) => {
                     ui.label(egui::RichText::new(tf("téléchargé ({0} Mo)", &[&(bytes / 1_048_576)])).color(crate::GREEN));
-                    if ui.button(format!("🗑  {}", t("Supprimer le modèle"))).on_hover_text(t("Libère la place sur le disque. Il sera téléchargé à nouveau au prochain usage.")).clicked() {
+                    if crate::theme::button(ui, true, crate::icons::Icon::Trash, t("Supprimer le modèle"), crate::icons::Kind::Normal).on_hover_text(t("Libère la place sur le disque. Il sera téléchargé à nouveau au prochain usage.")).clicked() {
                         let _ = whisper::remove(key);
                     }
                 }
@@ -150,12 +150,12 @@ Whisper écoute la vidéo et écrit un fichier .srt au même nom, sur ce PC, san
     }
     ui.horizontal(|ui| {
         ui.weak(tf("Dossier des modèles : {0}", &[&whisper::dir().display()]));
-        if whisper::dir().is_dir() && ui.small_button(t("Ouvrir")).clicked() { crate::extras::open(&whisper::dir()); }
+        if whisper::dir().is_dir() && crate::theme::small_button(ui, crate::icons::Icon::ShowFolder, t("Ouvrir")).clicked() { crate::extras::open(&whisper::dir()); }
     });
     ui.label(t("Mots à privilégier (séparés par des virgules) : Whisper reprend leur orthographe."));
     ui.add(egui::TextEdit::multiline(&mut s.whisper_mots).desired_rows(3).desired_width(f32::INFINITY));
     ui.horizontal(|ui| {
         ui.weak(t("Gardez la liste courte (une cinquantaine de mots au plus) : Whisper n'en lit que le début."));
-        if ui.small_button(t("Liste par défaut")).clicked() { s.whisper_mots = WORDS.into(); }
+        if crate::theme::small_button(ui, crate::icons::Icon::Reset, t("Liste par défaut")).clicked() { s.whisper_mots = WORDS.into(); }
     });
 }
