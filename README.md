@@ -83,9 +83,15 @@ Relancez le même téléchargement : il reprend là où il s'était arrêté.
 « Aide > Afficher le journal » liste les téléchargements et les erreurs. Leur emplacement se choisit dans « Paramètres > Journal ».
 </details>
 
+## ⚖️ Conditions d'utilisation de jw.org
+
+Ce type de logiciel est permis par jw.org. Ses [conditions d'utilisation](https://www.jw.org/fr/conditions-d-utilisation/) autorisent de regarder et de télécharger les vidéos et les publications pour un usage personnel et non commercial, et précisent que cela « n'interdit pas la diffusion d'applications gratuites et non commerciales conçues pour télécharger des fichiers électroniques depuis la partie publique du site, par exemple des fichiers EPUB, PDF, MP3 et MP4 ».
+
+En pratique : cette application est gratuite, sans but commercial, et ne contient aucun contenu de jw.org ; elle télécharge seulement les fichiers publics, depuis les liens officiels. De votre côté, gardez les fichiers pour votre usage personnel : n'en publiez pas sur un autre site, un réseau social ou une autre application, et ne les utilisez pas à des fins commerciales. Lisez les conditions complètes pour être sûr.
+
 ## 📬 Contact
 
-Un bug, une idée ? Utilisez « Aide > Signaler un bug ou proposer une amélioration… » dans l'application, ouvrez une [issue](https://github.com/tst-jw/jw-video-downloader/issues), ou écrivez à **redacted@example.invalid**.
+Un bug, une idée ? Utilisez « Aide > Signaler un bug ou proposer une amélioration… » dans l'application, ou ouvrez une [issue](https://github.com/tst-jw/jw-video-downloader/issues).
 
 Nouveautés de chaque version : [CHANGELOG.md](CHANGELOG.md).
 

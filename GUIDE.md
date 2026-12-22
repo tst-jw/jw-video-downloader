@@ -370,6 +370,17 @@ Voici la liste complète.
 - **Suppr** : supprimer.
 - **Échap** : fermer la fenêtre ouverte ; sans fenêtre, arrêter le travail en cours.
 
+## ⚖ | Conditions d'utilisation de jw.org
+
+Ce type de logiciel est permis par jw.org. Ses **conditions d'utilisation** (https://www.jw.org/fr/conditions-d-utilisation/) autorisent de regarder et de télécharger les vidéos et les publications pour un **usage personnel et non commercial**. Elles précisent que cela « n'interdit pas la diffusion d'applications gratuites et non commerciales conçues pour télécharger des fichiers électroniques depuis la partie publique du site, par exemple des fichiers EPUB, PDF, MP3 et MP4 ».
+
+En résumé :
+
+- **Cette application** est gratuite, sans but commercial, et ne contient aucun contenu de jw.org. Elle télécharge seulement les fichiers publics, depuis les liens officiels.
+- **Vous pouvez** télécharger pour votre usage personnel et partager des liens vers jw.org.
+- **Vous ne devez pas** publier ces fichiers sur un autre site, un réseau social ou une autre application, ni les utiliser à des fins commerciales.
+- Le menu **Aide › Site jw.org** ouvre le site : lisez les conditions complètes pour être sûr.
+
 ## ❓ | Aide et dépannage
 
 Le menu **Aide** contient :
