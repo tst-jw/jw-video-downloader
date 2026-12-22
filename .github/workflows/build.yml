@@ -28,5 +28,10 @@ jobs:
         run: |
           $v = "v" + [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version = "([^"]+)"').Groups[1].Value
           gh release view $v 2>$null
-          if ($LASTEXITCODE -ne 0) { gh release create $v target/release/jw-video-downloader.exe --title $v --notes "Voir CHANGELOG.md." --target $env:GITHUB_SHA }
+          if ($LASTEXITCODE -ne 0) {
+            # Le fichier publié porte le numéro de version : jw-video-downloader_4.16.1.exe
+            $exe = "jw-video-downloader_" + $v.TrimStart("v") + ".exe"
+            Copy-Item target/release/jw-video-downloader.exe $exe
+            gh release create $v $exe --title $v --notes "Voir CHANGELOG.md." --target $env:GITHUB_SHA
+          }
           exit $LASTEXITCODE
