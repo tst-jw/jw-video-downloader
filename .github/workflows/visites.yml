@@ -1,0 +1,32 @@
+name: Compteur de visites
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  visites:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Cumuler les visites
+        env:
+          TRAFFIC_TOKEN: ${{ secrets.TRAFFIC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Sans jeton (secret TRAFFIC_TOKEN), on s'arrête sans erreur.
+          if [ -z "$TRAFFIC_TOKEN" ]; then echo "::notice::Secret TRAFFIC_TOKEN absent : rien à faire."; exit 0; fi
+          curl -fsS -H "Authorization: Bearer $TRAFFIC_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/traffic/views" -o views.json
+          # Les chiffres vivent sur la branche « stats », qui ne déclenche pas le build et n'encombre pas main.
+          git clone -q --depth 1 --branch stats "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" stats 2>/dev/null || {
+            git init -q -b stats stats
+            git -C stats remote add origin "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          }
+          python3 .github/scripts/visites.py views.json stats
+          cd stats
+          git config user.name "tst-jw"
+          git config user.email "205161509+tst-jw@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || { git commit -q -m "Visites du $(date -u +%F)"; git push -q origin stats; }
