@@ -727,7 +727,7 @@ impl App {
         let checked = self.checked_videos(&picks);
         ui.horizontal(|ui| {
             let text = if checked > 0 { format!("{} ({checked})", t("Voir la sélection")) } else { t("Voir la sélection").to_string() };
-            if theme::small_button(ui, checked > 0, Icon::Eye, &text)
+            if theme::small_button(ui, checked > 0 || !picks.is_empty(), Icon::Eye, &text)
                 .on_hover_text(tf("Afficher toutes les vidéos cochées, de toutes les catégories ({0}).", &[&crate::keys::text(&crate::keys::SHOW_SELECTION)]))
                 .on_disabled_hover_text(t("Aucune vidéo cochée.")).clicked() { self.ui.cmds.push(crate::commands::Cmd::ShowSelection); }
             let shown = !self.rows.is_empty() || !self.current.is_empty();
@@ -1531,7 +1531,7 @@ pub(crate) fn shell(ctx: &egui::Context, title: &str, id: &str, open: &mut bool,
 pub(crate) fn shell_small(ctx: &egui::Context, title: &str, id: &str, open: &mut bool,
                           body: impl FnOnce(&mut egui::Ui), buttons: impl FnOnce(&mut egui::Ui)) {
     let screen = ctx.screen_rect().size();
-    let size = egui::vec2((screen.x - 80.0).clamp(300.0, 460.0), (screen.y - 140.0).clamp(150.0, 170.0));
+    let size = egui::vec2((screen.x - 80.0).clamp(300.0, 460.0), (screen.y - 140.0).clamp(150.0, 185.0));
     shell_sized(ctx, title, id, open, true, size, body, buttons);
 }
 
@@ -1539,7 +1539,7 @@ pub(crate) fn shell_small(ctx: &egui::Context, title: &str, id: &str, open: &mut
 pub(crate) fn shell_delete(ctx: &egui::Context, title: &str, id: &str, open: &mut bool,
                            body: impl FnOnce(&mut egui::Ui), buttons: impl FnOnce(&mut egui::Ui)) {
     let screen = ctx.screen_rect().size();
-    let size = egui::vec2((screen.x - 80.0).clamp(300.0, 640.0), (screen.y - 140.0).clamp(260.0, 380.0));
+    let size = egui::vec2((screen.x - 80.0).clamp(300.0, 640.0), (screen.y - 140.0).clamp(260.0, 400.0));
     shell_sized(ctx, title, id, open, true, size, body, buttons);
 }
 
