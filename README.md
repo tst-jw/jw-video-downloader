@@ -13,6 +13,8 @@ Choisissez une catégorie, cochez, téléchargez. L'application range, renomme e
 ![Windows 10 et 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white)
 &nbsp;
 ![Gratuit](https://img.shields.io/badge/gratuit-sans%20installation-555?style=for-the-badge)
+&nbsp;
+![Téléchargements](https://img.shields.io/github/downloads/tst-jw/jw-video-downloader/total?label=T%C3%A9l%C3%A9chargements&style=for-the-badge&color=1f3a5f)
 
 </div>
 
