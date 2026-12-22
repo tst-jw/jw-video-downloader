@@ -3,6 +3,8 @@
 ## Prochaine version
 - Premier lancement : une fenêtre demande le dossier racine ; une autre prévient si le dossier enregistré est introuvable.
 - Paramètres › Téléchargement : « Vider le cache… », avec la taille et le dossier de chaque élément.
+- Paramètres › Sous-titres : si ni Subtitle Edit ni Notepad++ n'est détecté, deux boutons ouvrent leur site officiel pour les télécharger.
+
 ## 4.16.2
 - Fenêtre « Nouvelles vidéos » plus petite, au démarrage comme depuis le bouton.
 

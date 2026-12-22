@@ -1257,9 +1257,9 @@ impl App {
                             for f in ["srt", "vtt"] { ui.selectable_value(&mut s.format_sous_titres, f.to_string(), format!(".{f}")); }
                         });
                     });
+                    let found = convert::editors();
                     ui.horizontal(|ui| {
                         ui.label(t("Éditeur de sous-titres :"));
-                        let found = convert::editors();
                         let current = if s.editeur.is_empty() { found.first().map_or(String::new(), |e| e.0.to_string()) }
                             else { found.iter().find(|e| e.1 == Path::new(&s.editeur)).map_or(s.editeur.clone(), |e| e.0.to_string()) };
                         egui::ComboBox::from_id_salt("s_editor").selected_text(current).width(300.0).show_ui(ui, |ui| {
@@ -1269,6 +1269,15 @@ impl App {
                             if let Some(p) = rfd::FileDialog::new().add_filter("exe", &["exe"]).pick_file() { s.editeur = p.display().to_string(); }
                         }
                     });
+                    if convert::no_editor(&s.editeur, &found) {
+                        ui.horizontal_wrapped(|ui| {
+                            hint(ui, t("Ni Subtitle Edit ni Notepad++ n'a été trouvé sur ce PC."));
+                            for (name, url) in convert::EDITOR_SITES {
+                                let tip = tf("Ouvre le site officiel dans votre navigateur : {0}", &[&url]);
+                                if theme::button(ui, true, Icon::Ext, &tf("Télécharger {0}", &[&name]), Kind::Normal).on_hover_text(tip).clicked() { crate::win::open_url(url); }
+                            }
+                        });
+                    }
                     crate::subgen::settings_ui(ui, s);
                     }
                     3 => {
