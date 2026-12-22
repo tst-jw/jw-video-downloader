@@ -1,5 +1,8 @@
 # Historique
 
+## 4.16.3
+- Paramètres › Sous-titres : si ni Subtitle Edit ni Notepad++ n'est détecté, deux boutons ouvrent leur site officiel pour les télécharger.
+
 ## 4.16.2
 - Fenêtre « Nouvelles vidéos » plus petite, au démarrage comme depuis le bouton.
 

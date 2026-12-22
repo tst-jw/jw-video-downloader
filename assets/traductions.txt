@@ -437,3 +437,6 @@ Conserver¦Keep¦Conservar¦Manter¦Behalten¦Conserva¦Bewaren
 Effacer¦Delete¦Borrar¦Apagar¦Löschen¦Cancella¦Wissen
 Oui, convertir¦Yes, convert¦Sí, convertir¦Sim, converter¦Ja, umwandeln¦Sì, converti¦Ja, omzetten
 {0} ligne(s) converties.¦{0} line(s) converted.¦{0} línea(s) convertidas.¦{0} linha(s) convertidas.¦{0} Zeile(n) umgewandelt.¦{0} riga/righe convertite.¦{0} regel(s) omgezet.
+Ni Subtitle Edit ni Notepad++ n'a été trouvé sur ce PC.¦Neither Subtitle Edit nor Notepad++ was found on this PC.¦No se encontró Subtitle Edit ni Notepad++ en este PC.¦O Subtitle Edit e o Notepad++ não foram encontrados neste PC.¦Weder Subtitle Edit noch Notepad++ wurde auf diesem PC gefunden.¦Né Subtitle Edit né Notepad++ sono stati trovati su questo PC.¦Subtitle Edit en Notepad++ zijn niet op deze pc gevonden.
+Ouvre le site officiel dans votre navigateur : {0}¦Opens the official website in your browser: {0}¦Abre el sitio oficial en su navegador: {0}¦Abre o site oficial no navegador: {0}¦Öffnet die offizielle Website im Browser: {0}¦Apre il sito ufficiale nel browser: {0}¦Opent de officiële website in uw browser: {0}
+Télécharger {0}¦Download {0}¦Descargar {0}¦Baixar {0}¦{0} herunterladen¦Scarica {0}¦{0} downloaden

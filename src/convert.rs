@@ -7,6 +7,17 @@ pub fn subtitle_of(video: &Path) -> Option<PathBuf> {
     ["srt", "vtt"].iter().map(|x| video.with_extension(x)).find(|p| p.is_file())
 }
 
+/// Éditeurs proposés au téléchargement, avec la page officielle de chacun.
+pub const EDITOR_SITES: [(&str, &str); 2] =
+    [("Subtitle Edit", "https://www.nikse.dk/subtitleedit"), ("Notepad++", "https://notepad-plus-plus.org/downloads/")];
+
+/// Vrai si ni Subtitle Edit ni Notepad++ n'est détecté, et qu'aucun autre éditeur que le Bloc-notes n'a été choisi.
+pub fn no_editor(chosen: &str, found: &[(&str, PathBuf)]) -> bool {
+    let chosen = Path::new(chosen);
+    let own = chosen.is_file() && !chosen.file_name().is_some_and(|n| n.eq_ignore_ascii_case("notepad.exe"));
+    !own && !found.iter().any(|e| EDITOR_SITES.iter().any(|s| s.0 == e.0))
+}
+
 /// Éditeurs trouvés sur le PC, le préféré d'abord.
 pub fn editors() -> Vec<(&'static str, PathBuf)> {
     let places = |sub: &str| ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA", "WINDIR"].iter()
