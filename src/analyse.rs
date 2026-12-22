@@ -12,6 +12,8 @@ use std::{
 const DUPLICATES: &str = "_Doublons";
 pub const RETIRED: &str = "_Retirées de jw.org";
 const UNKNOWN: &str = "_Non reconnues";
+/// Vidéos publiées sur jw.org mais absentes des catégories (ex. aide du site).
+pub const OFF_CATALOG: &str = "_Hors catalogue";
 pub const RESTORED: &str = "_Restaurés après suppression";
 pub const REPLACED: &str = "_Remplacées";
 
@@ -227,9 +229,8 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
         keeper.insert(id, file.clone());
         let dirs: Vec<PathBuf> = c.paths(&key).iter().map(|p| s.lang_root().join(names::target_dir(p, s, &c.media[&key].published))).collect();
         let current = file.parent().unwrap_or(&root).to_path_buf();
-        // Hors catégories : la vidéo garde son sous-dossier, dans le dossier de sa langue.
-        let kept = if current.starts_with(s.lang_root()) { current.clone() } else { s.lang_root().join(without_language(&current, &root, s)) };
-        let dir = if dirs.contains(&current) { current.clone() } else { dirs.first().cloned().unwrap_or(kept) };
+        // Hors catégories : rangée dans « _Hors catalogue », dans le dossier de sa langue.
+        let dir = if dirs.contains(&current) { current.clone() } else { dirs.first().cloned().unwrap_or_else(|| s.lang_root().join(OFF_CATALOG)) };
         let dest = dir.join(name_of(&key, &f));
         let low = dest.to_string_lossy().to_lowercase();
         if dest == file { ok += 1; targets.insert(low); subtitle_row(&mut rows, s, &c.media[&key].title, &f, &file, &dest); continue; }

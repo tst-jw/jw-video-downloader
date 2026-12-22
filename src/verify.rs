@@ -43,6 +43,7 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
     // Pour que le bilan tombe juste : chaque vidéo est comptée une fois.
     let (mut other, mut unknown) = (0, 0);
     let mut unknown_names: Vec<String> = Vec::new();
+    let mut off_names: Vec<String> = Vec::new();
     for (i, (file, size)) in videos.into_iter().enumerate() {
         if cancel.load(Ordering::Relaxed) { break; }
         if full { status(tf("Vérification {0}/{1}…", &[&(i + 1), &total])); }
@@ -58,7 +59,7 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
                 let code = codes.first().map(|x| x.to_string()).unwrap_or_default();
                 rows.push(Proposal { kind: "Retirée de jw.org", src: file, dest, actionable: true, checked: true,
                     why: t("Elle n'est plus sur jw.org : à ranger dans « _Retirées de jw.org ».").into(), job: None, orphan: Some((analyse::RETIRED, code)) });
-            } else { unknown += 1; unknown_names.push(name()); }
+            } else if lang == s.langue.to_uppercase() { off_names.push(name()); } else { unknown += 1; unknown_names.push(name()); }
             continue;
         };
         let (kind, why) = if f.filesize > 0 && f.filesize != size {
@@ -91,11 +92,14 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
         (damaged, "• {0} abîmée(s) (empreinte différente de jw.org)"),
         (retired, "• {0} retirée(s) de jw.org"),
         (other, "• {0} dans une autre langue (non contrôlée(s) ici)"),
+        (off_names.len(), "• {0} publiée(s) sur jw.org mais hors des catégories (à ranger dans « _Hors catalogue » par « Analyser le dossier racine »)"),
         (unknown, "• {0} non reconnue(s) (absente(s) du catalogue de jw.org, voir « Analyser le dossier racine »)"),
     ] {
         if n > 0 { summary.push('\n'); summary.push_str(&tf(label, &[&n])); }
+        // Les noms des fichiers, sous la ligne qui les compte.
+        let names = if label.contains("hors des catégories") { &off_names } else if label.contains("non reconnue") { &unknown_names } else { continue };
+        for f in names { summary.push_str(&format!("\n      – {f}")); }
     }
-    for n in &unknown_names { summary.push_str(&format!("\n      – {n}")); }
     // Déjà rangées à part (hors du total ci-dessus) : retirées de jw.org et anciennes versions.
     let filed = |dir: &str| analyse::lang_dirs(&root, dir).iter().map(|d| analyse::videos(d).0.len()).sum::<usize>();
     let (filed_retired, filed_replaced) = (filed(analyse::RETIRED), filed(analyse::REPLACED));

@@ -1,5 +1,8 @@
 # Historique
 
+## 4.13.5
+- Vidéos publiées sur jw.org mais hors des catégories (ex. aide du site « Utiliser Chantons joyeusement pour Jéhovah ! sur JW.ORG ») : « Analyser le dossier racine » propose de les ranger dans « _Hors catalogue » (dossier de la langue) ; « Contrôler mes fichiers » les compte à part au lieu de « non reconnues ».
+
 ## 4.13.4
 - « Supprimer les fichiers cochés » (plusieurs vidéos) s'ouvre aussi en fenêtre moyenne, comme « Supprimer la vidéo ? » : explication Corbeille / suppression définitive, avertissement rouge et boutons restent lisibles.
 
