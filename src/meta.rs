@@ -59,10 +59,11 @@ fn duration_in(moov: &[u8]) -> Option<f64> {
 }
 
 /// Hauteur de l'image : la plus grande de toutes les pistes (« tkhd », entier à virgule 16.16).
+/// Dans « tkhd », la largeur précède la hauteur : version 0 → largeur à 76, hauteur à 80 ; version 1 → 88 et 92.
 fn height_in(moov: &[u8]) -> u32 {
     boxes(moov).into_iter().filter(|b| &b.0 == b"trak").filter_map(|(_, trak)| {
         let tkhd = child(trak, b"tkhd")?;
-        let at = if *tkhd.first()? == 1 { 92 } else { 76 };
+        let at = if *tkhd.first()? == 1 { 92 } else { 80 };
         be32(tkhd, at).map(|h| h >> 16)
     }).max().unwrap_or(0)
 }
@@ -111,6 +112,31 @@ mod tests {
         v.extend(body);
         v
     }
+    /// « tkhd » version 0 : largeur à 76, hauteur à 80 (entiers 16.16).
+    fn tkhd_v0(w: u32, h: u32) -> Vec<u8> {
+        let mut t = vec![0u8; 84];
+        t[76..80].copy_from_slice(&(w << 16).to_be_bytes());
+        t[80..84].copy_from_slice(&(h << 16).to_be_bytes());
+        t
+    }
+    /// « tkhd » version 1 : largeur à 88, hauteur à 92.
+    fn tkhd_v1(w: u32, h: u32) -> Vec<u8> {
+        let mut t = vec![0u8; 96];
+        t[0] = 1;
+        t[88..92].copy_from_slice(&(w << 16).to_be_bytes());
+        t[92..96].copy_from_slice(&(h << 16).to_be_bytes());
+        t
+    }
+    #[test]
+    fn height_is_not_width() {
+        // 16:9 usuels et formats qui ne sont pas 16:9 : la qualité est la hauteur, jamais la largeur.
+        for (w, h) in [(426, 240), (640, 360), (854, 480), (1280, 720), (960, 720), (720, 720)] {
+            for tkhd in [tkhd_v0(w, h), tkhd_v1(w, h)] {
+                let moov = atom(b"trak", &atom(b"tkhd", &tkhd));
+                assert_eq!(super::height_in(&moov), h, "{w}x{h}");
+            }
+        }
+    }
     #[test]
     fn reads_title() {
         let mut data = vec![0, 0, 0, 1, 0, 0, 0, 0];
@@ -127,11 +153,8 @@ mod tests {
         let mut mvhd = vec![0u8; 20];
         mvhd[12..16].copy_from_slice(&1000u32.to_be_bytes());
         mvhd[16..20].copy_from_slice(&90_500u32.to_be_bytes());
-        let mut tkhd = vec![0u8; 84];
-        tkhd[72..76].copy_from_slice(&(1280u32 << 16).to_be_bytes());
-        tkhd[76..80].copy_from_slice(&(720u32 << 16).to_be_bytes());
         let mut moov = atom(b"mvhd", &mvhd);
-        moov.extend(atom(b"trak", &atom(b"tkhd", &tkhd)));
+        moov.extend(atom(b"trak", &atom(b"tkhd", &tkhd_v0(1280, 720))));
         let mut data = vec![0, 0, 0, 1, 0, 0, 0, 0];
         data.extend("Les chants".as_bytes());
         let mut meta = vec![0, 0, 0, 0];
