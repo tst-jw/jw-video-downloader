@@ -10,7 +10,6 @@ use std::{
 };
 
 const UA: &str = "JW-Video-Downloader/4.0";
-const LOG_NAME: &str = "JW Video Downloader - journal";
 
 #[derive(Clone)]
 pub struct Job {
@@ -37,9 +36,11 @@ pub enum Event {
 }
 
 pub fn log_path(root: &Path) -> PathBuf {
-    let format = crate::settings::Settings::load().journal_format;
-    let ext = if format == "txt" || format == "html" { format.as_str() } else { "csv" };
-    root.join(format!("{LOG_NAME}.{ext}"))
+    let s = crate::settings::Settings::load();
+    let ext = if s.journal_format == "txt" || s.journal_format == "html" { s.journal_format.as_str() } else { "csv" };
+    let dir = if s.dossier_journal.trim().is_empty() { root.to_path_buf() } else { PathBuf::from(s.dossier_journal.trim()) };
+    let _ = std::fs::create_dir_all(&dir);
+    dir.join(format!("{}.{ext}", crate::journals::OPS_NAME))
 }
 
 #[cfg(windows)]

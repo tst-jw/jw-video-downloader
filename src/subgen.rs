@@ -1,5 +1,6 @@
 //! « Générer les sous-titres » : la partie visible de Whisper (lancement, suivi dans « Activité », Paramètres).
 use crate::i18n::{t, tf};
+use crate::icons::{Icon, Kind};
 use crate::{audio, convert, settings::Settings, whisper, App, Msg, Row};
 use eframe::egui::{self, Color32};
 use std::{path::PathBuf, sync::{atomic::{AtomicBool, Ordering}, Arc}, thread, time::Instant};
@@ -17,6 +18,9 @@ Hébreux, Révélation";
 /// Whisper peut créer des sous-titres : vidéo sur le disque, sans sous-titres ni sur jw.org ni sur le PC.
 pub(crate) fn eligible(r: &Row) -> bool { r.found.is_some() && r.subs == "Aucun" }
 
+/// Une vidéo à transcrire : son titre, son fichier, où écrire le .srt, et `own` si l'utilisateur l'a choisie lui-même.
+pub(crate) struct Job { pub title: String, pub video: PathBuf, pub srt: PathBuf, pub own: bool }
+
 pub(crate) enum Event {
     /// Avancement total (0 à 1) et texte de la barre.
     Progress(f32, String),
@@ -32,8 +36,8 @@ fn model_name(key: &str) -> &'static str { if key == "base" { "Rapide" } else { 
 
 impl App {
     pub(crate) fn start_subgen(&mut self, sel: Vec<usize>) {
-        let videos: Vec<(String, PathBuf)> = sel.iter().map(|&i| &self.rows[i]).filter(|r| eligible(r))
-            .filter_map(|r| Some((r.m.title.clone(), r.found.clone()?))).collect();
+        let videos: Vec<Job> = sel.iter().map(|&i| &self.rows[i]).filter(|r| eligible(r))
+            .filter_map(|r| { let v = r.found.clone()?; Some(Job { title: r.m.title.clone(), srt: v.with_extension("srt"), video: v, own: false }) }).collect();
         if videos.is_empty() { self.status = t("Aucune vidéo sélectionnée sans sous-titres.").into(); return; }
         self.begin_activity(&tf("Génération des sous-titres (Whisper) : {0} vidéo(s)", &[&videos.len()]));
         let model = if self.s.whisper_modele == "base" { "base" } else { "small" };
@@ -47,6 +51,72 @@ impl App {
             let summary = run(videos, model, &words, lang, cancel, send.clone());
             send(Event::Done(summary));
         });
+    }
+
+    /// « Transcription d'une vidéo… » : une vidéo ou un son choisi sur le disque, hors des listes.
+    pub(crate) fn start_transcription(&mut self, video: PathBuf, srt: PathBuf) {
+        let title = video.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+        self.begin_activity(&tf("Transcription (Whisper) : {0}", &[&title]));
+        let model = if self.s.whisper_modele == "base" { "base" } else { "small" };
+        let (words, lang) = (self.s.whisper_mots.clone(), whisper::language(&self.s.langue));
+        let cancel = Arc::new(AtomicBool::new(false));
+        self.busy = Some(cancel.clone());
+        self.progress = (0.0, String::new());
+        let (tx, ctx) = (self.tx.clone(), self.ctx.clone());
+        thread::spawn(move || {
+            let send = move |e: Event| { let _ = tx.send(Msg::Subgen(e)); ctx.request_repaint(); };
+            let summary = run(vec![Job { title, video, srt, own: true }], model, &words, lang, cancel, send.clone());
+            send(Event::Done(summary));
+        });
+    }
+
+    pub(crate) fn transcribe_window(&mut self, ctx: &egui::Context) {
+        let Some((file, same, other, message)) = self.ui.transcribe.as_mut() else { return };
+        let (mut go, mut close, mut open_flag) = (false, false, true);
+        let model = if self.s.whisper_modele == "base" { "base" } else { "small" };
+        let installed = whisper::installed(model).is_some();
+        let ready = std::path::Path::new(file.as_str()).is_file() && (*same || std::path::Path::new(other.as_str()).is_dir()) && self.busy.is_none();
+        crate::extras::shell_medium(ctx, t("Transcription d'une vidéo"), "transcribe", &mut open_flag, |ui| {
+            ui.label(t("Vidéo ou fichier son à transcrire (mp4, m4v, mov, mp3, m4a, wav, wma) :"));
+            ui.horizontal(|ui| {
+                ui.add(egui::TextEdit::singleline(file).desired_width((ui.available_width() - 150.0).max(150.0)));
+                if crate::theme::button(ui, true, Icon::Folder, t("Parcourir…"), Kind::Normal).clicked() {
+                    let mut d = rfd::FileDialog::new().add_filter("vidéo, son", &["mp4", "m4v", "mov", "mp3", "m4a", "wav", "wma"]);
+                    if let Some(parent) = std::path::Path::new(file.as_str()).parent().filter(|p| p.is_dir()) { d = d.set_directory(parent); }
+                    if let Some(p) = d.pick_file() { *file = p.display().to_string(); message.clear(); }
+                }
+            });
+            ui.add_space(6.0);
+            ui.label(crate::theme::bold(ui, t("Où enregistrer le sous-titre (.srt) ?")));
+            ui.radio_value(same, true, t("Au même endroit que la vidéo (même nom)"));
+            ui.radio_value(same, false, t("Dans un autre dossier :"));
+            ui.add_enabled_ui(!*same, |ui| {
+                ui.horizontal(|ui| {
+                    ui.add(egui::TextEdit::singleline(other).desired_width((ui.available_width() - 150.0).max(150.0)));
+                    if crate::theme::button(ui, true, Icon::Folder, t("Parcourir…"), Kind::Normal).clicked() {
+                        let mut d = rfd::FileDialog::new().set_title(t("Dossier du sous-titre"));
+                        if std::path::Path::new(other.as_str()).is_dir() { d = d.set_directory(other.as_str()); }
+                        if let Some(p) = d.pick_folder() { *other = p.display().to_string(); }
+                    }
+                });
+            });
+            ui.add_space(6.0);
+            let info = if installed { tf("Modèle : {0} (déjà téléchargé). Se change dans Paramètres › Sous-titres.", &[&t(model_name(model))]) }
+                else { tf("Modèle : {0}, téléchargé une seule fois au premier usage. Se change dans Paramètres › Sous-titres.", &[&t(model_name(model))]) };
+            ui.label(egui::RichText::new(info).weak());
+            ui.label(egui::RichText::new(t("Si un sous-titre du même nom existe déjà, il n'est pas écrasé : le nouveau reçoit « (2) ».")).weak());
+            if !message.is_empty() { ui.label(message.as_str()); }
+        }, |ui| crate::extras::bottom_right(ui, |ui| {
+            close = crate::extras::close_button(ui);
+            go = crate::theme::button(ui, ready, Icon::Mic, t("Transcrire"), Kind::Violet).clicked();
+        }));
+        if go {
+            let video = PathBuf::from(file.as_str());
+            let dir = if *same { video.parent().map(PathBuf::from).unwrap_or_default() } else { PathBuf::from(other.as_str()) };
+            let srt = dir.join(format!("{}.srt", video.file_stem().unwrap_or_default().to_string_lossy()));
+            self.ui.transcribe = None;
+            self.start_transcription(video, srt);
+        } else if close || !open_flag { self.ui.transcribe = None; }
     }
 
     pub(crate) fn on_subgen(&mut self, e: Event) {
@@ -63,7 +133,7 @@ impl App {
     }
 }
 
-fn run(videos: Vec<(String, PathBuf)>, model: &'static str, words: &str, lang: &'static str, cancel: Arc<AtomicBool>,
+fn run(videos: Vec<Job>, model: &'static str, words: &str, lang: &'static str, cancel: Arc<AtomicBool>,
        send: impl Fn(Event) + Clone + 'static) -> String {
     let path = match whisper::installed(model) {
         Some(_) => whisper::path(model),
@@ -85,10 +155,10 @@ fn run(videos: Vec<(String, PathBuf)>, model: &'static str, words: &str, lang: &
     let engine = match whisper::Engine::load(&path) { Ok(e) => e, Err(e) => return tf("Sous-titres non générés : {0}", &[&e]) };
     let n = videos.len();
     let (mut done, mut failed) = (0, 0);
-    for (i, (title, video)) in videos.into_iter().enumerate() {
+    for (i, Job { title, video, srt, own }) in videos.into_iter().enumerate() {
         if cancel.load(Ordering::Relaxed) { break; }
         send(Event::Note(format!("[{}/{n}] {title}", i + 1)));
-        if convert::subtitle_of(&video).is_some() { send(Event::Note(t("   A déjà des sous-titres : rien n'est fait.").into())); continue; }
+        if !own && convert::subtitle_of(&video).is_some() { send(Event::Note(t("   A déjà des sous-titres : rien n'est fait.").into())); continue; }
         send(Event::Progress(i as f32 / n as f32, tf("Sous-titres {0}/{1} : lecture du son", &[&(i + 1), &n])));
         let started = Instant::now();
         let samples = match audio::read(&video, &cancel) {
@@ -105,7 +175,13 @@ fn run(videos: Vec<(String, PathBuf)>, model: &'static str, words: &str, lang: &
         match engine.transcribe(&samples, lang, words, cancel.clone(), progress) {
             Ok(cues) if cues.is_empty() => { failed += 1; send(Event::Note(t("   Aucune parole reconnue : pas de fichier créé.").into())); }
             Ok(cues) => {
-                let srt = video.with_extension("srt");
+                // Un fichier choisi par l'utilisateur : un sous-titre déjà présent n'est jamais écrasé.
+                let mut srt = srt;
+                if own {
+                    let (stem, dir) = (srt.file_stem().unwrap_or_default().to_string_lossy().into_owned(), srt.parent().map(PathBuf::from).unwrap_or_default());
+                    let mut n = 2;
+                    while srt.exists() { srt = dir.join(format!("{stem} ({n}).srt")); n += 1; }
+                }
                 match std::fs::write(&srt, whisper::to_srt(&cues)) {
                     Ok(()) => {
                         whisper::mark(&srt);

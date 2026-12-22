@@ -13,7 +13,7 @@ pub enum Cmd {
     // Sélection
     CheckAll, UncheckAll, CheckList, UncheckList, CheckMissing, ShowSelection, SelectRows, ExpandAll, CollapseAll,
     // Outils
-    Download, Analyse, Verify, News, Links, Convert, Reread, Stop, Activity,
+    Download, Analyse, Verify, News, Links, Transcribe, Convert, Reread, Stop, Activity,
     // Paramètres, aide
     Settings, Guide, FocusFilter, SearchAll,
     // Lignes sélectionnées : plusieurs à la fois
@@ -83,7 +83,7 @@ impl Cmd {
             ShowSelection => "Voir la sélection", SelectRows => "Sélectionner toutes les lignes",
             ExpandAll => "Tout déplier", CollapseAll => "Tout replier",
             Download => "Télécharger la sélection", Analyse => "Analyser le dossier racine", Verify => "Contrôler mes fichiers",
-            News => "Nouvelles vidéos", Links => "Télécharger un lien jw.org", Convert => "Convertir des sous-titres…",
+            News => "Nouvelles vidéos", Links => "Télécharger un lien jw.org", Transcribe => "Transcription d'une vidéo…", Convert => "Convertir des sous-titres…",
             Reread => "Relire le dossier", Stop => "Arrêter", Activity => "Activité", Settings => "Paramètres…", Guide => "Guide",
             FocusFilter => "Filtrer la liste", SearchAll => "Chercher dans toutes les vidéos",
             ToggleSel => "Cocher ou décocher",
@@ -105,7 +105,7 @@ impl Cmd {
             CheckAll | CheckList | ToggleSel => Icon::BoxCheck, UncheckAll | UncheckList => Icon::BoxX, CheckMissing => Icon::Download,
             ShowSelection => Icon::Eye, SelectRows => Icon::Log, ExpandAll => Icon::Expand, CollapseAll => Icon::Collapse,
             Download | DownloadSel => Icon::Download, Analyse => Icon::Search, Verify => Icon::Check, News => Icon::Star, Links | CopyLinks => Icon::Link,
-            Convert | ConvertSubs => Icon::Swap, Reread => Icon::Refresh, Stop => Icon::Stop, Activity => Icon::Log,
+            Transcribe => Icon::Mic, Convert | ConvertSubs => Icon::Swap, Reread => Icon::Refresh, Stop => Icon::Stop, Activity => Icon::Log,
             Settings => Icon::Gear, Guide | OpenLibrary => Icon::Book, FocusFilter => Icon::Filter, SearchAll => Icon::SearchAll,
             CopyLibraryLinks => Icon::CopyBook, EmailLinks => Icon::Mail, DeleteSel => Icon::Trash, GenerateSubs => Icon::Mic,
             OpenVideo => Icon::Play, OpenJw => Icon::Globe, ShowInFolder => Icon::ShowFolder, CopyFile => Icon::Copy, OpenSubs => Icon::Cc,
@@ -114,7 +114,7 @@ impl Cmd {
 
     /// Couleur de la pastille : rouge pour supprimer, violet pour Whisper.
     pub fn kind(self) -> Kind {
-        match self { Cmd::DeleteSel => Kind::Danger, Cmd::GenerateSubs => Kind::Violet, _ => Kind::Normal }
+        match self { Cmd::DeleteSel => Kind::Danger, Cmd::GenerateSubs | Cmd::Transcribe => Kind::Violet, _ => Kind::Normal }
     }
 }
 
@@ -188,7 +188,7 @@ impl App {
     /// Une fenêtre secondaire est ouverte.
     fn dialog_open(&self) -> bool {
         let u = &self.ui;
-        u.settings || u.manual || u.about || u.history || u.confirm.is_some() || u.news.is_some() || u.ask_news || u.many.is_some()
+        u.settings || u.manual || u.about || u.history || u.confirm.is_some() || u.news.is_some() || u.ask_news || u.many.is_some() || u.journal_delete.is_some() || u.transcribe.is_some()
             || u.update.is_some() || u.feedback.is_some() || u.notice.is_some() || u.links.is_some() || u.convert.is_some()
             || u.export.is_some() || self.ui.report_open
     }
@@ -243,6 +243,7 @@ impl App {
             News => if idle { self.start_news(false); },
             Links => if idle { self.ui.links = Some(String::new()); },
             Convert => self.ui.convert = Some((String::new(), true, true, String::new())),
+            Transcribe => if idle { self.ui.transcribe = Some((String::new(), true, String::new(), String::new())); },
             Reread => self.reread(),
             Stop => if let Some(b) = &self.busy { b.store(true, std::sync::atomic::Ordering::Relaxed); self.note(t("Arrêt demandé…")); },
             Activity => self.ui.activity = !self.ui.activity,

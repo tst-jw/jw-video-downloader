@@ -107,6 +107,10 @@ pub struct Panels {
     pub(crate) logging: bool,
     /// La dernière ligne du journal est un avancement (« Analyse 5/300… ») : la suivante la remplace.
     pub(crate) log_progress: bool,
+    /// Fenêtre « Supprimer les journaux » : (fichiers trouvés, tous les journaux ou seulement l'actuel).
+    /// Fenêtre « Transcription d'une vidéo » : (fichier, même dossier que la vidéo, autre dossier, message).
+    pub(crate) transcribe: Option<(String, bool, String, String)>,
+    pub(crate) journal_delete: Option<(Vec<(PathBuf, u64)>, bool)>,
 }
 
 /// Onglets des Paramètres.
@@ -217,6 +221,24 @@ const SAMPLE: &str = "Jésus : « Que ton Royaume vienne ! » Pourquoi prier ? C
 
 fn hint(ui: &mut egui::Ui, text: &str) { ui.label(egui::RichText::new(text).weak()); }
 
+/// Où est enregistré un journal : le chemin, « Choisir… », « Par défaut » et « Ouvrir le dossier ».
+fn journal_place(ui: &mut egui::Ui, custom: &mut String, current: PathBuf, label: &str, pick: &str, default: &str) {
+    ui.horizontal_wrapped(|ui| {
+        ui.label(label);
+        ui.label(theme::bold(ui, current.display().to_string()));
+        if custom.trim().is_empty() { ui.label(egui::RichText::new(format!("({default})")).weak()); }
+    });
+    ui.horizontal_wrapped(|ui| {
+        if big(ui, true, Icon::Folder, t("Choisir un autre dossier…")) {
+            let mut d = current.display().to_string();
+            browse(&mut d, pick);
+            if Path::new(&d).is_dir() { *custom = d; }
+        }
+        if big(ui, !custom.trim().is_empty(), Icon::Reset, t("Dossier par défaut")) { custom.clear(); }
+        if big(ui, current.is_dir(), Icon::ShowFolder, t("Ouvrir le dossier")) { open(&current); }
+    });
+}
+
 fn browse(dir: &mut String, title: &str) {
     let mut d = rfd::FileDialog::new().set_title(title);
     if Path::new(dir.as_str()).is_dir() { d = d.set_directory(dir.as_str()); }
@@ -227,8 +249,8 @@ fn gb(b: u64) -> String { format!("{:.2} Go", b as f64 / (1u64 << 30) as f64) }
 
 pub fn open(p: &Path) { crate::win::open(p); }
 
-/// Le fichier texte du journal des activités.
-fn journal_file() -> PathBuf { let d = catalog::data_dir(); let _ = std::fs::create_dir_all(&d); d.join("journal-des-activites.txt") }
+/// Le fichier texte du journal des activités (dans le dossier choisi dans Paramètres › Journal).
+fn journal_file(s: &crate::settings::Settings) -> PathBuf { let _ = std::fs::create_dir_all(crate::journals::activity_dir(s)); crate::journals::activity_file(s) }
 
 impl App {
     /// Lance un travail en arrière-plan (un seul à la fois, « Arrêter » l'interrompt).
@@ -294,7 +316,7 @@ impl App {
         let extra = self.ui.log.len().saturating_sub(5000);
         self.ui.log.drain(..extra);
         // Aussi dans un fichier texte (avec la date), pour retrouver ce qui s'est passé les autres jours.
-        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(journal_file()) {
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(journal_file(&self.s)) {
             use std::io::Write;
             let _ = writeln!(f, "{}  {line}", stamp());
         }
@@ -356,7 +378,7 @@ impl App {
         });
         if cancel { self.ui.cmds.push(crate::commands::Cmd::Stop); }
         if clear { self.ui.log.clear(); self.ui.log_progress = false; }
-        if open_file { let p = journal_file(); if p.exists() { crate::win::open(&p); } else { self.status = t("Le journal est vide pour l'instant.").into(); } }
+        if open_file { let p = journal_file(&self.s); if p.exists() { crate::win::open(&p); } else { self.status = t("Le journal est vide pour l'instant.").into(); } }
         if proposals { self.ui.report_open = true; }
         if close || !open { self.ui.activity = false; let _ = self.s.save(); }
     }
@@ -581,7 +603,7 @@ impl App {
             roomy(ui);
             item(ui, Cmd::Download, &sel, idle, &mut out);
             ui.separator();
-            for c in [Cmd::Analyse, Cmd::Verify, Cmd::News, Cmd::SearchAll, Cmd::Links] { item(ui, c, &sel, idle, &mut out); }
+            for c in [Cmd::Analyse, Cmd::Verify, Cmd::News, Cmd::SearchAll, Cmd::Links, Cmd::Transcribe] { item(ui, c, &sel, idle, &mut out); }
             ui.separator();
             item(ui, Cmd::Convert, &sel, true, &mut out);
             item(ui, Cmd::Reread, &sel, true, &mut out);
@@ -704,6 +726,8 @@ impl App {
         self.feedback_window(ctx);
         self.update_window(ctx);
         self.many_window(ctx);
+        self.journal_window(ctx);
+        self.transcribe_window(ctx);
         if self.ui.history {
             let mut close = false;
             shell(ctx, t("Historique des versions"), "history", &mut self.ui.history, true,
@@ -888,6 +912,29 @@ impl App {
         }));
         if github { actions::feedback(*idea, text); }
         if github || close || !open_flag { self.ui.feedback = None; }
+    }
+
+    fn journal_window(&mut self, ctx: &egui::Context) {
+        let Some((files, all)) = self.ui.journal_delete.as_ref() else { return };
+        let (mut yes, mut no, mut open_flag) = (false, false, true);
+        let total: u64 = files.iter().map(|x| x.1).sum();
+        shell_medium(ctx, t(if *all { "Supprimer tous les journaux" } else { "Supprimer le journal actuel" }), "journal_delete", &mut open_flag, |ui| {
+            ui.label(theme::bold(ui, tf("{0} fichier(s), {1} Mo", &[&files.len(), &format!("{:.1}", total as f64 / 1048576.0)])));
+            for (p, size) in files { ui.label(format!("{}  ({:.1} Mo)", p.display(), *size as f64 / 1048576.0)); }
+            ui.add_space(6.0);
+            ui.label(egui::RichText::new(t("⚠ Impossible à annuler : ces fichiers sont effacés tout de suite, sans passer par la corbeille.")).color(egui::Color32::from_rgb(200, 0, 0)).family(theme::bold_family(ui.ctx())));
+        }, |ui| bottom_right(ui, |ui| {
+            no = cancel_button(ui);
+            yes = danger(ui, true, t("Supprimer définitivement"));
+        }));
+        if !(yes || no || !open_flag) { return; }
+        let Some((files, _)) = self.ui.journal_delete.take() else { return };
+        if !yes { return; }
+        let paths: Vec<PathBuf> = files.into_iter().map(|x| x.0).collect();
+        let left = crate::journals::remove(&paths);
+        self.ui.log.clear();
+        self.ui.log_progress = false;
+        self.status = if left == 0 { tf("{0} journal(aux) supprimé(s).", &[&paths.len()]) } else { tf("{0} fichier(s) n'ont pas pu être supprimés.", &[&left]) };
     }
 
     fn many_window(&mut self, ctx: &egui::Context) {
@@ -1078,6 +1125,7 @@ impl App {
     fn settings_window(&mut self, ctx: &egui::Context) {
         if !self.ui.settings { return; }
         let (mut open_flag, mut save, mut cancel, mut defaults) = (true, false, false, false);
+        let mut jdel: Option<bool> = None;
         // Même taille que toutes les fenêtres, quel que soit l'onglet.
         let size = win_size(ctx);
         egui::Window::new(t("Paramètres")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).id(egui::Id::new("settings"))
@@ -1195,15 +1243,28 @@ impl App {
                     ui.checkbox(&mut s.activite_auto, t("Ouvrir la fenêtre « Activité » toute seule au début d'une analyse ou d'un contrôle"));
                     hint(ui, t("La fenêtre Activité (Outils › Activité, Ctrl+J) montre en direct le déroulement de l'analyse et du contrôle, avec la progression et un bouton Annuler."));
                     ui.separator();
+                    ui.label(theme::bold(ui, t("Journal des opérations")));
                     ui.checkbox(&mut s.journal, t("Tenir un journal des opérations"));
-                    hint(ui, t("Le journal note chaque téléchargement, sous-titre, déplacement et erreur, avec la date, le titre, le fichier, la taille, la langue et le lien."));
+                    hint(ui, t("Il note chaque téléchargement, sous-titre, déplacement et erreur, avec la date, le titre, le fichier, la taille, la langue et le lien."));
                     ui.add_enabled_ui(s.journal, |ui| {
                         ui.label(t("Format du journal :"));
-                        for (key, name) in [("csv", "CSV : tableau à ouvrir dans Excel"), ("txt", "Texte (.txt) : une ligne lisible par opération"), ("html", "Page web (.html) : tableau à ouvrir dans le navigateur")] {
+                        for (key, name) in [("csv", "CSV : tableau à ouvrir dans Excel"), ("txt", "Texte (.txt) : une ligne lisible par opération"), ("html", "Page web (.html) : tableau à ouvrir dans un navigateur")] {
                             ui.radio_value(&mut s.journal_format, key.to_string(), t(name));
                         }
                     });
-                    hint(ui, t("Le journal est enregistré dans le dossier racine. Changer de format commence un nouveau fichier ; l'ancien est gardé."));
+                    { let cur = crate::journals::ops_dir(s); journal_place(ui, &mut s.dossier_journal, cur, t("Enregistré dans : "), t("Dossier du journal des opérations"), t("Dossier racine")); }
+                    hint(ui, t("Changer de format commence un nouveau fichier ; l'ancien est gardé."));
+                    ui.separator();
+                    ui.label(theme::bold(ui, t("Journal des activités")));
+                    hint(ui, t("Ce que montre la fenêtre Activité (analyses, contrôles, téléchargements…), avec la date. Il est gardé dans un fichier texte."));
+                    { let cur = crate::journals::activity_dir(s); journal_place(ui, &mut s.dossier_activites, cur, t("Enregistré dans : "), t("Dossier du journal des activités"), t("Données de l'application")); }
+                    ui.separator();
+                    ui.label(theme::bold(ui, t("Nettoyage")));
+                    hint(ui, t("Les journaux supprimés ne vont pas dans la corbeille."));
+                    ui.horizontal_wrapped(|ui| {
+                        if big(ui, true, Icon::Trash, t("Supprimer le journal actuel")) { jdel = Some(false); }
+                        if big(ui, true, Icon::Broom, t("Supprimer tous les journaux…")) { jdel = Some(true); }
+                    });
                     }
                     _ => {
                         ui.label(theme::bold(ui, t("Apparence")));
@@ -1232,6 +1293,10 @@ impl App {
             });
         });
         if defaults { self.s.regles.clear(); }
+        if let Some(all) = jdel {
+            let files = if all { crate::journals::found(&self.s) } else { crate::journals::current_ops(&self.s) };
+            if files.is_empty() { self.status = t("Aucun journal à supprimer.").into(); } else { self.ui.journal_delete = Some((files, all)); }
+        }
         if !(save || cancel || !open_flag) { return; }
         self.ui.settings = false;
         let Some(old) = self.ui.backup.take() else { return };
@@ -1395,11 +1460,11 @@ fn big(ui: &mut egui::Ui, enabled: bool, icon: Icon, text: impl Into<String>) ->
     theme::button(ui, enabled, icon, &text.into(), Kind::Normal).clicked()
 }
 /// Boutons en bas à droite, côte à côte : le premier ajouté est le plus à droite (« Fermer » ou « Annuler »).
-fn bottom_right(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
+pub(crate) fn bottom_right(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
     ui.add_space(6.0);
     theme::right_row(ui, add);
 }
-fn close_button(ui: &mut egui::Ui) -> bool { big(ui, true, Icon::X, t("Fermer")) }
+pub(crate) fn close_button(ui: &mut egui::Ui) -> bool { big(ui, true, Icon::X, t("Fermer")) }
 fn cancel_button(ui: &mut egui::Ui) -> bool { big(ui, true, Icon::Undo, t("Annuler")) }
 
 #[cfg(test)]

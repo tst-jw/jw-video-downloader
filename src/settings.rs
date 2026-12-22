@@ -44,6 +44,9 @@ pub struct Settings {
     /// Journal des opérations, et son format : csv / txt / html.
     pub journal: bool,
     pub journal_format: String,
+    /// Dossier du journal des opérations (vide : le dossier racine) et du journal des activités (vide : les données de l'application).
+    pub dossier_journal: String,
+    pub dossier_activites: String,
     /// Ouvrir toute seule la fenêtre « Activité » au début d'une analyse ou d'un contrôle.
     pub activite_auto: bool,
     /// auto (comme Windows) / fr / en / es / pt / de / it / nl
@@ -96,6 +99,8 @@ impl Default for Settings {
             editeur: String::new(),
             journal: true,
             journal_format: "csv".into(),
+            dossier_journal: String::new(),
+            dossier_activites: String::new(),
             activite_auto: true,
             whisper_modele: "small".into(),
             whisper_mots: crate::subgen::WORDS.into(),

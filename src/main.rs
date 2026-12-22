@@ -13,6 +13,7 @@ mod i18n;
 mod icons;
 mod extras;
 mod guide;
+mod journals;
 mod keys;
 mod md5;
 mod meta;
