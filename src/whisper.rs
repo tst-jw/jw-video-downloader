@@ -14,8 +14,8 @@ pub fn dir() -> PathBuf { dirs::data_local_dir().unwrap_or_default().join("JW-Vi
 pub fn model_key(setting: &str) -> &'static str { MODELS.iter().find(|m| m.0 == setting).map_or(MODELS[1].0, |m| m.0) }
 
 /// Mémoire vive occupée pendant la transcription, en Mo. Base et small : chiffres de whisper.cpp (README, « Memory usage »).
-/// Turbo q5_0 n'y figure pas : somme des tampons annoncés par whisper.cpp au chargement (980 Mo).
-pub fn memory(model: &str) -> u64 { match model { "base" => 388, "turbo" => 980, _ => 852 } }
+/// Turbo q5_0 n'y figure pas : mesuré avec une vraie vidéo, small donnant dans le même essai 70 Mo de plus que son chiffre officiel.
+pub fn memory(model: &str) -> u64 { match model { "base" => 388, "turbo" => 1050, _ => 852 } }
 
 /// Nombre de fils de calcul pour `cores` processeurs logiques, selon le réglage « Puissance utilisée ».
 /// Au-delà de 8, whisper.cpp ne gagne presque plus rien.

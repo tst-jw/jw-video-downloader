@@ -236,7 +236,7 @@ Plus le modèle est gros, moins il se trompe, mais plus il est lent. L'applicati
         ui.horizontal(|ui| {
             let label = match key {
                 "base" => tf("Rapide (environ {0} Mo) : plus léger, mais plus d'erreurs", &[&size]),
-                "turbo" => tf("Très précis (environ {0} Mo) : le meilleur, mais 4 à 5 fois plus lent que Précis", &[&size]),
+                "turbo" => tf("Très précis (environ {0} Mo) : le meilleur, mais environ 5 fois plus lent que Précis", &[&size]),
                 _ => tf("Précis (environ {0} Mo, conseillé) : environ 3 fois plus lent, bien meilleur", &[&size]),
             };
             let tip = tf("Modèle « {0} » de Whisper. Mémoire vive utilisée pendant la transcription : environ {1} Mo.", &[&official(key), &whisper::memory(key)]);
