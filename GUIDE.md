@@ -408,7 +408,7 @@ Le menu **Aide** contient :
 - **Historique des versions**.
 - **Signaler un bug ou proposer une amélioration…** : cela passe uniquement par GitHub.
 - **Rechercher une mise à jour** : une fenêtre donne toujours le résultat. Si une version existe, **cliquez sur Installer et redémarrer**.
-- **Nom du programme** : le fichier téléchargé porte son numéro de version (« jw-video-downloader_4.17.1.exe »). À sa première mise à jour, il devient « jw-video-downloader.exe » et ne change plus ; recréez alors vos raccourcis. Un nom que vous avez choisi n'est pas modifié, et un fichier « jw-video-downloader.exe » déjà présent dans le dossier n'est jamais remplacé. La version est affichée dans la barre de titre.
+- **Nom du programme** : le fichier à télécharger s'appelle « jw-video-downloader.exe » et garde ce nom. Un ancien fichier avec un numéro de version (« jw-video-downloader_4.17.0.exe ») prend ce nom à sa prochaine mise à jour ; recréez alors vos raccourcis. Un nom que vous avez choisi n'est pas modifié, et un fichier « jw-video-downloader.exe » déjà présent dans le dossier n'est jamais remplacé. La version est affichée dans la barre de titre.
 - **À propos**.
 
 ### Si quelque chose ne va pas
