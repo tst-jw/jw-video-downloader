@@ -205,5 +205,4 @@ pub fn disc(p: &egui::Painter, c: Pos2, r: f32, icon: Icon, kind: Kind, enabled:
 }
 
 /// Espaces laissés devant le texte d'un bouton pour y loger la pastille.
-pub const LEAD: &str = "           ";
-pub const LEAD_MENU: &str = "       ";
+pub const LEAD_MENU: &str = "      ";

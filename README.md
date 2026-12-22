@@ -30,7 +30,7 @@ Choisissez une catégorie, cochez, téléchargez. L'application range, renomme e
 | ⬇️ **Téléchargement en un clic** | Plusieurs vidéos en parallèle, qualité au choix (720p conseillée), place libre vérifiée avant de commencer. Après une coupure, le téléchargement reprend où il en était. |
 | 🟢 **Vous voyez ce que vous avez déjà** | Vert : tout est téléchargé. Orange : une partie. Rouge : rien encore. Un clic sur le titre d'une vidéo présente l'ouvre. |
 | 🗂️ **Rangement et noms propres** | Un dossier par langue, des sous-dossiers par catégorie, des noms de fichiers lisibles. Les règles se règlent avec un aperçu. |
-| 🔍 **Analyse de votre dossier** | L'application reconnaît les vidéos déjà présentes, même renommées, et propose de les renommer, les déplacer ou mettre les doublons de côté. Les vidéos mises à part (« _Remplacées », « _Retirées de jw.org ») sont renommées comme les autres, et celles publiées hors des catégories vont dans « _Hors catalogue ». |
+| 🔍 **Analyse de votre dossier** | L'application reconnaît les vidéos déjà présentes, même renommées, et propose de les renommer, les déplacer ou mettre les doublons de côté. Les vidéos mises à part (remplacées, retirées, doublons, non reconnues, hors catalogue) sont aussi vérifiées et renommées, et celles publiées hors des catégories vont dans « _Hors catalogue ». |
 | 🛡️ **Contrôle de vos fichiers** | Repère les vidéos abîmées, mises à jour (avec la date de mise à jour) ou retirées de jw.org. |
 | 💬 **Sous-titres** | En fichier séparé .srt ou .vtt, avec le même nom que la vidéo. Conversion en document Word ou PDF. |
 | 🎙️ **Sous-titres automatiques** | Pour une vidéo sans sous-titres, ou n'importe quel fichier de votre disque (Outils › Transcription d'une vidéo…) : Whisper tourne sur votre PC, rien n'est envoyé sur internet. |
@@ -59,7 +59,8 @@ Le Guide complet s'ouvre avec la touche **F1** ou **Aide › Guide** (texte dans
 - Interface en français, anglais, espagnol, portugais, allemand, italien et néerlandais.
 - Vidéos dans toutes les langues proposées par jw.org.
 - Une petite icône sur chaque bouton, menus compacts.
-- Journaux : vous choisissez où ils sont enregistrés, et vous pouvez les supprimer (tous les anciens aussi) depuis Paramètres › Journal.
+- Un seul journal (CSV, TXT ou HTML) : vous choisissez son dossier, vous le convertissez d'un format à l'autre et vous pouvez le supprimer depuis Paramètres › Journal.
+- Filtre et recherche avec l'astérisque (« traduc* »), et touche Échap pour fermer les fenêtres.
 - Colonnes triables et redimensionnables, clic droit pour copier ou envoyer un lien (y compris JW Library).
 
 ## ❓ Questions fréquentes

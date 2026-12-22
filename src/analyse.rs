@@ -40,6 +40,14 @@ fn split_date(stem: &str) -> (&str, Option<&str>) {
     }
 }
 
+/// Numéro « (2) » ajouté à la fin quand un nom était déjà pris.
+fn split_number(stem: &str) -> (&str, Option<&str>) {
+    match stem.strip_suffix(')').and_then(|x| x.rsplit_once(" (")) {
+        Some((base, n)) if !n.is_empty() && n.len() <= 3 && n.bytes().all(|b| b.is_ascii_digit()) => (base, Some(n)),
+        _ => (stem, None),
+    }
+}
+
 /// Noms d'origine jw.org contenus dans un nom de fichier (« jwb-142_F_04_r720P »).
 pub fn codes(stem: &str) -> Vec<&str> {
     let mut out = Vec::new();
@@ -48,7 +56,7 @@ pub fn codes(stem: &str) -> Vec<&str> {
         while let Some(i) = token[from..].find("_r") {
             let digits = from + i + 2;
             let end = digits + token[digits..].bytes().take_while(u8::is_ascii_digit).count();
-            if end > digits && token[end..].starts_with('P') {
+            if end > digits && token[end..].starts_with(['P', 'p']) {
                 let code = token[..=end].trim_start_matches(['_', '-']);
                 out.push(code);
             }
@@ -252,34 +260,49 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
         rows.push(Proposal { kind, src: file.clone(), dest: dest.clone(), actionable: !conflict, checked: !conflict, why, job: None, orphan: None });
         subtitle_row(&mut rows, s, &c.media[&key].title, &f, &file, if conflict { &file } else { &dest });
     }
-    // Vidéos « à part » rangées dans « _Remplacées » et « _Retirées de jw.org » (un dossier par langue) :
-    // même nom que les vidéos de jw.org, « Titre (nom d'origine) », la date de remplacement restant à la fin.
-    for special in [REPLACED, RETIRED] {
-        for dir in lang_dirs(&root, special).into_iter().skip(1) {
-            for (file, _) in self::videos(&dir).0 {
-                let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-                let (base, date) = split_date(&stem);
-                let code = codes(base).first().map(|x| x.to_lowercase());
-                let (title, how): (String, &str) = if let Some((key, f)) = code.as_ref().and_then(|x| by_code.get(x)) {
-                    (names::target_name(&c.media[key], f, &s.regles).rsplit_once('.').map_or(String::new(), |x| x.0.to_string()), "le catalogue de jw.org")
-                } else if let Some(m) = code.as_ref().and_then(|x| memory.get(x)) {
-                    (format!("{} ({})", names::safe_name(&m.title, &s.regles), code.clone().unwrap_or_default()), "la mémoire de l'outil")
-                } else if let Some(title) = crate::meta::title(&file).map(|x| names::safe_name(&x, &s.regles)).filter(|x| !x.is_empty()) {
-                    (match &code { Some(cd) => format!("{title} ({cd})"), None => title }, "le titre inscrit dans les propriétés de la vidéo")
-                } else { continue };
-                if title.is_empty() { continue; }
-                let date = date.map(String::from).or_else(|| if special == REPLACED { download::modified(&file) } else { None });
-                let ext = file.extension().unwrap_or_default().to_string_lossy().into_owned();
-                let name = match &date { Some(d) => format!("{title} ({d}).{ext}"), None => format!("{title}.{ext}") };
-                let dest = file.with_file_name(name);
-                if dest == file { continue; }
-                let conflict = dest.exists() && dest.to_string_lossy().to_lowercase() != file.to_string_lossy().to_lowercase();
-                let mut why = tf("Vidéo à part (« {0} ») : nom d'après {1}.", &[&special, &t(how)]);
-                if conflict { why.push_str(t(" Un autre fichier porte déjà ce nom : rien n'est fait.")); }
-                rows.push(Proposal { kind: if conflict { "Conflit" } else { "Renommer" }, src: file, dest, actionable: !conflict, checked: !conflict, why, job: None, orphan: None });
-            }
+    // Vidéos « à part » : « _Remplacées » et « _Retirées de jw.org » (un dossier par langue), « _Doublons » et
+    // « _Non reconnues » (à la racine). « _Hors catalogue » est analysé avec les autres vidéos, plus haut.
+    // Même nom que les vidéos de jw.org, « Titre (nom d'origine) » ; la date et le numéro restent à la fin.
+    let mut aside: Vec<(&str, PathBuf)> = Vec::new();
+    for special in [REPLACED, RETIRED] { aside.extend(lang_dirs(&root, special).into_iter().skip(1).map(|d| (special, d))); }
+    for special in [DUPLICATES, UNKNOWN] { aside.push((special, root.join(special))); }
+    let mut aside_total = 0;
+    for (special, dir) in aside {
+        for (file, _) in self::videos(&dir).0 {
+            if cancel.load(Ordering::Relaxed) { return Err(t("interrompu").into()); }
+            aside_total += 1;
+            let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+            let (stem, number) = split_number(&stem);
+            let (base, date) = split_date(stem);
+            // Le nom d'origine garde ses majuscules ; les recherches se font en minuscules.
+            let code = codes(base).first().map(|x| x.to_string());
+            let low = code.as_ref().map(|x| x.to_lowercase());
+            let (title, how): (String, &str) = if let Some((key, f)) = low.as_ref().and_then(|x| by_code.get(x)) {
+                (names::target_name(&c.media[key], f, &s.regles).rsplit_once('.').map_or(String::new(), |x| x.0.to_string()), "le catalogue de jw.org")
+            } else if let Some(m) = low.as_ref().and_then(|x| memory.get(x)) {
+                (format!("{} ({})", names::safe_name(&m.title, &s.regles), code.clone().unwrap_or_default()), "la mémoire de l'outil")
+            } else if let Some(title) = crate::meta::title(&file).map(|x| names::safe_name(&x, &s.regles)).filter(|x| !x.is_empty()) {
+                (match &code { Some(cd) => format!("{title} ({cd})"), None => title }, "le titre inscrit dans les propriétés de la vidéo")
+            } else { ok += 1; continue };
+            if title.is_empty() { ok += 1; continue; }
+            let date = date.map(String::from).or_else(|| if special == REPLACED { download::modified(&file) } else { None });
+            let ext = file.extension().unwrap_or_default().to_string_lossy().into_owned();
+            let mut name = title;
+            if let Some(d) = &date { name.push_str(&format!(" ({d})")); }
+            if let Some(n) = number { name.push_str(&format!(" ({n})")); }
+            let dest = file.with_file_name(format!("{name}.{ext}"));
+            let low = dest.to_string_lossy().to_lowercase();
+            // Déjà bien nommée (les majuscules seules ne comptent pas) : rien à proposer.
+            if low == file.to_string_lossy().to_lowercase() { ok += 1; continue; }
+            let conflict = dest.exists() || !targets.insert(low);
+            let mut why = tf("Vidéo à part (« {0} ») : nom d'après {1}.", &[&special, &t(how)]);
+            if conflict { why.push_str(t(" Un autre fichier porte déjà ce nom : rien n'est fait.")); }
+            // Une vidéo non reconnue nommée d'après ses seules propriétés : à vous de décider.
+            let checked = !conflict && !(special == UNKNOWN && how == "le titre inscrit dans les propriétés de la vidéo");
+            rows.push(Proposal { kind: if conflict { "Conflit" } else { "Renommer" }, src: file, dest, actionable: !conflict, checked, why, job: None, orphan: None });
         }
     }
+    let total = total + aside_total;
     // Anciens dossiers « _Retirées » et « _Remplacées » de la racine : à déplacer dans le dossier de leur langue.
     for special in [RETIRED, REPLACED] {
         let old = root.join(special);
@@ -423,6 +446,7 @@ mod tests {
     #[test]
     fn original_names() {
         assert_eq!(codes("Titre (jwb-142_F_04_r720P)"), ["jwb-142_F_04_r720P"]);
+        assert_eq!(codes("Titre (jwb-142_f_04_r720p)"), ["jwb-142_f_04_r720p"]);
         assert_eq!(key_from_code("thv_F_01_r720P"), Some(("F".into(), "pub-thv_1_VIDEO".into())));
         assert_eq!(key_from_code("mwbv_F_202607_02_r720P"), Some(("F".into(), "pub-mwbv_202607_2_VIDEO".into())));
         assert_eq!(key_from_code("jwb-142_F_04_r720P"), Some(("F".into(), "pub-jwb-142_4_VIDEO".into())));

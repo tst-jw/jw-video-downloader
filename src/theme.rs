@@ -86,23 +86,38 @@ pub fn icon_button(ui: &mut egui::Ui, icon: Icon, text: &str, main: bool) -> egu
 
 /// Bouton avec son icône : fenêtres, barres, onglets. `Main` = fond bleu foncé, `Danger` = pastille rouge.
 pub fn button(ui: &mut egui::Ui, enabled: bool, icon: Icon, text: &str, kind: Kind) -> egui::Response {
+    with_icon(ui, enabled, icon, text, kind, &Shape { font: 15.0, radius: 12.0, left: 8.0, gap: 6.0, right: 11.0, height: 34.0, min_width: 90.0 })
+}
+
+/// Bouton compact avec sa pastille (barre de l'arbre et au-dessus de la liste).
+pub fn small_button(ui: &mut egui::Ui, enabled: bool, icon: Icon, text: &str) -> egui::Response {
+    with_icon(ui, enabled, icon, text, Kind::Normal, &Shape { font: 12.5, radius: 8.5, left: 5.0, gap: 4.0, right: 7.0, height: 28.0, min_width: 0.0 })
+}
+
+/// Mesures d'un bouton à icône.
+struct Shape { font: f32, radius: f32, left: f32, gap: f32, right: f32, height: f32, min_width: f32 }
+
+/// La pastille puis le texte, centrés ensemble ; le texte est aligné sur le milieu de la pastille.
+fn with_icon(ui: &mut egui::Ui, enabled: bool, icon: Icon, text: &str, kind: Kind, m: &Shape) -> egui::Response {
     let main = kind == Kind::Main;
-    let mut label = egui::RichText::new(format!("{}{text}", crate::icons::LEAD)).size(15.0);
-    if main { label = label.color(Color32::WHITE); }
-    let mut b = egui::Button::new(label).min_size(egui::vec2(90.0, 34.0));
+    let galley = ui.painter().layout_no_wrap(text.to_string(), egui::FontId::proportional(m.font), Color32::PLACEHOLDER);
+    let content = m.left + 2.0 * m.radius + m.gap + galley.size().x + m.right;
+    let mut b = egui::Button::new("").min_size(egui::vec2(content.max(m.min_width), m.height));
     if main { b = b.fill(NAVY); }
     let r = raised(ui, enabled, b);
-    let c = egui::pos2(r.rect.left() + 21.0, r.rect.center().y);
-    crate::icons::disc(ui.painter(), c, 12.0, icon, kind, enabled);
+    let x = r.rect.left() + (r.rect.width() - content) / 2.0 + m.left;
+    let c = egui::pos2(x + m.radius, r.rect.center().y);
+    crate::icons::disc(ui.painter(), c, m.radius, icon, kind, r.enabled());
+    let color = if main { Color32::WHITE } else { ui.style().interact(&r).text_color() };
+    let color = if r.enabled() { color } else { color.gamma_multiply(0.5) };
+    let pos = egui::pos2(x + 2.0 * m.radius + m.gap, r.rect.center().y - galley.size().y / 2.0 - lift(ui.ctx()));
+    ui.painter().galley(pos, galley, color);
     r
 }
 
-/// Bouton compact avec sa pastille (barre de l'arbre).
-pub fn small_button(ui: &mut egui::Ui, icon: Icon, text: &str) -> egui::Response {
-    let label = egui::RichText::new(format!("        {text}")).size(13.0);
-    let r = raised(ui, true, egui::Button::new(label).min_size(egui::vec2(0.0, 28.0)));
-    crate::icons::disc(ui.painter(), egui::pos2(r.rect.left() + 17.0, r.rect.center().y), 10.0, icon, Kind::Normal, true);
-    r
+/// Segoe UI place ses lettres un peu bas dans la ligne : de quoi les remettre à hauteur des pastilles.
+fn lift(ctx: &egui::Context) -> f32 {
+    if ctx.data(|d| d.get_temp::<bool>(egui::Id::new("has_bold"))).unwrap_or(false) { 1.5 } else { 0.0 }
 }
 
 /// Entrée de menu avec une petite pastille (le menu reste compact).
@@ -110,7 +125,7 @@ pub fn menu_item(ui: &mut egui::Ui, icon: Icon, text: &str, shortcut: Option<Str
     let mut b = egui::Button::new(format!("{}{text}", crate::icons::LEAD_MENU));
     if let Some(k) = shortcut { b = b.shortcut_text(k); }
     let r = ui.add_enabled(enabled, b);
-    let c = egui::pos2(r.rect.left() + ui.spacing().button_padding.x + 9.0, r.rect.center().y);
+    let c = egui::pos2(r.rect.left() + ui.spacing().button_padding.x + 9.0, r.rect.center().y + lift(ui.ctx()));
     crate::icons::disc(ui.painter(), c, 8.5, icon, kind, enabled);
     r
 }
@@ -118,7 +133,7 @@ pub fn menu_item(ui: &mut egui::Ui, icon: Icon, text: &str, shortcut: Option<Str
 /// Sous-menu avec sa petite pastille.
 pub fn sub_menu(ui: &mut egui::Ui, icon: Icon, text: &str, add: impl FnOnce(&mut egui::Ui)) {
     let r = ui.menu_button(format!("{}{text}", crate::icons::LEAD_MENU), add);
-    let c = egui::pos2(r.response.rect.left() + ui.spacing().button_padding.x + 9.0, r.response.rect.center().y);
+    let c = egui::pos2(r.response.rect.left() + ui.spacing().button_padding.x + 9.0, r.response.rect.center().y + lift(ui.ctx()));
     crate::icons::disc(ui.painter(), c, 8.5, icon, Kind::Normal, true);
 }
 
@@ -127,7 +142,7 @@ pub fn choice(ui: &mut egui::Ui, icon: Option<Icon>, text: &str, on: bool) -> eg
     let lead = if icon.is_some() { crate::icons::LEAD_MENU } else { "" };
     let r = ui.add(egui::Button::new(format!("{lead}{text}")).selected(on));
     if let Some(icon) = icon {
-        let c = egui::pos2(r.rect.left() + ui.spacing().button_padding.x + 9.0, r.rect.center().y);
+        let c = egui::pos2(r.rect.left() + ui.spacing().button_padding.x + 9.0, r.rect.center().y + lift(ui.ctx()));
         crate::icons::disc(ui.painter(), c, 8.5, icon, Kind::Normal, true);
     }
     r
@@ -136,7 +151,7 @@ pub fn choice(ui: &mut egui::Ui, icon: Option<Icon>, text: &str, on: bool) -> eg
 /// Choix d'une langue : son code dans une pastille ronde, puis son nom.
 pub fn choice_code(ui: &mut egui::Ui, code: &str, name: &str, on: bool) -> egui::Response {
     let r = ui.add(egui::Button::new(format!("{}{name}", crate::icons::LEAD_MENU)).selected(on));
-    let c = egui::pos2(r.rect.left() + ui.spacing().button_padding.x + 9.0, r.rect.center().y);
+    let c = egui::pos2(r.rect.left() + ui.spacing().button_padding.x + 9.0, r.rect.center().y + lift(ui.ctx()));
     ui.painter().circle_filled(c, 8.5, NAVY);
     ui.painter().text(c, egui::Align2::CENTER_CENTER, code, egui::FontId::proportional(9.5), SKY);
     r
@@ -232,5 +247,9 @@ pub fn status(ctx: &egui::Context) -> egui::Frame { frame(ctx, true, 12.0, 4.0) 
 /// Une ligne de boutons alignés à droite, de hauteur fixe (le premier ajouté est le plus à droite).
 pub fn right_row<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
     let size = egui::vec2(ui.available_width(), 36.0);
-    ui.allocate_ui_with_layout(size, egui::Layout::right_to_left(egui::Align::Center), add).inner
+    ui.allocate_ui_with_layout(size, egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        // Un peu de marge : le bord du bouton le plus à droite n'est pas rogné.
+        ui.add_space(2.0);
+        add(ui)
+    }).inner
 }

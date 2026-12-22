@@ -36,8 +36,8 @@ fn local_now() -> (u32, u32, u32, u32, u32, u32) {
 /// Heure actuelle « HH:MM:SS ».
 pub(crate) fn clock() -> String { let n = local_now(); format!("{:02}:{:02}:{:02}", n.3, n.4, n.5) }
 
-/// Date et heure actuelles « JJ/MM/AAAA HH:MM:SS ».
-fn stamp() -> String { let n = local_now(); format!("{:02}/{:02}/{} {:02}:{:02}:{:02}", n.0, n.1, n.2, n.3, n.4, n.5) }
+/// Date et heure actuelles « AAAA-MM-JJ HH:MM:SS », comme dans le journal.
+fn stamp() -> String { let n = local_now(); format!("{}-{:02}-{:02} {:02}:{:02}:{:02}", n.2, n.1, n.0, n.3, n.4, n.5) }
 
 /// Date (AAAA-MM-JJ, UTC) d'il y a `n` jours.
 fn days_ago(n: i64) -> String {
@@ -111,6 +111,8 @@ pub struct Panels {
     /// Fenêtre « Transcription d'une vidéo » : (fichier, même dossier que la vidéo, autre dossier, message).
     pub(crate) transcribe: Option<(String, bool, String, String)>,
     pub(crate) journal_delete: Option<(Vec<(PathBuf, u64)>, bool)>,
+    /// Changement de format du journal : (ancien fichier, nouveau, question de l'effacement, message).
+    pub(crate) journal_convert: Option<(PathBuf, PathBuf, bool, String)>,
 }
 
 /// Onglets des Paramètres.
@@ -133,9 +135,30 @@ pub fn plain(t: &str) -> String {
     }).collect()
 }
 
+/// Tous les mots sont dans le titre, sans tenir compte des majuscules ni des accents.
+/// Un mot avec « * » désigne les mots du titre qui commencent ainsi (« traduc* » : traduction, traducteurs…).
 pub fn matches(title: &str, words: &str) -> bool {
     let t = plain(title);
-    plain(words).split_whitespace().all(|w| t.contains(w))
+    let text: Vec<char> = t.chars().collect();
+    plain(words).split_whitespace().all(|w| {
+        if !w.contains('*') { return t.contains(w); }
+        let pattern: Vec<char> = w.chars().collect();
+        (0..text.len()).filter(|&i| text[i].is_alphanumeric() && (i == 0 || !text[i - 1].is_alphanumeric()))
+            .any(|i| glob(&pattern, &text[i..]))
+    })
+}
+
+/// Le motif au début de `text` ; « * » remplace des lettres d'un même mot. Sans « * » final, le mot doit s'arrêter là.
+fn glob(pattern: &[char], text: &[char]) -> bool {
+    match pattern.split_first() {
+        None => text.first().map_or(true, |c| !c.is_alphanumeric()),
+        Some((&'*', rest)) => {
+            if rest.iter().all(|&c| c == '*') { return true; }
+            let word = text.iter().take_while(|c| c.is_alphanumeric()).count();
+            (0..=word).any(|n| glob(rest, &text[n..]))
+        }
+        Some((c, rest)) => text.first() == Some(c) && glob(rest, &text[1..]),
+    }
 }
 
 /// « %C3%A8 » -> « è ».
@@ -249,9 +272,6 @@ fn gb(b: u64) -> String { format!("{:.2} Go", b as f64 / (1u64 << 30) as f64) }
 
 pub fn open(p: &Path) { crate::win::open(p); }
 
-/// Le fichier texte du journal des activités (dans le dossier choisi dans Paramètres › Journal).
-fn journal_file(s: &crate::settings::Settings) -> PathBuf { let _ = std::fs::create_dir_all(crate::journals::activity_dir(s)); crate::journals::activity_file(s) }
-
 impl App {
     /// Lance un travail en arrière-plan (un seul à la fois, « Arrêter » l'interrompt).
     pub(crate) fn task(&mut self, work: impl FnOnce(Settings, Arc<AtomicBool>, &dyn Fn(Msg)) + Send + 'static) {
@@ -315,10 +335,16 @@ impl App {
         self.ui.log_progress = false;
         let extra = self.ui.log.len().saturating_sub(5000);
         self.ui.log.drain(..extra);
-        // Aussi dans un fichier texte (avec la date), pour retrouver ce qui s'est passé les autres jours.
-        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(journal_file(&self.s)) {
-            use std::io::Write;
-            let _ = writeln!(f, "{}  {line}", stamp());
+        // Aussi dans le journal (avec la date), pour retrouver ce qui s'est passé les autres jours.
+        // Paramètres ouverts : ce qui est enregistré vaut tant qu'on n'a pas validé.
+        let s = self.ui.backup.as_ref().unwrap_or(&self.s);
+        if s.journal {
+            let mut cells: crate::journals::Cells = Default::default();
+            cells[0] = stamp();
+            cells[1] = crate::journals::ACTIVITY.into();
+            cells[6] = s.langue.clone();
+            cells[7] = line;
+            crate::journals::append(&crate::journals::file(s), cells);
         }
     }
 
@@ -378,7 +404,7 @@ impl App {
         });
         if cancel { self.ui.cmds.push(crate::commands::Cmd::Stop); }
         if clear { self.ui.log.clear(); self.ui.log_progress = false; }
-        if open_file { let p = journal_file(&self.s); if p.exists() { crate::win::open(&p); } else { self.status = t("Le journal est vide pour l'instant.").into(); } }
+        if open_file { let p = crate::journals::file(&self.s); if p.exists() { crate::win::open(&p); } else { self.status = t("Le journal est vide pour l'instant.").into(); } }
         if proposals { self.ui.report_open = true; }
         if close || !open { self.ui.activity = false; let _ = self.s.save(); }
     }
@@ -595,9 +621,6 @@ impl App {
             ui.separator();
             item(ui, Cmd::SelectRows, &sel, true, &mut out);
             item(ui, Cmd::FocusFilter, &sel, true, &mut out);
-            ui.separator();
-            item(ui, Cmd::ExpandAll, &sel, true, &mut out);
-            item(ui, Cmd::CollapseAll, &sel, true, &mut out);
         });
         ui.menu_button(t("Outils"), |ui| {
             roomy(ui);
@@ -699,13 +722,36 @@ impl App {
     }
 
     pub(crate) fn filter_bar(&mut self, ui: &mut egui::Ui) {
+        let mut picks = Vec::new();
+        picks_of(&self.roots, &[], &mut picks);
+        let checked = self.checked_videos(&picks);
         ui.horizontal(|ui| {
+            let text = if checked > 0 { format!("{} ({checked})", t("Voir la sélection")) } else { t("Voir la sélection").to_string() };
+            if theme::small_button(ui, checked > 0, Icon::Eye, &text)
+                .on_hover_text(tf("Afficher toutes les vidéos cochées, de toutes les catégories ({0}).", &[&crate::keys::text(&crate::keys::SHOW_SELECTION)]))
+                .on_disabled_hover_text(t("Aucune vidéo cochée.")).clicked() { self.ui.cmds.push(crate::commands::Cmd::ShowSelection); }
+            let shown = !self.rows.is_empty() || !self.current.is_empty();
+            if theme::small_button(ui, shown, Icon::X, t("Vider la liste"))
+                .on_hover_text(t("Vider la liste affichée et le filtre. Les coches et les fichiers ne changent pas."))
+                .on_disabled_hover_text(t("La liste est déjà vide.")).clicked() { self.clear_list(); }
             ui.label(t("Filtrer :"));
-            let field = ui.add(egui::TextEdit::singleline(&mut self.ui.filter).desired_width(280.0).hint_text(t("mots du titre…")))
-                .on_hover_text(tf("Filtrer : ne garde dans la liste affichée que les vidéos dont le titre contient ces mots ({0}).", &[&crate::keys::text(&crate::keys::FILTER)]));
+            // La place qui reste après le bouton de recherche.
+            let width = (ui.available_width() - 250.0).clamp(110.0, 260.0);
+            let field = ui.add(egui::TextEdit::singleline(&mut self.ui.filter).desired_width(width).hint_text(t("mots du titre…"))
+                .margin(egui::Margin { left: 4.0, right: 20.0, top: 2.0, bottom: 2.0 }))
+                .on_hover_text(tf("Filtrer : ne garde dans la liste affichée que les vidéos dont le titre contient ces mots ({0}).\n« traduc* » : les mots qui commencent par « traduc ».", &[&crate::keys::text(&crate::keys::FILTER)]));
             if std::mem::take(&mut self.ui.focus_filter) { field.request_focus(); }
             let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-            let search = theme::button(ui, self.busy.is_none(), Icon::SearchAll, t("Chercher dans toutes les vidéos"), Kind::Normal)
+            // Petite croix dans le champ : efface seulement le texte.
+            if !self.ui.filter.is_empty() {
+                let rect = egui::Rect::from_center_size(egui::pos2(field.rect.right() - 10.0, field.rect.center().y), egui::vec2(16.0, 16.0));
+                let cross = ui.interact(rect, field.id.with("clear"), egui::Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+                let color = if cross.hovered() { ui.visuals().strong_text_color() } else { ui.visuals().weak_text_color() };
+                let stroke = egui::Stroke::new(1.5_f32, color);
+                for d in [egui::vec2(3.5, 3.5), egui::vec2(3.5, -3.5)] { ui.painter().line_segment([rect.center() - d, rect.center() + d], stroke); }
+                if cross.on_hover_text(t("Effacer le texte du filtre")).clicked() { self.ui.filter.clear(); }
+            }
+            let search = theme::small_button(ui, self.busy.is_none(), Icon::SearchAll, t("Chercher dans toutes les vidéos"))
                 .on_hover_text(tf("Cherche ces mots dans tout le catalogue de jw.org, pas seulement dans la liste affichée ({0}, ou Entrée dans le champ).", &[&crate::keys::text(&crate::keys::SEARCH_ALL)]));
             if (search.clicked() || enter) && self.busy.is_none() { self.start_search(); }
         });
@@ -727,6 +773,7 @@ impl App {
         self.update_window(ctx);
         self.many_window(ctx);
         self.journal_window(ctx);
+        self.journal_convert_window(ctx);
         self.transcribe_window(ctx);
         if self.ui.history {
             let mut close = false;
@@ -845,7 +892,7 @@ impl App {
         let id = egui::Id::new("delete_subtitles");
         let mut subtitles = ctx.data(|d| d.get_temp::<bool>(id)).unwrap_or(true);
         let idle = self.busy.is_none();
-        shell_small(ctx, t("Supprimer la vidéo ?"), "delete", &mut open, |ui| {
+        shell_delete(ctx, t("Supprimer la vidéo ?"), "delete", &mut open, |ui| {
             ui.label(path.display().to_string());
             if has_subtitles {
                 ui.radio_value(&mut subtitles, true, t("Supprimer la vidéo et ses sous-titres"));
@@ -918,9 +965,11 @@ impl App {
         let Some((files, all)) = self.ui.journal_delete.as_ref() else { return };
         let (mut yes, mut no, mut open_flag) = (false, false, true);
         let total: u64 = files.iter().map(|x| x.1).sum();
+        // En Ko sous 1 Mo : un petit journal ne s'affiche pas « 0,0 Mo ».
+        let size_text = |b: u64| if b < 1048576 { format!("{} Ko", b.div_ceil(1024)) } else { format!("{:.1} Mo", b as f64 / 1048576.0) };
         shell_medium(ctx, t(if *all { "Supprimer tous les journaux" } else { "Supprimer le journal actuel" }), "journal_delete", &mut open_flag, |ui| {
-            ui.label(theme::bold(ui, tf("{0} fichier(s), {1} Mo", &[&files.len(), &format!("{:.1}", total as f64 / 1048576.0)])));
-            for (p, size) in files { ui.label(format!("{}  ({:.1} Mo)", p.display(), *size as f64 / 1048576.0)); }
+            ui.label(theme::bold(ui, tf("{0} fichier(s), {1}", &[&files.len(), &size_text(total)])));
+            for (p, size) in files { ui.label(format!("{}  ({})", p.display(), size_text(*size))); }
             ui.add_space(6.0);
             ui.label(egui::RichText::new(t("⚠ Impossible à annuler : ces fichiers sont effacés tout de suite, sans passer par la corbeille.")).color(egui::Color32::from_rgb(200, 0, 0)).family(theme::bold_family(ui.ctx())));
         }, |ui| bottom_right(ui, |ui| {
@@ -957,7 +1006,7 @@ impl App {
         }
         let size: u64 = list.iter().filter_map(|p| p.metadata().ok()).map(|m| m.len()).sum();
         let ready = idle && !list.is_empty();
-        shell_medium(ctx, t("Supprimer les fichiers cochés"), "many", &mut open_flag, |ui| {
+        shell_delete(ctx, t("Supprimer les fichiers cochés"), "many", &mut open_flag, |ui| {
             ui.radio_value(mode, 0, t("Vidéos et sous-titres"));
             ui.radio_value(mode, 1, t("Vidéos seules (garder les sous-titres)"));
             ui.radio_value(mode, 2, t("Sous-titres seuls (garder les vidéos)"));
@@ -996,14 +1045,15 @@ impl App {
         let ready = Path::new(file.as_str()).is_file();
         shell_small(ctx, t("Convertir des sous-titres"), "convert", &mut open_flag, |ui| {
             ui.label(t("Fichier de sous-titres (.srt ou .vtt) :"));
-            ui.horizontal(|ui| {
-                ui.add(egui::TextEdit::singleline(file).desired_width((ui.available_width() - 130.0).max(150.0)));
+            // Le bouton d'abord, à droite : le champ prend la place qui reste, rien n'est coupé.
+            theme::right_row(ui, |ui| {
                 if big(ui, true, Icon::Folder, t("Parcourir…")) {
                     let mut d = rfd::FileDialog::new().add_filter("srt, vtt", &["srt", "vtt"]);
                     let parent = Path::new(file.as_str()).parent().filter(|p| p.is_dir()).map_or(PathBuf::from(&folder), Path::to_path_buf);
                     if parent.is_dir() { d = d.set_directory(parent); }
                     if let Some(p) = d.pick_file() { *file = p.display().to_string(); message.clear(); }
                 }
+                ui.add(egui::TextEdit::singleline(file).desired_width(f32::INFINITY));
             });
             ui.horizontal(|ui| {
                 ui.label(t("Format :"));
@@ -1066,7 +1116,9 @@ impl App {
             else { m.published.get(..10).map_or(false, |d| d >= cutoff.as_str()) };
         let shown: Vec<usize> = (0..news.list.len()).filter(|&i| in_period(&news.list[i].0, news.updated_only)).collect();
         let has_shown = !shown.is_empty();
-        shell(ctx, t("Nouvelles vidéos"), "news_result", &mut open, false, |ui| {
+        let startup = self.ui.news_startup;
+        let size = if startup { egui::vec2(win_size(ctx).x.min(640.0), win_size(ctx).y.min(380.0)) } else { win_size(ctx) };
+        shell_sized(ctx, t("Nouvelles vidéos"), "news_result", &mut open, false, size, |ui| {
             ui.label(tf("Vidéos de votre dossier mises à jour sur jw.org : {0}.", &[&news.changed]));
             if news.since_visit > 0 { ui.label(tf("Apparues sur jw.org depuis votre dernière visite : {0}.", &[&news.since_visit])); }
             // Filtres de période, d'après la date de publication sur jw.org.
@@ -1085,7 +1137,7 @@ impl App {
                 ui.style_mut().interaction.selectable_labels = false;
                 let mut table = TableBuilder::new(ui).max_scroll_height(height).min_scrolled_height(height).striped(true).resizable(true)
                     .cell_layout(egui::Layout::left_to_right(egui::Align::Center));
-                for width in [100.0, 110.0, 440.0, 300.0] { table = table.column(Column::initial(width).at_least(60.0).clip(true)); }
+                for width in if startup { [85.0, 100.0, 260.0, 150.0] } else { [100.0, 110.0, 440.0, 300.0] } { table = table.column(Column::initial(width).at_least(60.0).clip(true)); }
                 table.header(24.0, |mut header| {
                     for name in ["Publiée le", "Mise à jour le", "Titre", "Catégorie"] { header.col(|ui| { theme::header_cell(ui); ui.add(egui::Label::new(theme::bold(ui, t(name))).selectable(false)); }); }
                 }).body(|body| {
@@ -1128,6 +1180,7 @@ impl App {
         let mut jdel: Option<bool> = None;
         // Même taille que toutes les fenêtres, quel que soit l'onglet.
         let size = win_size(ctx);
+        escaped(ctx, "settings", &mut open_flag);
         egui::Window::new(t("Paramètres")).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO).id(egui::Id::new("settings"))
             .open(&mut open_flag).collapsible(false).resizable(false).fixed_size(size).show(ctx, |ui| {
             // Onglets
@@ -1185,7 +1238,7 @@ impl App {
                     let path = ["JW Télédiffusion".to_string(), "Émissions mensuelles".to_string()];
                     let example = s.lang_root().join(names::target_dir(&path, s, "2024-01-01"));
                     ui.colored_label(egui::Color32::from_rgb(31, 58, 95), tf("Exemple : {0}", &[&example.display()]));
-                    hint(ui, t("L'outil cherche les vidéos déjà téléchargées dans le dossier racine et tous ses sous-dossiers (sauf « _Doublons », « _Retirées de jw.org », « _Non reconnues », « _Remplacées »). Après un changement de rangement, « Analyser le dossier racine » propose de déplacer les vidéos."));
+                    hint(ui, t("« Analyser le dossier racine » vérifie toutes les vidéos, y compris les vidéos à part, et propose de les renommer ou de les déplacer selon vos réglages. Les vidéos à part restent dans leur dossier et ne comptent pas comme déjà téléchargées."));
                     }
                     2 => {
                     ui.horizontal(|ui| {
@@ -1225,7 +1278,7 @@ impl App {
                     ui.add(egui::TextEdit::singleline(&mut self.ui.sample).desired_width(800.0));
                     let code = if s.regles.get("CodeOrigine").copied().unwrap_or(true) { " (jwb-142_F_04_r720P)" } else { "" };
                     ui.label(theme::bold(ui, format!("{}{code}.mp4", names::safe_name(&self.ui.sample, &s.regles))));
-                    ui.colored_label(egui::Color32::from_rgb(120, 60, 0), t("Ce qu'implique un changement de règle :\n• Les règles s'appliquent aux prochains téléchargements. Les fichiers déjà présents gardent leur nom actuel.\n• Tant que le nom d'origine fait partie des noms, ces fichiers restent reconnus : rien n'est retéléchargé.\n• Après un changement, cliquez sur « Analyser le dossier racine » : rien n'est modifié sans votre accord."));
+                    ui.colored_label(egui::Color32::from_rgb(120, 60, 0), t("Pour appliquer les nouvelles règles aux fichiers déjà présents, relancez l'analyse : elle vous proposera les nouveaux noms."));
                     }
                     4 => {
                     ui.checkbox(&mut s.maj, t("Au démarrage, rechercher une nouvelle version de l'application"));
@@ -1243,21 +1296,17 @@ impl App {
                     ui.checkbox(&mut s.activite_auto, t("Ouvrir la fenêtre « Activité » toute seule au début d'une analyse ou d'un contrôle"));
                     hint(ui, t("La fenêtre Activité (Outils › Activité, Ctrl+J) montre en direct le déroulement de l'analyse et du contrôle, avec la progression et un bouton Annuler."));
                     ui.separator();
-                    ui.label(theme::bold(ui, t("Journal des opérations")));
-                    ui.checkbox(&mut s.journal, t("Tenir un journal des opérations"));
-                    hint(ui, t("Il note chaque téléchargement, sous-titre, déplacement et erreur, avec la date, le titre, le fichier, la taille, la langue et le lien."));
+                    ui.label(theme::bold(ui, t("Journal")));
+                    ui.checkbox(&mut s.journal, t("Tenir un journal"));
+                    hint(ui, t("Un seul fichier note les téléchargements, sous-titres, déplacements et erreurs, ainsi que les activités de la fenêtre Activité, avec la date."));
                     ui.add_enabled_ui(s.journal, |ui| {
                         ui.label(t("Format du journal :"));
                         for (key, name) in [("csv", "CSV : tableau à ouvrir dans Excel"), ("txt", "Texte (.txt) : une ligne lisible par opération"), ("html", "Page web (.html) : tableau à ouvrir dans un navigateur")] {
                             ui.radio_value(&mut s.journal_format, key.to_string(), t(name));
                         }
                     });
-                    { let cur = crate::journals::ops_dir(s); journal_place(ui, &mut s.dossier_journal, cur, t("Enregistré dans : "), t("Dossier du journal des opérations"), t("Dossier racine")); }
-                    hint(ui, t("Changer de format commence un nouveau fichier ; l'ancien est gardé."));
-                    ui.separator();
-                    ui.label(theme::bold(ui, t("Journal des activités")));
-                    hint(ui, t("Ce que montre la fenêtre Activité (analyses, contrôles, téléchargements…), avec la date. Il est gardé dans un fichier texte."));
-                    { let cur = crate::journals::activity_dir(s); journal_place(ui, &mut s.dossier_activites, cur, t("Enregistré dans : "), t("Dossier du journal des activités"), t("Données de l'application")); }
+                    { let cur = crate::journals::ops_dir(s); journal_place(ui, &mut s.dossier_journal, cur, t("Enregistré dans : "), t("Dossier du journal"), t("Dossier racine")); }
+                    hint(ui, t("Après un changement de format, l'application propose de convertir l'ancien journal, puis de l'effacer."));
                     ui.separator();
                     ui.label(theme::bold(ui, t("Nettoyage")));
                     hint(ui, t("Les journaux supprimés ne vont pas dans la corbeille."));
@@ -1294,8 +1343,8 @@ impl App {
         });
         if defaults { self.s.regles.clear(); }
         if let Some(all) = jdel {
-            let files = if all { crate::journals::found(&self.s) } else { crate::journals::current_ops(&self.s) };
-            if files.is_empty() { self.status = t("Aucun journal à supprimer.").into(); } else { self.ui.journal_delete = Some((files, all)); }
+            let files = if all { crate::journals::found(&self.s) } else { crate::journals::current(&self.s) };
+            if files.is_empty() { self.ui.notice = Some((t("Journal"), t("Aucun journal à supprimer.").into())); } else { self.ui.journal_delete = Some((files, all)); }
         }
         if !(save || cancel || !open_flag) { return; }
         self.ui.settings = false;
@@ -1309,10 +1358,62 @@ impl App {
         let _ = self.s.save();
         self.index = present::scan(&self.s.dossier);
         self.refresh();
+        // Nouveau format : proposer de convertir l'ancien journal.
+        let convert_log = if old.journal_format != self.s.journal_format {
+            let from = crate::journals::file(&old);
+            (from.metadata().map_or(0, |m| m.len()) > 0).then(|| (from, crate::journals::file(&self.s)))
+        } else { None };
+        if let Some((from, to)) = convert_log { self.ui.journal_convert = Some((from, to, false, String::new())); }
         if old.audiodescription != self.s.audiodescription { self.reset_language(); } else { self.load_tree(); }
         self.status = if old.regles != self.s.regles || old.rangement != self.s.rangement || old.modele_dossier != self.s.modele_dossier {
             t("Règles de nommage ou rangement modifiés. Cliquez sur « Analyser le dossier racine » pour renommer ou déplacer les vidéos déjà présentes.").into()
         } else { t("Paramètres enregistrés.").into() };
+        // Le nouveau fichier est créé tout de suite.
+        if old.journal_format != self.s.journal_format { self.note(tf("Journal au format {0}.", &[&crate::journals::kind(&self.s).to_uppercase()])); }
+    }
+
+    /// Après un changement de format : d'abord convertir ou non, puis effacer ou non l'ancien fichier.
+    fn journal_convert_window(&mut self, ctx: &egui::Context) {
+        let Some((old, new, step, message)) = self.ui.journal_convert.as_mut() else { return };
+        let (mut yes, mut no, mut open_flag) = (false, false, true);
+        let name = |p: &Path| p.file_name().unwrap_or_default().to_string_lossy().into_owned();
+        let erase = *step;
+        shell_small(ctx, t("Journal"), "journal_convert", &mut open_flag, |ui| {
+            if !message.is_empty() { ui.label(message.as_str()); }
+            if erase {
+                ui.label(tf("Effacer l'ancien fichier « {0} » ? Il ne passera pas par la corbeille.", &[&name(old)]));
+            } else {
+                ui.label(tf("Conserver l'ancien journal « {0} » et le convertir dans le nouveau format (« {1} ») ?", &[&name(old), &name(new)]));
+            }
+        }, |ui| bottom_right(ui, |ui| {
+            if erase {
+                no = big(ui, true, Icon::Save, t("Conserver"));
+                yes = danger(ui, true, t("Effacer"));
+            } else {
+                no = big(ui, true, Icon::X, t("Non"));
+                yes = big(ui, true, Icon::Swap, t("Oui, convertir"));
+            }
+        }));
+        // La croix et Échap arrêtent là : rien n'est effacé.
+        if !open_flag { self.ui.journal_convert = None; return; }
+        if !(yes || no) { return; }
+        if erase {
+            if yes && crate::journals::remove(std::slice::from_ref(old)) > 0 { self.ui.notice = Some((t("Journal"), tf("Suppression impossible : {0}", &[&old.display()]))); }
+            self.ui.journal_convert = None;
+            return;
+        }
+        if yes {
+            match crate::journals::convert(old, new) {
+                Ok(n) => *message = tf("{0} ligne(s) converties.", &[&n]),
+                Err(e) => {
+                    let text = tf("Conversion impossible : {0}", &[&e]);
+                    self.ui.journal_convert = None;
+                    self.ui.notice = Some((t("Journal"), text));
+                    return;
+                }
+            }
+        }
+        *step = true;
     }
 
     fn links_window(&mut self, ctx: &egui::Context) {
@@ -1430,7 +1531,15 @@ pub(crate) fn shell(ctx: &egui::Context, title: &str, id: &str, open: &mut bool,
 pub(crate) fn shell_small(ctx: &egui::Context, title: &str, id: &str, open: &mut bool,
                           body: impl FnOnce(&mut egui::Ui), buttons: impl FnOnce(&mut egui::Ui)) {
     let screen = ctx.screen_rect().size();
-    let size = egui::vec2((screen.x - 80.0).clamp(300.0, 520.0), (screen.y - 140.0).clamp(160.0, 230.0));
+    let size = egui::vec2((screen.x - 80.0).clamp(300.0, 460.0), (screen.y - 140.0).clamp(150.0, 170.0));
+    shell_sized(ctx, title, id, open, true, size, body, buttons);
+}
+
+/// Fenêtre de suppression : assez grande pour lire les deux explications et l'avertissement sans défiler.
+pub(crate) fn shell_delete(ctx: &egui::Context, title: &str, id: &str, open: &mut bool,
+                           body: impl FnOnce(&mut egui::Ui), buttons: impl FnOnce(&mut egui::Ui)) {
+    let screen = ctx.screen_rect().size();
+    let size = egui::vec2((screen.x - 80.0).clamp(300.0, 640.0), (screen.y - 140.0).clamp(260.0, 380.0));
     shell_sized(ctx, title, id, open, true, size, body, buttons);
 }
 
@@ -1442,8 +1551,20 @@ pub(crate) fn shell_medium(ctx: &egui::Context, title: &str, id: &str, open: &mu
     shell_sized(ctx, title, id, open, true, size, body, buttons);
 }
 
+/// La fenêtre qu'Échap vient de désigner.
+pub(crate) fn escape_id() -> egui::Id { egui::Id::new("escape_window") }
+
+/// Échap sur cette fenêtre : même effet que sa croix (donc que « Fermer » ou « Annuler »).
+fn escaped(ctx: &egui::Context, id: &str, open: &mut bool) {
+    if ctx.data(|d| d.get_temp::<egui::Id>(escape_id())) == Some(egui::Id::new(id)) {
+        *open = false;
+        ctx.data_mut(|d| d.remove::<egui::Id>(escape_id()));
+    }
+}
+
 fn shell_sized(ctx: &egui::Context, title: &str, id: &str, open: &mut bool, scroll: bool, size: egui::Vec2,
                body: impl FnOnce(&mut egui::Ui), buttons: impl FnOnce(&mut egui::Ui)) {
+    escaped(ctx, id, open);
     egui::Window::new(title).id(egui::Id::new(id)).anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
         .open(open).collapsible(false).resizable(false).fixed_size(size).show(ctx, |ui| {
         ui.set_min_size(size);
@@ -1469,6 +1590,19 @@ fn cancel_button(ui: &mut egui::Ui) -> bool { big(ui, true, Icon::Undo, t("Annul
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn filter() {
+        use super::matches;
+        assert!(matches("Jéhovah aide les traducteurs", "jého* traduc*"));
+        assert!(matches("La traduction de la Bible", "traduc* bible"));
+        assert!(matches("L’amour ne disparaît jamais", "amou*"));
+        assert!(!matches("La retraduction", "traduc*"));
+        assert!(matches("La retraduction", "traduc"));
+        assert!(matches("La retraduction", "*tion"));
+        assert!(matches("Porte-à-porte", "porte-à*"));
+        assert!(!matches("Une journée", "traduc*"));
+    }
+
     #[test]
     fn links() {
         let (v, c) = super::parse_links("https://www.jw.org/finder?wtlocale=F&lank=pub-thv_F_1_VIDEO https://www.jw.org/fr/bibliotheque/videos/#fr/categories/ChildrenSongs");

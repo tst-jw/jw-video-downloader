@@ -175,7 +175,7 @@ fn subs_color(s: &str) -> Color32 {
 
 impl App {
     /// Nombre de vidéos cochées : celles des catégories cochées (même pas encore ouvertes) et celles cochées une à une.
-    fn checked_videos(&self, picks: &[plan::Pick]) -> usize {
+    pub(crate) fn checked_videos(&self, picks: &[plan::Pick]) -> usize {
         let mut set: std::collections::HashSet<&str> = std::collections::HashSet::new();
         for p in picks { if let Some(k) = self.tree.keys(&p.key) { set.extend(k.iter().map(String::as_str)); } }
         for k in &self.excluded { set.remove(k.as_str()); }
@@ -204,8 +204,20 @@ impl App {
         for n in &mut self.roots { set_checked(n, false); }
         self.excluded.clear();
         self.chosen = list.iter().map(|v| (v.0.key.clone(), v.clone())).collect();
+        self.ui.filter.clear();
         let msg = tf("Sélection : {0} vidéo(s) cochée(s), toutes catégories.", &[&list.len()]);
         self.show_list(list, msg, false);
+    }
+
+    /// « Vider la liste » : la liste de droite et le filtre ; les coches et les fichiers ne changent pas.
+    pub(crate) fn clear_list(&mut self) {
+        self.rows.clear();
+        self.current.clear();
+        self.rows_key.clear();
+        self.ui.filter.clear();
+        self.anchor = None;
+        self.sort = None;
+        self.status.clear();
     }
 
     fn sort_rows(&mut self, column: usize) {
@@ -246,7 +258,7 @@ impl App {
         let idle = self.busy.is_none();
         ui.add_enabled_ui(idle, |ui| {
             ui.spacing_mut().interact_size.y = 32.0;
-            let combo = egui::ComboBox::from_id_salt("lang").selected_text(format!("{}{} {}", crate::icons::LEAD_MENU, t("Langue :"), cur)).width(250.0).show_ui(ui, |ui| {
+            let combo = egui::ComboBox::from_id_salt("lang").selected_text(format!("       {} {}", t("Langue :"), cur)).width(240.0).show_ui(ui, |ui| {
                 ui.spacing_mut().interact_size.y = 20.0;
                 for l in &self.langs {
                     if ui.selectable_label(l.code == self.s.langue, l.label()).clicked() && l.code != self.s.langue {
@@ -541,7 +553,7 @@ impl eframe::App for App {
                 if ui.link(&self.s.dossier).on_hover_text(t("Ouvrir le dossier racine")).clicked() { extras::open(std::path::Path::new(self.s.dossier.trim())); }
             });
         });
-        egui::SidePanel::left("tree").frame(theme::side(ctx)).default_width(500.0).min_width(470.0).resizable(true).show(ctx, |ui| {
+        egui::SidePanel::left("tree").frame(theme::side(ctx)).default_width(475.0).min_width(445.0).resizable(true).show(ctx, |ui| {
             theme::band(ui, t("Vidéos de jw.org par catégorie"));
             ui.add_space(4.0);
             // Au-dessus de l'arbre, à gauche : les quatre boutons de l'arbre.
@@ -552,7 +564,7 @@ impl eframe::App for App {
                 ui.horizontal_wrapped(|ui| {
                     for (c, help) in [(Cmd::CheckAll, "Cocher toutes les vidéos de toutes les catégories"), (Cmd::UncheckAll, "Décocher toutes les vidéos, de toutes les catégories"),
                                       (Cmd::ExpandAll, "Ouvrir toutes les catégories et sous-catégories"), (Cmd::CollapseAll, "Refermer toutes les catégories")] {
-                        let r = theme::small_button(ui, c.icon(), &c.label(0)).on_hover_text(t(help));
+                        let r = theme::small_button(ui, true, c.icon(), &c.label(0)).on_hover_text(t(help));
                         if r.clicked() { out.push(c); }
                     }
                 });
