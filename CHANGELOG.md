@@ -1,12 +1,13 @@
 # Historique
 
-## Prochaine version
+## 4.17.0
 - Premier lancement : une fenêtre demande le dossier racine ; une autre prévient si le dossier enregistré est introuvable.
 - Paramètres › Téléchargement : « Vider le cache… », avec la taille et le dossier de chaque élément.
-- Paramètres › Sous-titres : si ni Subtitle Edit ni Notepad++ n'est détecté, deux boutons ouvrent leur site officiel pour les télécharger.
-
-## 4.16.2
+- Whisper : nouveau modèle « Très précis » (Large-v3-turbo, 547 Mo), en plus de Rapide et Précis.
+- Whisper : réglage « Puissance utilisée » (Économe, Équilibré, Maximum). Par défaut, la moitié du processeur, et les autres programmes passent en premier.
+- Whisper : explications, mémoire nécessaire, avertissement sur la charge de l'ordinateur et liens officiels dans Paramètres › Sous-titres.
 - Fenêtre « Nouvelles vidéos » plus petite, au démarrage comme depuis le bouton.
+- Paramètres › Sous-titres : si ni Subtitle Edit ni Notepad++ n'est détecté, deux boutons ouvrent leur site officiel pour les télécharger.
 
 ## 4.16.1
 - Correction : la qualité des vidéos à part affichait la largeur (1280p) au lieu de la hauteur (720p).

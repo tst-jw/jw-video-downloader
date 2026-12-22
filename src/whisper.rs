@@ -2,12 +2,29 @@
 //! Le modèle est téléchargé une seule fois, au premier usage, dans le dossier de l'utilisateur.
 use std::{collections::HashSet, fs, io::{Read, Write}, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, Arc, Mutex, OnceLock}, time::Duration};
 
-/// (clé dans les réglages, fichier, taille approximative en Mo).
-pub const MODELS: [(&str, &str, u64); 2] = [("base", "ggml-base.bin", 150), ("small", "ggml-small.bin", 490)];
+/// (clé dans les réglages, fichier, taille en Mo, comme Windows l'affiche).
+pub const MODELS: [(&str, &str, u64); 3] = [("base", "ggml-base.bin", 142), ("small", "ggml-small.bin", 466),
+    ("turbo", "ggml-large-v3-turbo-q5_0.bin", 547)];
 const URL: &str = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/";
 
 /// %LOCALAPPDATA%\JW-Video-Downloader\Whisper
 pub fn dir() -> PathBuf { dirs::data_local_dir().unwrap_or_default().join("JW-Video-Downloader").join("Whisper") }
+
+/// Clé d'un modèle connu ; « small » si le réglage est vide ou inconnu.
+pub fn model_key(setting: &str) -> &'static str { MODELS.iter().find(|m| m.0 == setting).map_or(MODELS[1].0, |m| m.0) }
+
+/// Mémoire vive occupée pendant la transcription, en Mo. Base et small : chiffres de whisper.cpp (README, « Memory usage »).
+/// Turbo q5_0 n'y figure pas : somme des tampons annoncés par whisper.cpp au chargement (980 Mo).
+pub fn memory(model: &str) -> u64 { match model { "base" => 388, "turbo" => 980, _ => 852 } }
+
+/// Nombre de fils de calcul pour `cores` processeurs logiques, selon le réglage « Puissance utilisée ».
+/// Au-delà de 8, whisper.cpp ne gagne presque plus rien.
+pub fn threads(power: &str, cores: usize) -> usize {
+    match power { "econome" => (cores / 4).clamp(1, 4), "maximum" => cores.clamp(1, 8), _ => (cores / 2).clamp(1, 8) }
+}
+
+/// Processeurs logiques de ce PC.
+pub fn cores() -> usize { std::thread::available_parallelism().map_or(4, |n| n.get()) }
 
 fn file_of(model: &str) -> &'static str { MODELS.iter().find(|m| m.0 == model).map_or(MODELS[1].1, |m| m.1) }
 
@@ -79,12 +96,11 @@ impl Engine {
     }
 
     /// Transcrit le son (16 kHz mono). `progress` reçoit l'avancement en pour cent.
-    pub fn transcribe(&self, samples: &[f32], lang: &'static str, words: &str, cancel: Arc<AtomicBool>,
+    pub fn transcribe(&self, samples: &[f32], lang: &'static str, words: &str, threads: usize, cancel: Arc<AtomicBool>,
                       progress: impl FnMut(i32) + 'static) -> Result<Vec<Cue>, String> {
         use whisper_rs::{FullParams, SamplingStrategy};
         let mut state = self.ctx.create_state().map_err(|e| format!("{e:?}"))?;
         let mut p = FullParams::new(SamplingStrategy::Greedy { best_of: 2 });
-        let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).clamp(1, 8);
         p.set_n_threads(threads as i32);
         p.set_language(Some(lang));
         p.set_translate(false);
@@ -182,6 +198,15 @@ pub fn is_generated(srt: &Path) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn power() {
+        assert_eq!([2, 4, 8, 16, 32].map(|n| super::threads("econome", n)), [1, 1, 2, 4, 4]);
+        assert_eq!([1, 4, 8, 16, 32].map(|n| super::threads("equilibre", n)), [1, 2, 4, 8, 8]);
+        assert_eq!([1, 4, 8, 16].map(|n| super::threads("maximum", n)), [1, 4, 8, 8]);
+        assert_eq!(super::model_key("turbo"), "turbo");
+        assert_eq!(super::model_key("autre"), "small");
+    }
+
     #[test]
     fn srt() {
         let cues = vec![(0, 250, "Bonjour.".to_string()), (12_345, 12_600, "Une phrase un peu longue qui doit être coupée en deux lignes.".to_string())];

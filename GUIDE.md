@@ -267,14 +267,29 @@ Certaines vidéos n'ont aucun sous-titre sur jw.org. L'application peut les cré
 
 - La fenêtre **Activité** (bouton **Activités** en haut, ou **Ctrl+J**) montre chaque vidéo, la durée du son, puis le fichier créé. La barre de progression avance en pour cent.
 - **Annuler l'opération** dans la fenêtre Activité (ou **Échap** quand aucune fenêtre n'est ouverte) arrête le travail. Les fichiers déjà créés sont gardés.
-- Comptez environ la durée de la vidéo avec le modèle Précis, beaucoup moins avec le modèle Rapide. Cela dépend de votre ordinateur.
+- La durée dépend beaucoup de votre ordinateur. Le modèle Précis est environ 3 fois plus lent que Rapide, et Très précis 4 à 5 fois plus lent que Précis : sur un PC modeste, il peut prendre plus de temps que la durée de la vidéo.
+
+### Comment ça marche
+
+Whisper découpe le son en morceaux de 30 secondes et devine les mots les plus probables, avec un « modèle » déjà entraîné sur beaucoup d'enregistrements. L'application calcule avec le **processeur** et la **mémoire vive** ; elle **n'utilise pas la carte graphique**.
+
+### Limiter la puissance utilisée
+
+**Pendant la transcription, l'ordinateur est fortement sollicité** : il peut ralentir, chauffer et souffler plus fort. Sur un portable, branchez le chargeur. Dans **Paramètres › Sous-titres › Puissance utilisée**, choisissez :
+
+- **Économe** : un quart du processeur. Pour un petit PC, ou pour continuer à travailler. C'est le plus lent.
+- **Équilibré** (conseillé) : la moitié du processeur.
+- **Maximum** : jusqu'à 8 fils de calcul. Le plus rapide, quand vous n'utilisez pas l'ordinateur.
+
+Avec Économe et Équilibré, les autres programmes passent en premier. Le choix vaut à partir de la prochaine transcription.
 
 ### Le modèle
 
 La première fois, l'application télécharge le **modèle** de Whisper, une seule fois. Il est rangé dans votre dossier utilisateur (AppData\Local\JW-Video-Downloader\Whisper).
 
-- **Précis** (environ 490 Mo, conseillé) : bien meilleur, environ 3 fois plus lent.
-- **Rapide** (environ 150 Mo) : plus léger, mais plus d'erreurs.
+- **Rapide** (environ 142 Mo) : plus léger, mais plus d'erreurs. Mémoire vive : environ 388 Mo.
+- **Précis** (environ 466 Mo, conseillé) : bien meilleur. Mémoire vive : environ 852 Mo.
+- **Très précis** (environ 547 Mo) : le meilleur, mais le plus lent. Mémoire vive : environ 980 Mo.
 
 Le choix se fait dans **Paramètres › Sous-titres**. Le bouton **Supprimer le modèle** libère la place sur le disque ; il sera téléchargé à nouveau au prochain usage.
 
@@ -293,6 +308,7 @@ Dans **Paramètres › Sous-titres**, la liste **Mots à privilégier** donne à
 
 - Whisper fait parfois des erreurs, surtout avec la musique ou plusieurs voix. Relisez les sous-titres : **Ouvrir les sous-titres** les ouvre dans votre éditeur.
 - La langue est celle choisie avec le bouton **Langue : …**.
+- Whisper est créé par **OpenAI** (github.com/openai/whisper) et utilisé ici à travers **whisper.cpp** (github.com/ggml-org/whisper.cpp). Les deux sont gratuits et en code ouvert (licence MIT). Les liens sont dans **Paramètres › Sous-titres**.
 
 ## 🗑 | Supprimer des vidéos
 
@@ -330,7 +346,7 @@ Pour le PDF, vous choisissez aussi son contenu : titre, date, dossier racine, r�
 - **Téléchargement** : dossier racine, qualité, sous-titres incrustés, téléchargements simultanés, limite de vitesse et Audiodescription.
 - **Rangement** (icône classeur) : où ranger les sous-dossiers. Choisissez tout à la racine, « Catégorie, Sous-catégorie », Catégorie puis Sous-catégorie, catégorie seulement, ou un modèle personnalisé. Les balises sont {Catégorie}, {Sous-catégorie}, {Année} et {Langue}. Un exemple s'affiche.
 - **Cache de l'application** (onglet Téléchargement) : **Vider le cache…** ouvre une liste à cocher avec la taille et le dossier de chaque élément (cliquez sur un dossier pour l'ouvrir). Sont cochés d'avance : le cache de jw.org, les fichiers temporaires des exports PDF, les restes de mise à jour et les modèles Whisper inachevés. Les empreintes des vidéos et les modèles Whisper ne le sont pas. Les réglages, la mémoire des vidéos, les sous-titres générés, les journaux et les fichiers en attente de la corbeille sont toujours conservés.
-- **Sous-titres** : fichier séparé (.srt ou .vtt), éditeur de sous-titres (si ni Subtitle Edit ni Notepad++ n'est trouvé, deux boutons ouvrent leur site officiel pour les télécharger), et sous-titres automatiques (modèle Whisper Rapide ou Précis, bouton **Supprimer le modèle**, mots à privilégier).
+- **Sous-titres** : fichier séparé (.srt ou .vtt), éditeur de sous-titres (si ni Subtitle Edit ni Notepad++ n'est trouvé, deux boutons ouvrent leur site officiel pour les télécharger), et sous-titres automatiques (modèle Whisper Rapide, Précis ou Très précis, bouton **Supprimer le modèle**, puissance utilisée, mots à privilégier).
 - **Renommage** : règles de nommage des fichiers, avec un aperçu. **Règles par défaut** les remet à zéro.
 - **Démarrage** : rechercher une nouvelle version, signaler les nouvelles vidéos, rechercher sur jw.org. Pour chacun : toujours demander, toujours ou jamais.
 - **Journal** : ouvrir la fenêtre Activité toute seule ou non, et tenir un journal. **Un seul fichier** (CSV, TXT ou HTML) note les téléchargements, sous-titres, déplacements, erreurs et les activités, avec la date. Son **emplacement est affiché** : **Choisir un autre dossier…** le change, **Dossier par défaut** revient au dossier racine, **Ouvrir le dossier** l'affiche dans l'Explorateur. Quand vous changez de format, l'application demande s'il faut convertir l'ancien journal, puis s'il faut l'effacer. Dans **Nettoyage**, **Supprimer le journal actuel** efface le fichier en cours, et **Supprimer tous les journaux…** efface aussi tous les anciens (.csv, .txt, .html, même temporaires) après une fenêtre de confirmation. Ces fichiers ne passent pas par la corbeille.

@@ -38,11 +38,24 @@ mod sys {
         fn GlobalLock(mem: *mut c_void) -> *mut c_void;
         fn GlobalUnlock(mem: *mut c_void) -> i32;
         fn GlobalFree(mem: *mut c_void) -> *mut c_void;
+        fn GetCurrentProcess() -> *mut c_void;
+        fn GetPriorityClass(process: *mut c_void) -> u32;
+        fn SetPriorityClass(process: *mut c_void, class: u32) -> i32;
     }
 
     fn wide(s: &std::ffi::OsStr) -> Vec<u16> { s.encode_wide().chain(Some(0)).collect() }
 
     /// Comme un double-clic : fichier, dossier ou adresse (https:, mailto:, jwlibrary:).
+    /// Priorité du programme : `None` = « inférieure à la normale ». Renvoie l'ancienne.
+    pub fn priority(class: Option<u32>) -> u32 {
+        const BELOW_NORMAL: u32 = 0x4000;
+        unsafe {
+            let old = GetPriorityClass(GetCurrentProcess());
+            SetPriorityClass(GetCurrentProcess(), class.unwrap_or(BELOW_NORMAL));
+            old
+        }
+    }
+
     pub fn open(target: &std::ffi::OsStr) -> bool {
         let (verb, target) = (wide("open".as_ref()), wide(target));
         unsafe { ShellExecuteW(std::ptr::null_mut(), verb.as_ptr(), target.as_ptr(), std::ptr::null(), std::ptr::null(), 1) > 32 }
@@ -153,6 +166,26 @@ mod word {
         drop(word);
         unsafe { CoUninitialize(); }
         done
+    }
+}
+
+/// Tant qu'il existe, l'application laisse passer les autres programmes avant elle (priorité plus basse).
+pub struct LowPriority(#[allow(dead_code)] u32);
+
+impl LowPriority {
+    pub fn new() -> Self {
+        #[cfg(windows)]
+        return Self(sys::priority(None));
+        #[cfg(not(windows))]
+        Self(0)
+    }
+}
+
+impl Drop for LowPriority {
+    fn drop(&mut self) {
+        // 0 : la priorité de départ n'a pas pu être lue, on remet la normale (0x20).
+        #[cfg(windows)]
+        sys::priority(Some(if self.0 == 0 { 0x20 } else { self.0 }));
     }
 }
 
