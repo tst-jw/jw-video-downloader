@@ -4,10 +4,6 @@
 
 # JW Video Downloader
 
-**Les vidéos de jw.org, rangées et à jour sur votre PC.**
-
-Choisissez une catégorie, cochez, téléchargez. L'application range, renomme et vérifie vos fichiers pour vous.
-
 [![Télécharger](https://img.shields.io/badge/T%C3%A9l%C3%A9charger-derni%C3%A8re%20version-2e7d32?style=for-the-badge)](https://github.com/tst-jw/jw-video-downloader/releases/latest)
 &nbsp;
 ![Windows 10 et 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white)
@@ -15,8 +11,24 @@ Choisissez une catégorie, cochez, téléchargez. L'application range, renomme e
 ![Gratuit](https://img.shields.io/badge/gratuit-sans%20installation-555?style=for-the-badge)
 &nbsp;
 ![Téléchargements](https://img.shields.io/github/downloads/tst-jw/jw-video-downloader/total?label=T%C3%A9l%C3%A9chargements&style=for-the-badge&color=1f3a5f)
+&nbsp;
+[![Licence MIT](https://img.shields.io/badge/licence-MIT-2e7d32?style=for-the-badge)](LICENSE)
 
 </div>
+
+**Toutes vos vidéos de jw.org, bien rangées et toujours à jour.**
+
+Vous avez un dossier rempli de vidéos aux noms incompréhensibles ? L'application les reconnaît, les renomme et les range. Elle télécharge aussi celles qui vous manquent.
+
+- 📁 **Ranger** : reconnaît les vidéos que vous avez déjà, les renomme clairement et les classe par catégorie.
+- ⬇️ **Télécharger** : tout jw.org ou seulement votre sélection, dans la langue et la qualité de votre choix.
+- 🔄 **Rester à jour** : signale les nouvelles vidéos et celles qui ont changé sur jw.org.
+- 💬 **Sous-titrer** : récupère les sous-titres et transcrit les vidéos qui n'en ont pas, directement sur votre ordinateur.
+- 🔎 **Retrouver** : cherche une vidéo par un mot de son titre.
+- 🔗 **Exporter** : crée la liste des vidéos avec leurs liens.
+
+Rien n'est renommé ni déplacé sans votre accord.
+
 
 <p align="center"><img src="assets/capture-principale.png" width="820" alt="Fenêtre principale : catégories de jw.org à gauche, vidéos à droite"></p>
 
@@ -116,6 +128,6 @@ Nouveautés de chaque version : [CHANGELOG.md](CHANGELOG.md).
 <sub>
 Projet personnel, gratuit et non officiel, réalisé par <b>tst</b>.<br>
 Il n'est ni affilié à jw.org ni approuvé par ses éditeurs. Les vidéos restent la propriété de leurs auteurs : respectez les conditions d'utilisation de jw.org.<br>
-Écrit en Rust. Code sous [licence MIT](LICENSE).
+Écrit en Rust. Code sous <a href="LICENSE">licence MIT</a>.
 </sub>
 </div>
