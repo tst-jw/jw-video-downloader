@@ -1,4 +1,4 @@
-//! Sous-titres : éditeur, et conversion en Word ou PDF d'après le modèle de tst-jw.
+//! Sous-titres : éditeur, et conversion en Word ou PDF d'après un modèle de mise en page.
 use crate::{analyse, api, download, export, settings::Settings};
 use std::{fs, path::{Path, PathBuf}, process::Command};
 

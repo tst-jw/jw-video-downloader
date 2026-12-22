@@ -4,7 +4,7 @@ use std::{
     fs::{self, File, OpenOptions},
     io::{Read, Write},
     path::{Path, PathBuf},
-    sync::{atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering}, Mutex},
+    sync::{atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering}},
     thread,
     time::{Duration, Instant},
 };
@@ -35,14 +35,6 @@ pub enum Event {
     Finished(String),
 }
 
-pub fn log_path(root: &Path) -> PathBuf {
-    let s = crate::settings::Settings::load();
-    let ext = if s.journal_format == "txt" || s.journal_format == "html" { s.journal_format.as_str() } else { "csv" };
-    let dir = if s.dossier_journal.trim().is_empty() { root.to_path_buf() } else { PathBuf::from(s.dossier_journal.trim()) };
-    let _ = std::fs::create_dir_all(&dir);
-    dir.join(format!("{}.{ext}", crate::journals::OPS_NAME))
-}
-
 #[cfg(windows)]
 pub fn now() -> String {
     #[repr(C)]
@@ -57,29 +49,15 @@ pub fn now() -> String {
 #[cfg(not(windows))]
 pub fn now() -> String { String::new() }
 
-static LOG_LOCK: Mutex<()> = Mutex::new(());
-
-/// Une ligne du journal CSV, même format que la v3.
+/// Une ligne d'opération dans le journal.
 #[allow(clippy::too_many_arguments)]
 pub fn log_line(root: &Path, lang: &str, state: &str, category: &str, title: &str, file: &str, size: u64, detail: &str, url: &str) {
-    if !crate::settings::Settings::load().journal { return; }
-    let _lock = LOG_LOCK.lock();
-    let p = log_path(root);
-    let new = !p.exists();
-    let kind = p.extension().unwrap_or_default().to_string_lossy().into_owned();
-    let Ok(mut f) = OpenOptions::new().create(true).append(true).open(p) else { return };
+    let mut s = crate::settings::Settings::load();
+    if !s.journal { return; }
+    s.dossier = root.to_string_lossy().into_owned();
+    let _ = std::fs::create_dir_all(root);
     let mb = if size > 0 { format!("{:.1}", size as f64 / 1048576.0).replace('.', ",") } else { String::new() };
-    let cells = [&now(), state, category, title, file, &mb, lang, detail, url];
-    const HEAD: [&str; 9] = ["Date", "Statut", "Catégorie", "Titre", "Fichier", "Taille (Mo)", "Langue", "Détail", "Lien"];
-    let (head, line) = match kind.as_str() {
-        "txt" => ("\u{feff}".to_string(), HEAD.iter().zip(cells).filter(|x| !x.1.is_empty()).map(|(h, c)| if *h == "Date" { c.to_string() } else { format!("{h} : {c}") }).collect::<Vec<_>>().join(" | ")),
-        // Le tableau n'est pas refermé : les lignes s'ajoutent à la suite, les navigateurs l'acceptent.
-        "html" => (format!("\u{feff}<!DOCTYPE html><meta charset=\"utf-8\"><title>Journal</title><style>body{{font:13px 'Segoe UI',sans-serif}}table{{border-collapse:collapse}}td,th{{border:1px solid #ccc;padding:3px 6px;text-align:left}}</style><table><tr>{}</tr>\r\n", HEAD.map(|h| format!("<th>{h}</th>")).concat()),
-            format!("<tr>{}</tr>", cells.map(|c| format!("<td>{}</td>", crate::export::esc(c))).concat())),
-        _ => (format!("\u{feff}{}\r\n", HEAD.join(";")), cells.iter().map(|c| format!("\"{}\"", c.replace('"', "\"\""))).collect::<Vec<_>>().join(";")),
-    };
-    if new { let _ = f.write_all(head.as_bytes()); }
-    let _ = f.write_all(format!("{line}\r\n").as_bytes());
+    crate::journals::append(&crate::journals::file(&s), [&now(), state, category, title, file, &mb, lang, detail, url].map(String::from));
 }
 
 fn log(o: &Options, job: &Job, state: &str, file: &str, detail: &str) {

@@ -78,26 +78,26 @@ impl App {
         let ready = std::path::Path::new(file.as_str()).is_file() && (*same || std::path::Path::new(other.as_str()).is_dir()) && self.busy.is_none();
         crate::extras::shell_medium(ctx, t("Transcription d'une vidéo"), "transcribe", &mut open_flag, |ui| {
             ui.label(t("Vidéo ou fichier son à transcrire (mp4, m4v, mov, mp3, m4a, wav, wma) :"));
-            ui.horizontal(|ui| {
-                ui.add(egui::TextEdit::singleline(file).desired_width((ui.available_width() - 150.0).max(150.0)));
+            crate::theme::right_row(ui, |ui| {
                 if crate::theme::button(ui, true, Icon::Folder, t("Parcourir…"), Kind::Normal).clicked() {
                     let mut d = rfd::FileDialog::new().add_filter("vidéo, son", &["mp4", "m4v", "mov", "mp3", "m4a", "wav", "wma"]);
                     if let Some(parent) = std::path::Path::new(file.as_str()).parent().filter(|p| p.is_dir()) { d = d.set_directory(parent); }
                     if let Some(p) = d.pick_file() { *file = p.display().to_string(); message.clear(); }
                 }
+                ui.add(egui::TextEdit::singleline(file).desired_width(f32::INFINITY));
             });
             ui.add_space(6.0);
             ui.label(crate::theme::bold(ui, t("Où enregistrer le sous-titre (.srt) ?")));
             ui.radio_value(same, true, t("Au même endroit que la vidéo (même nom)"));
             ui.radio_value(same, false, t("Dans un autre dossier :"));
             ui.add_enabled_ui(!*same, |ui| {
-                ui.horizontal(|ui| {
-                    ui.add(egui::TextEdit::singleline(other).desired_width((ui.available_width() - 150.0).max(150.0)));
+                crate::theme::right_row(ui, |ui| {
                     if crate::theme::button(ui, true, Icon::Folder, t("Parcourir…"), Kind::Normal).clicked() {
                         let mut d = rfd::FileDialog::new().set_title(t("Dossier du sous-titre"));
                         if std::path::Path::new(other.as_str()).is_dir() { d = d.set_directory(other.as_str()); }
                         if let Some(p) = d.pick_folder() { *other = p.display().to_string(); }
                     }
+                    ui.add(egui::TextEdit::singleline(other).desired_width(f32::INFINITY));
                 });
             });
             ui.add_space(6.0);
@@ -226,12 +226,12 @@ Whisper écoute la vidéo et écrit un fichier .srt au même nom, sur ce PC, san
     }
     ui.horizontal(|ui| {
         ui.weak(tf("Dossier des modèles : {0}", &[&whisper::dir().display()]));
-        if whisper::dir().is_dir() && crate::theme::small_button(ui, crate::icons::Icon::ShowFolder, t("Ouvrir")).clicked() { crate::extras::open(&whisper::dir()); }
+        if whisper::dir().is_dir() && crate::theme::small_button(ui, true, crate::icons::Icon::ShowFolder, t("Ouvrir")).clicked() { crate::extras::open(&whisper::dir()); }
     });
     ui.label(t("Mots à privilégier (séparés par des virgules) : Whisper reprend leur orthographe."));
     ui.add(egui::TextEdit::multiline(&mut s.whisper_mots).desired_rows(3).desired_width(f32::INFINITY));
     ui.horizontal(|ui| {
         ui.weak(t("Gardez la liste courte (une cinquantaine de mots au plus) : Whisper n'en lit que le début."));
-        if crate::theme::small_button(ui, crate::icons::Icon::Reset, t("Liste par défaut")).clicked() { s.whisper_mots = WORDS.into(); }
+        if crate::theme::small_button(ui, true, crate::icons::Icon::Reset, t("Liste par défaut")).clicked() { s.whisper_mots = WORDS.into(); }
     });
 }

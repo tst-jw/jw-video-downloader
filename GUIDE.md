@@ -34,7 +34,7 @@ Le panneau de **gauche** :
 
 Le panneau de **droite** :
 
-- **G, Filtrer et Chercher** : le champ **Filtrer** et le bouton **Chercher dans toutes les vidéos**.
+- **G, au-dessus de la liste** : de gauche à droite, **Voir la sélection** (avec le nombre de vidéos cochées), **Vider la liste**, le champ **Filtrer** et le bouton **Chercher dans toutes les vidéos**.
 - **H, les en-têtes de colonnes** : la case qui coche toutes les vidéos affichées, puis les colonnes (Titre, Abréviation, Durée, Taille, Qualité, Publiée le, État, Sous-titres, Catégorie, Nom de fichier). Un clic sur un titre trie la liste.
 - **I, la liste des vidéos** : une ligne par vidéo. **Clic droit** sur une ou plusieurs vidéos sélectionnées : le menu contextuel avec toutes les actions. Tant qu'aucune sous-catégorie n'est choisie, la liste est vide et invite à en choisir une.
 
@@ -44,7 +44,7 @@ Tout en bas :
 - **Cliquez sur « Dossier racine : »** pour ouvrir les Paramètres.
 - **Cliquez sur le chemin** pour l'ouvrir dans l'Explorateur.
 
-Les autres fenêtres (Paramètres, Activité, Guide, Nouvelles vidéos…) s'ouvrent par-dessus, au centre. Les grandes ont toutes la même taille ; les questions courtes (Convertir, Supprimer une vidéo) sont en petite fenêtre, et quelques-unes (Exporter, Supprimer plusieurs fichiers, Supprimer les journaux, Bug ou amélioration, À propos) en taille moyenne. Les boutons sont toujours en bas à droite : **Fermer** ou **Annuler** est toujours le plus à droite. Si le contenu est long, une barre de défilement apparaît.
+Les autres fenêtres (Paramètres, Activité, Guide, Nouvelles vidéos…) s'ouvrent par-dessus, au centre. Les grandes ont toutes la même taille ; les questions courtes (confirmation du téléchargement, Convertir, messages) sont en petite fenêtre, et quelques-unes (Exporter, Bug ou amélioration, À propos) en taille moyenne. Les boutons sont toujours en bas à droite : **Fermer** ou **Annuler** est toujours le plus à droite. **Échap** ferme la fenêtre du dessus, comme ce bouton ; dans une question, il répond **Annuler** ou **Non**, et ne supprime jamais rien.
 
 ## ☑ | Choisir des vidéos (cocher)
 
@@ -63,9 +63,10 @@ Cocher une vidéo, c'est dire : « je veux la télécharger ». Les cases coché
 - **Cochez la case de l'en-tête** de la première colonne pour cocher ou décocher toutes les vidéos affichées.
 - **Cocher la liste** et **Décocher la liste** agissent sur toute la liste affichée.
 - **Sélection › Cocher les non téléchargées** ne coche que les vidéos de la liste affichée que vous n'avez pas encore, quelle que soit leur catégorie (utile pour la liste des nouveautés).
-- **Voir la sélection** (**Ctrl+Maj+S**) affiche toutes les vidéos cochées, de toutes les catégories. Cliquez sur **Retour à la liste des vidéos** pour revenir.
+- **Voir la sélection** (**Ctrl+Maj+S**), au-dessus de la liste, affiche toutes les vidéos cochées, de toutes les catégories. Il est grisé tant que rien n'est coché.
+- **Vider la liste** vide la liste affichée et le filtre. Les coches et les fichiers ne changent pas.
 
-Les mêmes commandes existent dans le menu **Sélection** : **Tout cocher** (**Ctrl+Maj+A**), **Tout décocher** (**Ctrl+Maj+D**), et ainsi de suite.
+Les commandes qui cochent existent aussi dans le menu **Sélection** : **Tout cocher** (**Ctrl+Maj+A**), **Tout décocher** (**Ctrl+Maj+D**), et ainsi de suite.
 
 ## 🔍 | Sélectionner des lignes et agir dessus
 
@@ -130,7 +131,7 @@ Le téléchargement se fait en quelques gestes.
 - **Vérifiez** la fenêtre de confirmation : elle donne la taille totale et l'espace libre sur le disque.
 - **Confirmez**.
 
-Une barre de progression apparaît pendant le travail. **Cliquez sur Arrêter** (**Échap**) pour interrompre.
+Une barre de progression apparaît pendant le travail. **Cliquez sur Arrêter** pour interrompre, ou appuyez sur **Échap** quand aucune fenêtre n'est ouverte.
 
 Si la connexion est coupée, ou si vous arrêtez, **relancez simplement le même téléchargement** : il reprend où il en était.
 
@@ -140,7 +141,8 @@ Les vidéos déjà présentes ne sont pas téléchargées une seconde fois. Chaq
 
 ### Filtrer
 
-- **Tapez dans le champ Filtrer** pour réduire la liste affichée. **Ctrl+F** place le curseur dans ce champ.
+- **Tapez dans le champ Filtrer** pour réduire la liste affichée. **Ctrl+F** place le curseur dans ce champ. La petite croix au bout du champ efface le texte.
+- **L'astérisque** désigne les mots qui commencent ainsi : **traduc*** trouve traduction, traductions, traducteur… On peut mettre plusieurs mots (**traduc* bible**). Les majuscules et les accents ne comptent pas. L'astérisque marche aussi avec **Chercher dans toutes les vidéos**.
 
 ### Chercher dans tout le catalogue
 
@@ -185,7 +187,7 @@ L'application reconnaît chaque vidéo d'abord par son nom d'origine, puis par s
 - **Mettre les vidéos retirées** de jw.org dans « _Retirées de jw.org ».
 - **Traiter les vidéos non reconnues**.
 - **Ranger dans « _Hors catalogue »** les vidéos publiées sur jw.org mais absentes des catégories (par exemple une aide du site).
-- **Renommer les vidéos « à part »** : les fichiers de « _Remplacées » et de « _Retirées de jw.org » reçoivent le même nom que les autres, « Titre (code) », avec leur date à la fin. Le titre vient du catalogue de jw.org, sinon de la mémoire de l'outil, sinon des propriétés de la vidéo.
+- **Renommer les vidéos « à part »** : les fichiers de « _Remplacées », « _Retirées de jw.org », « _Doublons » et « _Non reconnues » reçoivent le même nom que les autres, « Titre (code) », et restent dans leur dossier. Ceux de « _Hors catalogue » sont analysés comme les autres vidéos. Aucune de ces vidéos ne compte comme déjà téléchargée.
 
 Seules les **lignes cochées** sont appliquées. Décochez ce que vous ne voulez pas changer.
 
@@ -210,7 +212,7 @@ Quand vous acceptez une mise à jour, l'ancienne version va dans « _Remplacées
 
 Sous l'arbre des catégories, la partie **Vidéos à part** regroupe les fichiers particuliers.
 
-- **Retirées de jw.org**, **Anciennes versions (remplacées)**, **Doublons** et **Non reconnues**.
+- **Retirées de jw.org**, **Anciennes versions (remplacées)**, **Hors catalogue**, **Doublons** et **Non reconnues**.
 - Après un contrôle : **Mises à jour sur jw.org**, **Abîmées** et **Incomplètes**.
 
 **Cliquez sur une ligne** pour afficher la liste de ces fichiers à droite. Pour chaque vidéo, les colonnes **Durée**, **Qualité**, **Taille**, **Modifiée le**, **Créée le** et **Album** sont lues dans les propriétés du fichier, comme dans « Détails » de Windows. Les deux dates sont celles du fichier sur votre disque : la date de création est celle où il est arrivé sur votre ordinateur, la date de modification est souvent bien plus ancienne. Cliquez sur le titre d'une colonne pour trier. **Cliquez sur Retour à la liste des vidéos** pour revenir. Le bord de cette partie se fait glisser pour l'agrandir.
@@ -222,10 +224,10 @@ La fenêtre **Activité** est le journal de l'application : elle note en direct,
 - **Cliquez sur Activités** (en haut) ou **Ctrl+J** pour l'afficher ou la masquer à tout moment.
 - Chaque ligne commence par l'heure. La ligne d'avancement (par exemple « Analyse 5/300… ») se met à jour sur place.
 - Une barre de progression montre où en est l'opération.
-- **Cliquez sur Annuler l'opération** (en bas à droite) pour l'interrompre. **Échap** fait la même chose.
+- **Cliquez sur Annuler l'opération** (en bas à droite) pour l'interrompre. **Échap**, lui, ferme seulement la fenêtre ; une fois la fenêtre fermée, **Échap** interrompt l'opération.
 - **Cliquez sur Fermer** : l'opération continue en arrière-plan. Vous pouvez rouvrir la fenêtre ensuite.
 - Le bilan s'écrit à la fin du journal. Quand l'analyse ou le contrôle propose des changements, **Voir les propositions** ouvre le tableau.
-- **Vider le journal** efface la liste affichée ; **Fichier du journal** ouvre la copie gardée sur le disque.
+- **Vider le journal** efface la liste affichée ; **Fichier du journal** ouvre le journal gardé sur le disque.
 
 Dans **Paramètres › Journal**, la case **Ouvrir la fenêtre « Activité » toute seule** choisit si elle s'ouvre au début d'une analyse ou d'un contrôle. Cette case est aussi dans la fenêtre elle-même.
 
@@ -262,7 +264,7 @@ Certaines vidéos n'ont aucun sous-titre sur jw.org. L'application peut les cré
 ### Suivre le travail
 
 - La fenêtre **Activité** (bouton **Activités** en haut, ou **Ctrl+J**) montre chaque vidéo, la durée du son, puis le fichier créé. La barre de progression avance en pour cent.
-- **Échap**, ou **Annuler l'opération** dans la fenêtre Activité, arrête le travail. Les fichiers déjà créés sont gardés.
+- **Annuler l'opération** dans la fenêtre Activité (ou **Échap** quand aucune fenêtre n'est ouverte) arrête le travail. Les fichiers déjà créés sont gardés.
 - Comptez environ la durée de la vidéo avec le modèle Précis, beaucoup moins avec le modèle Rapide. Cela dépend de votre ordinateur.
 
 ### Le modèle
@@ -328,7 +330,7 @@ Pour le PDF, vous choisissez aussi son contenu : titre, date, dossier racine, r�
 - **Sous-titres** : fichier séparé (.srt ou .vtt), éditeur de sous-titres, et sous-titres automatiques (modèle Whisper Rapide ou Précis, bouton **Supprimer le modèle**, mots à privilégier).
 - **Renommage** : règles de nommage des fichiers, avec un aperçu. **Règles par défaut** les remet à zéro.
 - **Démarrage** : rechercher une nouvelle version, signaler les nouvelles vidéos, rechercher sur jw.org. Pour chacun : toujours demander, toujours ou jamais.
-- **Journal** : ouvrir la fenêtre Activité toute seule ou non, et format du journal des opérations (CSV, TXT ou HTML). Deux fichiers sont gardés, chacun avec son **emplacement affiché** : le **journal des opérations** (téléchargements, sous-titres, déplacements, erreurs) et le **journal des activités** (ce que montre la fenêtre Activité). **Choisir un autre dossier…** change l'emplacement, **Dossier par défaut** revient au départ, **Ouvrir le dossier** l'affiche dans l'Explorateur. Dans **Nettoyage**, **Supprimer le journal actuel** efface le fichier en cours, et **Supprimer tous les journaux…** efface aussi tous les anciens (.csv, .txt, .html, même temporaires) après une fenêtre de confirmation. Ces fichiers ne passent pas par la corbeille.
+- **Journal** : ouvrir la fenêtre Activité toute seule ou non, et tenir un journal. **Un seul fichier** (CSV, TXT ou HTML) note les téléchargements, sous-titres, déplacements, erreurs et les activités, avec la date. Son **emplacement est affiché** : **Choisir un autre dossier…** le change, **Dossier par défaut** revient au dossier racine, **Ouvrir le dossier** l'affiche dans l'Explorateur. Quand vous changez de format, l'application demande s'il faut convertir l'ancien journal, puis s'il faut l'effacer. Dans **Nettoyage**, **Supprimer le journal actuel** efface le fichier en cours, et **Supprimer tous les journaux…** efface aussi tous les anciens (.csv, .txt, .html, même temporaires) après une fenêtre de confirmation. Ces fichiers ne passent pas par la corbeille.
 - **Apparence** : thème et langue de l'application.
 
 En bas à droite, **cliquez sur Enregistrer** pour garder vos choix, ou sur **Annuler** pour les abandonner.
@@ -366,7 +368,7 @@ Voici la liste complète.
 - **Espace** : cocher ou décocher les lignes sélectionnées.
 - **Entrée** : ouvrir la vidéo.
 - **Suppr** : supprimer.
-- **Échap** : arrêter le travail en cours.
+- **Échap** : fermer la fenêtre ouverte ; sans fenêtre, arrêter le travail en cours.
 
 ## ❓ | Aide et dépannage
 
@@ -383,6 +385,6 @@ Le menu **Aide** contient :
 - **Windows Defender** peut signaler à tort un programme récent et non signé. Vérifiez l'historique de protection et autorisez l'application.
 - **Après une coupure**, relancez le même téléchargement : il reprend.
 - **La liste n'est pas à jour ?** Appuyez sur **F5** (**Relire le dossier**).
-- **Le journal** liste les téléchargements et les erreurs : **Aide › Afficher le journal (activités)**.
+- **Le journal** liste les téléchargements, les activités et les erreurs : **Aide › Afficher le journal (activités)**.
 
 L'application est écrite par tst. Pour toute idée ou tout problème, utilisez **Signaler un bug ou proposer une amélioration…**.

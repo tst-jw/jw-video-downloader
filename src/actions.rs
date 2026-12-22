@@ -145,9 +145,9 @@ pub fn delete(videos: &[std::path::PathBuf], video: bool, subtitles: bool, forev
 pub fn aside(s: &Settings) -> Vec<(&'static str, Vec<PathBuf>)> {
     let root = PathBuf::from(s.dossier.trim());
     if s.dossier.trim().is_empty() { return Vec::new(); }
-    [("Retirées de jw.org", analyse::RETIRED), ("Anciennes versions (remplacées)", analyse::REPLACED), ("Doublons", "_Doublons"), ("Non reconnues", "_Non reconnues")]
+    [("Retirées de jw.org", analyse::RETIRED), ("Anciennes versions (remplacées)", analyse::REPLACED), ("Hors catalogue", analyse::OFF_CATALOG), ("Doublons", "_Doublons"), ("Non reconnues", "_Non reconnues")]
         .into_iter().map(|(name, dir)| {
-            let dirs = if dir == analyse::RETIRED || dir == analyse::REPLACED { analyse::lang_dirs(&root, dir) } else { vec![root.join(dir)] };
+            let dirs = if [analyse::RETIRED, analyse::REPLACED, analyse::OFF_CATALOG].contains(&dir) { analyse::lang_dirs(&root, dir) } else { vec![root.join(dir)] };
             (name, dirs.iter().flat_map(|d| analyse::videos(d).0).map(|x| x.0).collect::<Vec<_>>())
         })
         .filter(|x| !x.1.is_empty()).collect()

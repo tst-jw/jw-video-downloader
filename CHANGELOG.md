@@ -1,5 +1,19 @@
 # Historique
 
+## 4.16.0
+- « Vidéos à part » : nouvelle catégorie « Hors catalogue ».
+- Analyse : tous les dossiers des vidéos à part sont vérifiés (retirées, remplacées, hors catalogue, doublons, non reconnues). Ces vidéos ne comptent pas comme déjà téléchargées.
+- Correction : l'analyse ne propose plus de renommer des vidéos à part déjà bien nommées (majuscules du nom d'origine conservées).
+- Au-dessus de la liste : « Voir la sélection » (avec le nombre de vidéos cochées), « Vider la liste », petite croix dans « Filtrer », recherche en petit format.
+- Filtre et recherche : l'astérisque (« traduc* »).
+- Fenêtre principale plus large, panneau des catégories plus étroit, les quatre boutons de l'arbre sur une ligne ; texte et icône alignés sur tous les boutons.
+- « Tout déplier » et « Tout replier » retirés du menu Sélection (les boutons restent).
+- Fenêtres : questions courtes plus petites ; « Supprimer la vidéo ? » agrandie ; boutons de « Convertir des sous-titres » visibles en entier.
+- Échap ferme la fenêtre ouverte, comme « Fermer » ou « Annuler ».
+- Journal : un seul fichier pour les opérations et les activités ; au changement de format, proposition de convertir puis d'effacer l'ancien.
+- « Supprimer les journaux » : « Aucun journal à supprimer » quand il n'y en a pas, petites tailles en Ko.
+- Renommage et Rangement : textes clarifiés.
+
 ## 4.15.0
 - Icônes sur tous les boutons (pastille ronde bleue ; rouge pour la suppression définitive, violette pour Whisper) ; Paramètres › Rangement = icône de classeur.
 - Menus plus compacts (clic droit sur une vidéo et sur un fichier). Paramètres › Langue de l'application : même design que les autres menus, code de la langue devant chaque langue, « Comme Windows » avec l'icône d'Apparence.

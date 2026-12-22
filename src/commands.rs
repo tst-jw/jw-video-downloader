@@ -22,6 +22,10 @@ pub enum Cmd {
     OpenVideo, OpenJw, OpenLibrary, ShowInFolder, CopyFile, OpenSubs, ConvertSubs,
 }
 
+/// Identifiants de toutes les fenêtres (pour Échap).
+const WINDOWS: [&str; 21] = ["report", "video_title", "confirm", "news_ask", "news_result", "activity", "settings", "notice", "guide", "about",
+    "links", "export", "delete", "many", "convert", "feedback", "update", "journal_delete", "journal_convert", "transcribe", "history"];
+
 /// Ce que permet la sélection actuelle (pour griser boutons et menus).
 pub struct Sel {
     /// Lignes sélectionnées (visibles).
@@ -172,6 +176,7 @@ impl App {
         let global = [SearchAll, CheckAll, UncheckAll, ShowSelection, Download, Export, OpenRoot, Quit, Links, News, Analyse, Verify, Convert, Settings, Guide, Reread, FocusFilter, Stop, Activity];
         let list = [SelectRows, CopyLinks, ToggleSel, DeleteSel, OpenVideo];
         let sel = self.sel_info();
+        self.escape(ctx);
         for c in global {
             if dialog && c != Guide { continue; }
             if typing && !matches!(c, Guide | Stop | Settings | Download) && c != SearchAll { continue; }
@@ -185,10 +190,22 @@ impl App {
         }
     }
 
+    /// Échap ferme la fenêtre du dessus, comme son bouton « Fermer » ou « Annuler ».
+    fn escape(&mut self, ctx: &egui::Context) {
+        // Un menu ou une liste déroulante ouverte se ferme d'abord.
+        if ctx.memory(|m| m.any_popup_open()) { return; }
+        let top = ctx.memory(|m| m.layer_ids().filter(|l| m.areas().visible_last_frame(l) && WINDOWS.iter().any(|w| l.id == egui::Id::new(w))).last());
+        let Some(top) = top else { return };
+        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
+            ctx.data_mut(|d| d.insert_temp(crate::extras::escape_id(), top.id));
+            ctx.request_repaint();
+        }
+    }
+
     /// Une fenêtre secondaire est ouverte.
     fn dialog_open(&self) -> bool {
         let u = &self.ui;
-        u.settings || u.manual || u.about || u.history || u.confirm.is_some() || u.news.is_some() || u.ask_news || u.many.is_some() || u.journal_delete.is_some() || u.transcribe.is_some()
+        u.settings || u.manual || u.about || u.history || u.confirm.is_some() || u.news.is_some() || u.ask_news || u.many.is_some() || u.journal_delete.is_some() || u.journal_convert.is_some() || u.transcribe.is_some()
             || u.update.is_some() || u.feedback.is_some() || u.notice.is_some() || u.links.is_some() || u.convert.is_some()
             || u.export.is_some() || self.ui.report_open
     }
