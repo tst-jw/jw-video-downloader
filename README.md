@@ -116,6 +116,6 @@ Nouveautés de chaque version : [CHANGELOG.md](CHANGELOG.md).
 <sub>
 Projet personnel, gratuit et non officiel, réalisé par <b>tst</b>.<br>
 Il n'est ni affilié à jw.org ni approuvé par ses éditeurs. Les vidéos restent la propriété de leurs auteurs : respectez les conditions d'utilisation de jw.org.<br>
-Écrit en Rust. Code sous [licence MIT](LICENSE).
+Écrit en Rust. Code sous <a href="LICENSE">licence MIT</a>.
 </sub>
 </div>
