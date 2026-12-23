@@ -56,11 +56,14 @@ pub(crate) fn window(ctx: &egui::Context, look: Look, open: &mut bool,
         egui::SidePanel::left(id.with("side")).exact_width(side_width(size.x)).resizable(false).show_separator_line(false)
             .frame(egui::Frame::none().fill(navy(v.dark_mode)).rounding(left).inner_margin(margin)).show_inside(ui, |ui| {
             on_navy(ui);
-            let (r, _) = ui.allocate_exact_size(egui::vec2(44.0, 44.0), Sense::hover());
-            disc(ui, r.center(), 22.0, look.icon);
-            ui.add_space(2.0);
-            ui.label(bold(ui, look.title).size(if narrow { 17.0 } else { 19.0 }).color(Color32::WHITE));
-            ui.add_space(2.0);
+            // Sans titre : le panneau montre le logo (À propos, Bienvenue).
+            if !look.title.is_empty() {
+                let (r, _) = ui.allocate_exact_size(egui::vec2(44.0, 44.0), Sense::hover());
+                disc(ui, r.center(), 22.0, look.icon);
+                ui.add_space(2.0);
+                ui.label(bold(ui, look.title).size(if narrow { 17.0 } else { 19.0 }).color(Color32::WHITE));
+                ui.add_space(2.0);
+            }
             egui::ScrollArea::vertical().id_salt("side").auto_shrink([false, false]).show(ui, side);
         });
         egui::TopBottomPanel::top(id.with("title")).show_separator_line(false)
@@ -162,7 +165,7 @@ pub(crate) fn group(ui: &mut Ui, text: &str) {
     ui.label(bold(ui, text).size(12.5).color(SOFT));
 }
 
-/// Le logo et le nom, au milieu du panneau (À propos, Bienvenue).
+/// Le logo et le nom, au milieu du panneau (À propos).
 pub(crate) fn brand(ui: &mut Ui, name: &str, under: &str) {
     ui.add_space((ui.available_height() / 2.0 - 100.0).max(0.0));
     ui.vertical_centered(|ui| {
@@ -170,6 +173,13 @@ pub(crate) fn brand(ui: &mut Ui, name: &str, under: &str) {
         ui.label(bold(ui, name).size(18.0).color(Color32::WHITE));
         note(ui, under);
     });
+}
+
+/// Le logo et le nom en haut du panneau, avant les étapes du premier lancement.
+pub(crate) fn welcome(ui: &mut Ui, name: &str, under: &str) {
+    theme::logo_size(ui, 64.0);
+    ui.label(bold(ui, name).size(19.0).color(Color32::WHITE));
+    note(ui, under);
 }
 
 // ---- À droite ----

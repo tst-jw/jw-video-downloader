@@ -30,12 +30,12 @@ fn name_of(p: &Path) -> String { p.file_name().unwrap_or_default().to_string_los
 /// Taille d'un petit fichier : en Ko sous 1 Mo, pour ne pas afficher « 0,0 Mo ».
 fn small_size(b: u64) -> String { if b < 1048576 { format!("{} Ko", b.div_ceil(1024)) } else { size_text(b) } }
 
-/// « ## 4.18.0 » puis ses lignes « - … ».
-fn versions() -> Vec<(&'static str, Vec<&'static str>)> {
-    let mut out: Vec<(&str, Vec<&str>)> = Vec::new();
+/// « ## 4.18.0 » (ou « ## 3.9.0 · 17/12/2026 ») puis ses lignes « - … » : version, date, lignes.
+fn versions() -> Vec<(&'static str, &'static str, Vec<&'static str>)> {
+    let mut out: Vec<(&str, &str, Vec<&str>)> = Vec::new();
     for line in include_str!("../CHANGELOG.md").lines() {
-        if let Some(v) = line.strip_prefix("## ") { out.push((v.trim(), Vec::new())); }
-        else if let (Some(last), false) = (out.last_mut(), line.trim().is_empty()) { last.1.push(line); }
+        if let Some(v) = line.strip_prefix("## ") { let (v, date) = v.split_once(" · ").unwrap_or((v, "")); out.push((v.trim(), date.trim(), Vec::new())); }
+        else if let (Some(last), false) = (out.last_mut(), line.trim().is_empty()) { last.2.push(line); }
     }
     out
 }
@@ -47,6 +47,17 @@ fn bullet(ui: &mut egui::Ui, text: &str) {
         ui.label("•");
         ui.add(egui::Label::new(text).wrap());
     });
+}
+
+/// Les nouveautés de chaque version ; le numéro n'est écrit que s'il y en a plusieurs.
+fn version_lines(ui: &mut egui::Ui, notes: &[(String, Vec<String>)]) {
+    for (i, (version, lines)) in notes.iter().enumerate() {
+        if notes.len() > 1 {
+            if i > 0 { ui.add_space(8.0); }
+            ui.horizontal(|ui| theme::pill(ui, version, Tone::Link, false));
+        }
+        for line in lines { bullet(ui, line); }
+    }
 }
 
 impl App {
@@ -72,6 +83,8 @@ impl App {
         self.cache_window(ctx);
         self.transcribe_window(ctx);
         self.history_window(ctx);
+        self.whats_new_window(ctx);
+        self.after_windows(ctx);
     }
 
     fn activity_window(&mut self, ctx: &egui::Context) {
@@ -136,26 +149,47 @@ impl App {
     fn about_window(&mut self, ctx: &egui::Context) {
         if !self.ui.about { return; }
         let (mut close, mut open) = (false, true);
-        let look = Look { id: "about", icon: Icon::Info, title: "", head: t("À propos"), size: [700.0, 360.0], scroll: true };
+        let look = Look { id: "about", icon: Icon::Info, title: "", head: t("À propos"), size: [700.0, 380.0], scroll: true };
         panel::window(ctx, look, &mut open, |ui| panel::brand(ui, crate::APP_NAME, &format!("{} {}", t("Version"), crate::VERSION)), |ui| {
             card(ui, "", |ui| ui.add(egui::Label::new(t("Télécharge les vidéos de jw.org avec les liens officiels de l'API jw.org.")).wrap()));
             card(ui, "", |ui| {
-                for (name, value) in [("Statut", t("Projet personnel, gratuit et non officiel.")), ("Auteur", "tst (tst-jw)"), ("Langage", t("Écrite en Rust, avec l'aide de Claude (Anthropic)."))] {
+                for (name, value, button, url) in [("Statut", t("Projet personnel, gratuit et non officiel."), "", ""), ("Auteur", "tst-jw", "Profil GitHub", "https://github.com/tst-jw"),
+                    ("Projet", "", "Projet sur GitHub", "https://github.com/tst-jw/jw-video-downloader"), ("Langage", t("Écrite en Rust, avec l'aide de Claude (Anthropic)."), "", "")] {
                     ui.horizontal(|ui| {
                         panel::cell(ui, 70.0, |ui| hint(ui, t(name)));
-                        ui.add(egui::Label::new(theme::bold(ui, value)).wrap());
+                        if !value.is_empty() { ui.add(egui::Label::new(theme::bold(ui, value)).wrap()); }
+                        if !button.is_empty() && theme::small_button(ui, true, Icon::Ext, t(button)).on_hover_text(url).clicked() { crate::win::open_url(url); }
                     });
                 }
-                let url = "https://github.com/tst-jw/jw-video-downloader";
-                if theme::small_button(ui, true, Icon::Ext, t("Projet sur GitHub")).on_hover_text(url).clicked() { crate::win::open_url(url); }
             });
         }, |ui| close = close_button(ui));
         if close || !open { self.ui.about = false; }
     }
 
+    /// « Quoi de neuf » : une seule fois, au premier lancement après une mise à jour.
+    fn whats_new_window(&mut self, ctx: &egui::Context) {
+        // Le message sur le nouveau nom du programme passe d'abord.
+        if self.ui.whats_new.is_empty() || self.ui.notice.is_some() || self.ui.root.is_some() { return; }
+        let (mut close, mut open) = (false, true);
+        let notes = &self.ui.whats_new;
+        let look = Look { id: "whats_new", icon: Icon::Star, title: t("Quoi de neuf"), head: t("Nouveautés"), size: [820.0, 560.0], scroll: true };
+        panel::window(ctx, look, &mut open, |ui| {
+            panel::note(ui, t("L'application a été mise à jour."));
+            panel::strong(ui, tf("Version {0}", &[&crate::VERSION]));
+            panel::note(ui, t("Vos réglages n'ont pas changé."));
+        }, |ui| {
+            card(ui, "", |ui| version_lines(ui, notes));
+        }, |ui| close = close_button(ui));
+        if !(close || !open) { return; }
+        self.ui.whats_new.clear();
+        self.startup();
+    }
+
     fn history_window(&mut self, ctx: &egui::Context) {
         if !self.ui.history { return; }
         let list = versions();
+        // La première version PowerShell de la liste.
+        let first = list.iter().position(|v| v.0.starts_with("3.")).unwrap_or(list.len());
         let (mut close, mut open) = (false, true);
         // Version choisie dans le panneau : la liste défile jusqu'à sa carte.
         let jump = Cell::new(None);
@@ -163,16 +197,20 @@ impl App {
         let look = Look { id: "history", icon: Icon::History, title: t("Historique des versions"), head: t("Ce qui a changé"), size: [912.0, 606.0], scroll: true };
         panel::window(ctx, look, &mut open, |ui| {
             ui.spacing_mut().item_spacing.y = 2.0;
-            for (i, (version, _)) in list.iter().enumerate() {
+            for (i, (version, ..)) in list.iter().enumerate() {
+                if i == 0 { panel::group(ui, t("Rust, depuis la 4.0.0")); }
+                if i == first { panel::group(ui, t("PowerShell, 1.0.0 à 3.9.0")); }
                 let right = if *version == crate::VERSION { t("actuelle") } else { "" };
                 if panel::entry(ui, None, version, right, page.get() == i).clicked() { page.set(i); jump.set(Some(i)); }
             }
         }, |ui| {
-            for (i, (version, lines)) in list.iter().enumerate() {
+            for (i, (version, date, lines)) in list.iter().enumerate() {
+                if i == first { card(ui, t("La première application, en PowerShell"), |ui| ui.add(egui::Label::new(t("Avant la 4.0.0, l'outil était un script PowerShell. Voici un résumé de ses 18 versions.")).wrap())); }
                 let r = ui.scope(|ui| card(ui, "", |ui| {
                     ui.horizontal(|ui| {
                         theme::pill(ui, version, Tone::Link, false);
                         if *version == crate::VERSION { theme::pill(ui, t("votre version"), Tone::Green, false); }
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| hint(ui, *date));
                     });
                     for line in lines { bullet(ui, line.trim_start_matches("- ")); }
                 })).response;
@@ -239,11 +277,11 @@ impl App {
         let (mut yes, mut no, mut open_flag) = (false, false, true);
         let idle = self.busy.is_none();
         let title = tf("Version {0}", &[&release.version]);
-        let look = Look { id: "update", icon: Icon::Restart, title: &title, head: "", size: [620.0, 290.0], scroll: true };
+        let look = Look { id: "update", icon: Icon::Restart, title: &title, head: "", size: if release.notes.is_empty() { [620.0, 290.0] } else { [760.0, 480.0] }, scroll: true };
         panel::window(ctx, look, &mut open_flag, |ui| panel::note(ui, tf("Vous avez la {0}", &[&crate::VERSION])), |ui| {
             card(ui, if release.notes.is_empty() { t("Mise à jour disponible") } else { t("Nouveautés") }, |ui| {
                 if release.notes.is_empty() { ui.label(tf("La version {0} est disponible (vous avez la {1}).", &[&release.version, &crate::VERSION])); }
-                for line in &release.notes { bullet(ui, line); }
+                version_lines(ui, &release.notes);
             });
             hint(ui, t("L'application se ferme, puis se rouvre. Vos réglages ne changent pas."));
         }, |ui| {
@@ -895,7 +933,9 @@ mod tests {
     #[test]
     fn history() {
         let v = super::versions();
-        assert!(v.len() > 10 && v.iter().all(|x| !x.1.is_empty()));
+        assert!(v.len() > 10 && v.iter().all(|x| !x.2.is_empty()));
+        assert_eq!(v.iter().filter(|x| !x.0.starts_with('4') && !x.1.is_empty()).count(), 18);
+        assert_eq!(v.last().map(|x| x.0), Some("1.0.0"));
         assert_eq!(v[0].0, crate::VERSION);
     }
     #[test]

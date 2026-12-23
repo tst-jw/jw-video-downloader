@@ -65,11 +65,42 @@ Rien n'est renommé ni déplacé sans votre accord.
 ## 🚀 Démarrer en 3 étapes
 
 1. **Téléchargez** `jw-video-downloader.exe` depuis la [dernière version](https://github.com/tst-jw/jw-video-downloader/releases/latest). Pas d'installation : il suffit de le lancer.
-2. **Choisissez votre dossier** : l'application le demande au premier lancement et le garde aux versions suivantes. La qualité se règle dans « Paramètres > Téléchargement ».
+2. **Répondez à trois questions** au premier lancement : le dossier de vos vidéos, leur rangement et la qualité. Vos choix sont gardés aux versions suivantes et se changent dans les Paramètres.
 3. **Cochez et téléchargez** : cliquez sur une catégorie à gauche, cochez les vidéos, puis « Télécharger la sélection ».
 
 L'application vous prévient quand une nouvelle version est disponible et se met à jour toute seule.
 Le Guide complet s'ouvre avec la touche **F1** ou **Aide › Guide** (texte dans [GUIDE.md](GUIDE.md)).
+
+## 💻 Sur quels appareils ?
+
+| Appareil | État |
+|---|---|
+| **Windows 10 et 11** | ✅ Disponible |
+| **Linux** | ⏳ Prévu, pas encore développé |
+| **macOS** | ⏳ En attente d'une solution pour réduire les coûts d'une publication officielle (environ 99 $ par an chez Apple) |
+| **Android, iPhone, iPad** | ❌ Jamais : les vidéos sont trop volumineuses pour ces appareils |
+
+## 📘 Vous utilisez JW Library ?
+
+> [!WARNING]
+> Ne choisissez pas comme dossier racine celui où JW Library garde ses vidéos (en général « Vidéos\JW Library »). JW Library gère elle-même ses fichiers : les renommer ou les déplacer l'empêcherait de les retrouver.
+
+- Si vous choisissez quand même ce dossier, n'utilisez ni le renommage ni le classement par dossiers. L'application vous prévient et propose de les désactiver.
+- Les vidéos téléchargées doivent encore être prises en charge dans JW Library : cliquez sur le petit nuage de **chaque vidéo, séparément**.
+
+## 💾 Garder toutes les vidéos hors ligne
+
+Vous pouvez télécharger toutes les vidéos de jw.org et les garder sur un disque, au cas où internet serait coupé chez vous ou dans le monde. Il faut beaucoup de place : **un disque de 500 Go est conseillé** pour une langue.
+
+| Qualité | Sans audiodescription | Avec audiodescription |
+|---|---:|---:|
+| **1080p** | 315 Go | 404 Go |
+| **720p** (conseillée) | 300 Go | 372 Go |
+| **480p** | 183 Go | 225 Go |
+| **360p** | 105 Go | 128 Go |
+| **240p** | 56 Go | 68 Go |
+
+Vidéos en français, mesuré le 23 décembre 2026 : 3 297 vidéos sans audiodescription, 4 077 avec. Toutes les vidéos n'existent pas en 1080p ; dans ce cas, la qualité juste en dessous est comptée.
 
 ## 🎨 Confort
 
@@ -120,13 +151,13 @@ En pratique : cette application est gratuite, sans but commercial, et ne contien
 
 Un bug, une idée ? Utilisez « Aide > Signaler un bug ou proposer une amélioration… » dans l'application, ou ouvrez une [issue](https://github.com/tst-jw/jw-video-downloader/issues).
 
-Nouveautés de chaque version : [CHANGELOG.md](CHANGELOG.md).
+Nouveautés de chaque version, depuis la première : [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
 <div align="center">
 <sub>
-Projet personnel, gratuit et non officiel, réalisé par <b>tst</b>.<br>
+Projet personnel, gratuit et non officiel, réalisé par <b>tst-jw</b>.<br>
 Il n'est ni affilié à jw.org ni approuvé par ses éditeurs. Les vidéos restent la propriété de leurs auteurs : respectez les conditions d'utilisation de jw.org.<br>
 Écrit en Rust. Code sous <a href="LICENSE">licence MIT</a>.
 </sub>

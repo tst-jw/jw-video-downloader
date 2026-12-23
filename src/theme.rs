@@ -380,6 +380,21 @@ pub fn danger_box(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
     });
 }
 
+/// Cadre orange d'un conseil important, avec son icône et son titre.
+pub fn warn_box(ui: &mut egui::Ui, icon: Icon, title: &str, add: impl FnOnce(&mut egui::Ui)) {
+    let color = tone(ui, Tone::Orange);
+    egui::Frame::none().fill(pale(ui, Tone::Orange)).stroke(Stroke::new(1.0_f32, color)).rounding(10.0).inner_margin(egui::Margin::symmetric(14.0, 10.0)).outer_margin(1.0).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        ui.spacing_mut().item_spacing.y = 6.0;
+        ui.horizontal(|ui| {
+            let (r, _) = ui.allocate_exact_size(egui::vec2(18.0, 18.0), egui::Sense::hover());
+            crate::icons::disc(ui.painter(), r.center(), 9.0, icon, Kind::Normal, true);
+            ui.label(bold(ui, title).size(14.5).color(color));
+        });
+        add(ui);
+    });
+}
+
 /// Bouton principal (fond bleu foncé), avec son icône.
 pub fn primary(ui: &mut egui::Ui, enabled: bool, icon: Icon, text: impl Into<String>) -> egui::Response {
     button(ui, enabled, icon, &text.into(), Kind::Main)

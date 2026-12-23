@@ -18,6 +18,9 @@ pub fn sections() -> Vec<Section> {
     out
 }
 
+/// Numéro de la section « Avec JW Library ».
+pub fn library_page() -> usize { sections().iter().position(|s| s.icon == "📘").unwrap_or(0) }
+
 /// Une ligne avec ses passages **en gras**.
 fn rich(ui: &egui::Ui, text: &str, size: f32, indent: f32) -> LayoutJob {
     let color = ui.visuals().text_color();
@@ -37,7 +40,7 @@ fn rich(ui: &egui::Ui, text: &str, size: f32, indent: f32) -> LayoutJob {
 fn look(icon: &str) -> (Icon, &'static str) {
     match icon {
         "🚀" => (Icon::Play, "Commencer"), "🖱" => (Icon::Screen, ""), "☑" => (Icon::BoxCheck, ""), "🔍" => (Icon::Search, ""), "🎨" => (Icon::Theme, ""),
-        "⬇" => (Icon::Download, "Télécharger"), "🌐" => (Icon::SearchAll, ""), "⭐" => (Icon::Star, ""),
+        "⬇" => (Icon::Download, "Télécharger"), "🌐" => (Icon::SearchAll, ""), "⭐" => (Icon::Star, ""), "💾" => (Icon::Save, ""),
         "📂" => (Icon::Folder, "Vérifier et ranger"), "✔" => (Icon::Check, ""), "📜" => (Icon::Log, ""),
         "📝" => (Icon::Cc, "Sous-titres"), "🎙" => (Icon::Mic, ""),
         "🗑" => (Icon::Trash, "Supprimer, exporter"), "📤" => (Icon::Upload, ""),

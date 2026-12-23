@@ -5,7 +5,7 @@ use crate::icons::{Icon, Kind};
 use crate::panel::{self, card, hint, setting, toggle, toggle_with, wide, Look};
 use crate::settings::Settings;
 use crate::theme::{self, Tone};
-use crate::{convert, names, present, App};
+use crate::{after::{self, Answer}, convert, names, present, App};
 use eframe::egui;
 use std::path::Path;
 
@@ -23,6 +23,17 @@ struct Asked { cache: bool, journals: Option<bool> }
 impl App {
     pub(crate) fn settings_window(&mut self, ctx: &egui::Context) {
         if !self.ui.settings { return; }
+        // Le dossier choisi semble être celui de JW Library : la question passe avant l'enregistrement.
+        let mut kept = false;
+        if self.ui.library {
+            let Some(answer) = after::library_question(ctx, &self.s.dossier) else { return };
+            self.ui.library = false;
+            match answer {
+                Answer::Back => return,
+                Answer::Other => { browse(&mut self.s.dossier, t("Dossier racine où enregistrer toutes les vidéos")); return; }
+                Answer::Keep => { self.s.noms_origine = true; kept = true; }
+            }
+        }
         let (mut open_flag, mut save, mut cancel, mut defaults) = (true, false, false, false);
         let mut asked = Asked::default();
         let shown = self.ui.page;
@@ -48,6 +59,13 @@ impl App {
             save = theme::primary(ui, true, Icon::Save, t("Enregistrer")).clicked();
             if shown == NAMES { defaults = big(ui, true, Icon::Reset, t("Règles par défaut")); }
         });
+        save |= kept;
+        if save {
+            let library = after::is_library(&self.s.dossier);
+            if !library { self.s.noms_origine = false; }
+            let moved = self.ui.backup.as_ref().map_or(false, |old| old.dossier != self.s.dossier);
+            if library && moved && !self.s.noms_origine { self.ui.library = true; return; }
+        }
         self.ui.page = page;
         if defaults { self.s.regles.clear(); }
         if asked.cache { self.open_cache_window(); }
@@ -74,9 +92,12 @@ impl App {
         } else { None };
         if let Some((from, to)) = convert_log { self.ui.journal_convert = Some((from, to, false, String::new())); }
         if old.audiodescription != self.s.audiodescription { self.reset_language(); } else { self.load_tree(); }
-        self.status = if old.regles != self.s.regles || old.rangement != self.s.rangement || old.modele_dossier != self.s.modele_dossier {
-            t("Règles de nommage ou rangement modifiés. Cliquez sur « Analyser le dossier racine » pour renommer ou déplacer les vidéos déjà présentes.").into()
-        } else { t("Paramètres enregistrés.").into() };
+        self.status = t("Paramètres enregistrés.").into();
+        // Les vidéos déjà présentes : proposer de les analyser, ou de télécharger leurs sous-titres.
+        let count = self.index.values().map(Vec::len).sum();
+        let subs = !old.sous_titres_fichier && self.s.sous_titres_fichier && count > 0;
+        self.ui.reorder = after::Reorder::new(&old, &self.s, count).map(|r| after::Reorder { subs, ..r });
+        if subs && self.ui.reorder.is_none() { self.start_subs(); }
         // Le nouveau fichier est créé tout de suite.
         if old.journal_format != self.s.journal_format { self.note(tf("Journal au format {0}.", &[&crate::journals::kind(&self.s).to_uppercase()])); }
     }
@@ -108,6 +129,10 @@ fn folders(ui: &mut egui::Ui, s: &mut Settings) {
             if big(ui, true, Icon::Folder, t("Parcourir…")) { browse(&mut s.dossier, t("Dossier racine où enregistrer toutes les vidéos")); }
             ui.add(egui::TextEdit::singleline(&mut s.dossier).desired_width(f32::INFINITY));
         }));
+        if s.noms_origine || after::is_library(&s.dossier) {
+            toggle(ui, &mut s.noms_origine, t("Garder les fichiers tels quels"), t("Conseillé dans le dossier de JW Library : ni renommage, ni classement par dossiers."));
+        }
+        if s.noms_origine { return; }
         wide(ui, t("Rangement"), "", |ui| {
             let current = LAYOUTS.iter().find(|l| l.0 == s.rangement).map_or("", |l| t(l.1));
             egui::ComboBox::from_id_salt("s_layout").selected_text(current).width(ui.available_width() - 2.0).show_ui(ui, |ui| {
@@ -138,6 +163,7 @@ const RULES: [(&str, &str, &str); 6] = [
 ];
 
 fn file_names(ui: &mut egui::Ui, s: &mut Settings, sample: &mut String) {
+    if s.noms_origine { card(ui, t("Dossier de JW Library"), |ui| hint(ui, t("Ces règles ne s'appliquent pas : les fichiers gardent leur nom jw.org (Paramètres › Dossiers)."))); }
     card(ui, "", |ui| wide(ui, t("Aperçu"), t("Vous pouvez modifier le titre d'exemple."), |ui| {
         ui.add(egui::TextEdit::singleline(sample).desired_width(f32::INFINITY));
         let code = if s.regles.get("CodeOrigine").copied().unwrap_or(true) { " (jwb-142_F_04_r720P)" } else { "" };

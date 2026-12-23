@@ -79,7 +79,7 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
         let dirs: Vec<PathBuf> = c.paths(&m.key).iter().map(|p| s.lang_root().join(names::target_dir(p, s, &m.published))).collect();
         let current = file.parent().unwrap_or(&root).to_path_buf();
         let dir = if dirs.contains(&current) { current } else { dirs.first().cloned().unwrap_or_else(|| if current.starts_with(s.lang_root()) { current } else { s.lang_root() }) };
-        let target = dir.join(names::target_name(m, f, &s.regles));
+        let target = if s.noms_origine { file.clone() } else { dir.join(names::target_name(m, f, &s.regles)) };
         let had = convert::subtitle_of(&file).is_some();
         let sub_url = f.subtitles.as_ref().map(|x| x.url.clone()).filter(|u| (s.sous_titres_fichier || had) && !u.is_empty());
         let job = Job { title: m.title.clone(), category: String::new(), url: f.url.clone(), size: f.filesize,
@@ -88,6 +88,7 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
             why: why + t(" Cocher pour la retélécharger ; l'ancien fichier sera gardé dans « _Remplacées »."), job: Some(job), orphan: None });
     }
     cache.save();
+    if s.noms_origine { analyse::keep_in_place(&mut rows); }
     // Bilan complet : les lignes ci-dessous s'additionnent au nombre de vidéos du dossier.
     let count = |kind: &str| rows.iter().filter(|r| r.kind == kind).count();
     let (updated, damaged, retired) = (count("Mise à jour"), count("Abîmée"), count("Retirée de jw.org"));

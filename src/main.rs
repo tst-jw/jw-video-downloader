@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod actions;
+mod after;
 mod audio;
 mod analyse;
 mod api;
@@ -68,6 +69,8 @@ enum Msg {
     Found(extras::Videos, String, bool),
     News(extras::Videos, Option<analyse::Report>, usize),
     Analysis(Result<analyse::Report, String>),
+    /// Sous-titres manquants des vidéos présentes.
+    Subs(after::Subs),
     /// (résultat, demandé par l'utilisateur)
     Update(Result<Option<update::Release>, String>, bool),
     Updated(Result<(), String>),
@@ -190,7 +193,14 @@ impl App {
     }
 
     /// Ce qui attend que le dossier racine soit choisi.
-    fn startup(&mut self) {
+    pub(crate) fn startup(&mut self) {
+        // Une seule fois après une mise à jour ; le reste du démarrage attend que la fenêtre soit fermée.
+        if self.s.version_vue != VERSION {
+            let notes = update::whats_new(&self.s.version_vue);
+            self.s.version_vue = VERSION.into();
+            let _ = self.s.save();
+            if !notes.is_empty() { self.ui.whats_new = notes; return; }
+        }
         if self.s.maj { self.check_update(false); }
         match self.s.scan_demarrage.as_str() { "toujours" => self.start_news(true), "demander" => self.ui.ask_news = true, _ => {} }
     }
@@ -347,8 +357,10 @@ impl App {
                 Msg::Exported(m) => { self.busy = None; self.end_activity(&m, true); self.status = m; }
                 Msg::Found(list, m, check) => { self.busy = None; self.end_activity(&m, true); self.show_list(list, m, check); }
                 Msg::News(list, updated, since) => { self.busy = None; self.news(list, updated, since); }
+                Msg::Subs(r) => { self.busy = None; self.found_subs(r); }
                 Msg::Analysis(r) => {
                     self.busy = None;
+                    let show = std::mem::take(&mut self.ui.show_report);
                     match r {
                         Ok(r) => {
                             self.ui.seen = Some(r.seen);
@@ -357,18 +369,20 @@ impl App {
                             self.flag(&r);
                             // Pas de fenêtre à fermer : le bilan est dans « Activité », d'où l'on ouvre les propositions s'il y en a.
                             if !r.rows.is_empty() { self.note(tf("{0} proposition(s) : bouton « Voir les propositions ».", &[&r.rows.len()])); }
+                            let show = show && !r.rows.is_empty();
                             self.report = Some(r);
-                            self.ui.activity = true;
+                            self.ui.report_open = show;
+                            self.ui.activity = !show;
                         }
                         Err(e) => { let m = tf("Analyse arrêtée : {0}", &[&e]); self.end_activity(&m, false); self.status = m; }
                     }
                 }
                 Msg::Download(download::Event::Progress(i, n, title, got, total)) => {
-                    let part = if total > 0 { got as f32 / total as f32 } else { 0.0 };
                     let mo = |b: u64| b as f64 / 1048576.0;
-                    self.progress = (part, format!("{:.0} / {:.0} Mo", mo(got), mo(total)));
+                    // Sous-titres seuls : leur taille n'est pas connue, on compte les fichiers.
+                    self.progress = if total > 0 { (got as f32 / total as f32, format!("{:.0} / {:.0} Mo", mo(got), mo(total))) } else { (i as f32 / n.max(1) as f32, format!("{i} / {n}")) };
                     let line = format!("[{i}/{n}] {title}");
-                    if self.last_download != line { self.last_download = line.clone(); self.note_as("Téléchargement", line.clone(), tf("Téléchargement {0}", &[&line])); }
+                    if self.last_download != line { self.last_download = line.clone(); self.note_as(if self.ui.log_kind == "Sous-titres" { "Sous-titres" } else { "Téléchargement" }, line.clone(), tf("Téléchargement {0}", &[&line])); }
                     self.status = line;
                 }
                 Msg::Subgen(e) => self.on_subgen(e),

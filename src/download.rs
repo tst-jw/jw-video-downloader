@@ -174,8 +174,8 @@ fn video(job: &Job, root: &Path, rules: &std::collections::BTreeMap<String, bool
     Err(error)
 }
 
-fn subtitle(job: &Job, o: &Options) {
-    let Some(url) = &job.sub_url else { return };
+fn subtitle(job: &Job, o: &Options) -> bool {
+    let Some(url) = &job.sub_url else { return true };
     let dest = job.target.with_extension(&o.sub_format);
     let result = (|| -> Result<(), String> {
         let text = ureq::get(url).set("User-Agent", UA).timeout(Duration::from_secs(60))
@@ -185,8 +185,8 @@ fn subtitle(job: &Job, o: &Options) {
         fs::write(&dest, format!("\u{feff}{text}")).map_err(|e| e.to_string())
     })();
     match result {
-        Ok(()) => log(o, job, "Sous-titres", &file_name(&dest), &dest.to_string_lossy()),
-        Err(e) => log(o, job, "Erreur sous-titres", &file_name(&dest), &e),
+        Ok(()) => { log(o, job, "Sous-titres", &file_name(&dest), &dest.to_string_lossy()); true }
+        Err(e) => { log(o, job, "Erreur sous-titres", &file_name(&dest), &e); false }
     }
 }
 
@@ -197,7 +197,7 @@ pub fn run(jobs: Vec<Job>, o: Options, cancel: &AtomicBool, send: &(dyn Fn(Event
     let workers = o.parallel.clamp(1, 4).min(count.max(1));
     let limit = o.limit / workers as u64;
     let next = AtomicUsize::new(0);
-    let (received, done, errors) = (AtomicU64::new(0), AtomicUsize::new(0), AtomicUsize::new(0));
+    let (received, done, subs, errors) = (AtomicU64::new(0), AtomicUsize::new(0), AtomicUsize::new(0), AtomicUsize::new(0));
     thread::scope(|scope| {
         for _ in 0..workers {
             scope.spawn(|| loop {
@@ -206,7 +206,7 @@ pub fn run(jobs: Vec<Job>, o: Options, cancel: &AtomicBool, send: &(dyn Fn(Event
                 let Some(job) = jobs.get(i) else { break };
                 let report = || send(Event::Progress(i + 1, count, job.title.clone(), received.load(Ordering::Relaxed), total));
                 report();
-                if job.subs_only { subtitle(job, &o); continue; }
+                if job.subs_only { (if subtitle(job, &o) { &subs } else { &errors }).fetch_add(1, Ordering::Relaxed); continue; }
                 let (mut counted, mut last) = (0u64, Instant::now());
                 let mut progress = |n: u64| {
                     if n >= counted { received.fetch_add(n - counted, Ordering::Relaxed); }
@@ -228,10 +228,11 @@ pub fn run(jobs: Vec<Job>, o: Options, cancel: &AtomicBool, send: &(dyn Fn(Event
             });
         }
     });
-    let done = done.into_inner();
-    let mut msg = tf("Terminé : {0} vidéo(s) téléchargée(s)", &[&done]);
+    let (done, subs) = (done.into_inner(), subs.into_inner());
+    let only_subs = jobs.iter().all(|j| j.subs_only);
+    let mut msg = if only_subs { tf("Terminé : {0} sous-titres téléchargé(s)", &[&subs]) } else { tf("Terminé : {0} vidéo(s) téléchargée(s)", &[&done]) };
     let errors = errors.into_inner();
     if errors > 0 { msg.push_str(&tf(", {0} erreur(s) (voir le journal)", &[&errors])); }
     if cancel.load(Ordering::Relaxed) { msg = tf("Arrêté. {0}. Les téléchargements interrompus reprendront la prochaine fois", &[&msg]); }
-    send(Event::Finished(msg + ".", done, errors));
+    send(Event::Finished(msg + ".", if only_subs { subs } else { done }, errors));
 }

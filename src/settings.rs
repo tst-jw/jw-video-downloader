@@ -35,6 +35,8 @@ pub struct Settings {
     /// racine / virgule / imbrique / categorie / modele
     pub rangement: String,
     pub modele_dossier: String,
+    /// Dossier de JW Library gardé : ni renommage, ni classement par dossiers.
+    pub noms_origine: bool,
     /// Règles de classement (clé -> activée). Détail repris à l'étape 4.
     pub regles: BTreeMap<String, bool>,
     /// Nom de la langue : dossier des vidéos à la racine.
@@ -59,6 +61,8 @@ pub struct Settings {
     pub whisper_puissance: String,
     /// Mots à privilégier (orthographe reprise par Whisper), séparés par des virgules.
     pub whisper_mots: String,
+    /// Dernière version dont les nouveautés ont été montrées ; vide : réglages d'avant la 4.19.0.
+    pub version_vue: String,
     /// Dossier racine pas encore choisi : rien n'est enregistré avant (la question revient au prochain lancement).
     #[serde(skip)]
     pub pending: bool,
@@ -100,6 +104,7 @@ impl Default for Settings {
             scan_demarrage: "demander".into(),
             rangement: "virgule".into(),
             modele_dossier: "{Catégorie}\\{Sous-catégorie}".into(),
+            noms_origine: false,
             regles: BTreeMap::new(),
             nom_langue: "Français".into(),
             theme: "systeme".into(),
@@ -113,6 +118,7 @@ impl Default for Settings {
             whisper_modele: "small".into(),
             whisper_puissance: "equilibre".into(),
             whisper_mots: crate::subgen::WORDS.into(),
+            version_vue: String::new(),
             noms_langues: BTreeMap::new(),
             pending: false,
             unreadable: false,
@@ -130,10 +136,12 @@ impl Settings {
     fn read(file: &std::path::Path) -> Self {
         match fs::read_to_string(file) {
             Ok(t) => serde_json::from_str(t.trim_start_matches('\u{feff}'))
-                .unwrap_or_else(|_| Self { pending: true, unreadable: true, ..Self::default() }),
-            Err(e) => Self { pending: true, unreadable: e.kind() != std::io::ErrorKind::NotFound, ..Self::default() },
+                .unwrap_or_else(|_| Self::first(true)),
+            Err(e) => Self::first(e.kind() != std::io::ErrorKind::NotFound),
         }
     }
+    /// Réglages proposés au premier lancement, sans « Quoi de neuf ». L'audiodescription n'y est pas ; elle reste dans les réglages déjà enregistrés sans cette clé.
+    fn first(unreadable: bool) -> Self { Self { pending: true, unreadable, audiodescription: false, version_vue: crate::VERSION.into(), ..Self::default() } }
     /// Garde une copie des réglages illisibles avant qu'ils soient remplacés.
     pub fn keep_unreadable() { let _ = fs::copy(path(), path().with_extension("illisible.json")); }
     /// Nom du dossier d'une langue.
@@ -163,10 +171,10 @@ mod tests {
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("reglages.json");
         let s = Settings::read(&file);
-        assert!(s.pending && !s.unreadable);
+        assert!(s.pending && !s.unreadable && !s.audiodescription && !s.sous_titres_fichier && s.qualite == "720p" && s.version_vue == crate::VERSION);
         std::fs::write(&file, "\u{feff}{\"Dossier\": \"D:\\\\Videos\"}").unwrap();
         let s = Settings::read(&file);
-        assert!(!s.pending && s.dossier == "D:\\Videos");
+        assert!(!s.pending && s.dossier == "D:\\Videos" && s.audiodescription && s.version_vue.is_empty());
         std::fs::write(&file, "{ abîmé").unwrap();
         let s = Settings::read(&file);
         assert!(s.pending && s.unreadable);

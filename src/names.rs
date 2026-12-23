@@ -50,12 +50,25 @@ pub fn safe_name(name: &str, rules: &BTreeMap<String, bool>) -> String {
 
 /// « Titre (nom d'origine).mp4 »
 pub fn target_name(m: &Media, f: &VFile, rules: &BTreeMap<String, bool>) -> String {
-    let orig = f.url.split(['?', '#']).next().unwrap_or("").rsplit('/').next().unwrap_or("");
+    let orig = original(f);
     let (stem, ext) = orig.rsplit_once('.').unwrap_or((orig, "mp4"));
-    let mut n = safe_name(&m.title, rules);
+    file_name(&m.title, stem, ext, rules)
+}
+
+pub fn file_name(title: &str, stem: &str, ext: &str, rules: &BTreeMap<String, bool>) -> String {
+    let mut n = safe_name(title, rules);
     if rule(rules, "CodeOrigine") { n.push_str(&format!(" ({stem})")); }
     format!("{n}.{ext}")
 }
+
+/// Où enregistrer une nouvelle vidéo. Dossier de JW Library gardé : nom d'origine, sans sous-dossier.
+pub fn target(m: &Media, f: &VFile, path: &[String], s: &Settings) -> PathBuf {
+    if s.noms_origine { return PathBuf::from(s.dossier.trim()).join(original(f)); }
+    s.lang_root().join(target_dir(path, s, &m.published)).join(target_name(m, f, &s.regles))
+}
+
+/// Nom du fichier sur jw.org : « jwb-142_F_04_r720P.mp4 ».
+fn original(f: &VFile) -> &str { f.url.split(['?', '#']).next().unwrap_or("").rsplit('/').next().unwrap_or("") }
 
 /// Sous-dossier selon le rangement choisi ; `path` = [Catégorie, Sous-catégorie].
 pub fn target_dir(path: &[String], s: &Settings, published: &str) -> PathBuf {
@@ -85,5 +98,14 @@ mod tests {
         assert_eq!(safe_name("Courage ! Leçon 1 : Dieu", &r), "Courage Leçon 1, Dieu");
         assert_eq!(safe_name("Évolution ou conception ? La peau", &r), "Évolution ou conception, La peau");
         assert_eq!(safe_name("Qui est Dieu ?", &r), "Qui est Dieu");
+    }
+    #[test]
+    fn targets() {
+        let m: Media = serde_json::from_str(r#"{"title": "Qui est Dieu ?", "files": [{"progressiveDownloadURL": "https://x/a/bhtv_F_02_r720P.mp4"}]}"#).unwrap();
+        let path = ["A".to_string(), "B".to_string()];
+        let mut s = Settings { dossier: "racine".into(), ..Default::default() };
+        assert_eq!(target(&m, &m.files[0], &path, &s), PathBuf::from("racine").join("Français").join("A, B").join("Qui est Dieu (bhtv_F_02_r720P).mp4"));
+        s.noms_origine = true;
+        assert_eq!(target(&m, &m.files[0], &path, &s), PathBuf::from("racine").join("bhtv_F_02_r720P.mp4"));
     }
 }

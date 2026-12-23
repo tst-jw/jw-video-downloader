@@ -5,7 +5,7 @@ use std::{fs, io::Read, path::{Path, PathBuf}, process::Command, sync::OnceLock,
 const LATEST: &str = "https://api.github.com/repos/tst-jw/jw-video-downloader/releases/latest";
 
 #[derive(Clone)]
-pub struct Release { pub version: String, pub notes: Vec<String>, url: String, size: u64 }
+pub struct Release { pub version: String, pub notes: Vec<(String, Vec<String>)>, url: String, size: u64 }
 
 /// L'historique d'une version publiée.
 const CHANGES: &str = "https://raw.githubusercontent.com/tst-jw/jw-video-downloader/";
@@ -30,15 +30,27 @@ pub fn check() -> Result<Option<Release>, String> {
     Ok(Some(Release { notes: news(&changes, crate::VERSION), version: latest.tag_name.trim_start_matches('v').into(), url: asset.browser_download_url, size: asset.size }))
 }
 
-/// Les lignes de l'historique plus récentes que `current`.
-fn news(changes: &str, current: &str) -> Vec<String> {
+/// Les versions de l'historique plus récentes que `current`, chacune avec ses lignes.
+fn news(changes: &str, current: &str) -> Vec<(String, Vec<String>)> {
     let mut newer = false;
-    let mut out = Vec::new();
+    let mut out: Vec<(String, Vec<String>)> = Vec::new();
     for line in changes.lines() {
-        if let Some(v) = line.strip_prefix("## ") { newer = numbers(v.trim()) > numbers(current); }
-        else if let (true, Some(l)) = (newer, line.strip_prefix("- ")) { out.push(l.trim().to_string()); }
+        if let Some(v) = line.strip_prefix("## ") {
+            // « 3.9.0 · 17/12/2026 » : la date ne fait pas partie du numéro.
+            let v = v.split(" · ").next().unwrap_or(v).trim();
+            newer = numbers(v) > numbers(current);
+            if newer { out.push((v.into(), Vec::new())); }
+        } else if let (true, Some(l), Some(last)) = (newer, line.strip_prefix("- "), out.last_mut()) { last.1.push(l.trim().to_string()); }
     }
+    out.retain(|(_, lines)| !lines.is_empty());
     out
+}
+
+/// Ce qu'il faut montrer au premier lancement après une mise à jour. `seen` : dernière version vue ;
+/// vide (réglages d'avant la 4.19.0) : seulement la version en cours, l'ancienne n'étant pas connue.
+pub fn whats_new(seen: &str) -> Vec<(String, Vec<String>)> {
+    let changes = include_str!("../CHANGELOG.md");
+    if seen.is_empty() { news(changes, "0").into_iter().filter(|(v, _)| v == crate::VERSION).collect() } else { news(changes, seen) }
 }
 
 /// Nom que prend le programme après une mise à jour ; il ne change plus ensuite.
@@ -119,9 +131,25 @@ mod tests {
 
     #[test]
     fn news_since() {
-        let text = "# Historique\n\n## 4.19.0\n- a\n- b\n\n## 4.18.1\n- c\n\n## 4.18.0\n- d\n";
-        assert_eq!(super::news(text, "4.18.0"), ["a", "b", "c"]);
+        let text = "# Historique\n\n## 4.19.0\n- a\n- b\n\n## 4.18.1\n- c\n\n## 4.18.0\n- d\n\n## 3.9.0 · 17/12/2026\n- e\n";
+        let group = |v: &str, lines: &[&str]| (v.to_string(), lines.iter().map(|l| l.to_string()).collect::<Vec<_>>());
+        assert_eq!(super::news(text, "4.18.0"), [group("4.19.0", &["a", "b"]), group("4.18.1", &["c"])]);
         assert!(super::news("", "4.18.0").is_empty());
+        // Le vrai fichier : la version en cours est annoncée, les versions PowerShell jamais.
+        let real = include_str!("../CHANGELOG.md");
+        let found = super::news(real, "4.18.0");
+        assert!(found.iter().any(|(v, lines)| v == crate::VERSION && !lines.is_empty()));
+        assert!(found.iter().all(|(v, _)| super::numbers(v) > super::numbers("4.18.0")));
+        assert!(super::news(real, crate::VERSION).is_empty());
+    }
+
+    #[test]
+    fn whats_new_once() {
+        let versions = |seen: &str| super::whats_new(seen).into_iter().map(|x| x.0).collect::<Vec<_>>();
+        assert_eq!(versions(""), [crate::VERSION]);
+        assert!(versions(crate::VERSION).is_empty());
+        let list = versions("4.17.1");
+        assert!(list.contains(&crate::VERSION.to_string()) && list.contains(&"4.18.0".to_string()) && !list.contains(&"4.17.1".to_string()));
     }
 
     #[test]

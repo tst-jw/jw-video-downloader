@@ -4,12 +4,22 @@
 
 Bienvenue dans JW Video Downloader. Ce guide explique, pas à pas et simplement, toutes les actions de l'application.
 
-### Pour commencer
+### Au premier lancement, trois étapes
 
-1. Au tout premier lancement, choisissez le **dossier racine** : c'est là que seront rangées toutes vos vidéos. Gardez le dossier proposé ou prenez-en un autre avec **Parcourir…**, puis cliquez sur **Utiliser ce dossier**. Ce choix est gardé pour les versions suivantes.
-2. Ouvrez **Paramètres › Paramètres…** (**Ctrl+,**), onglet **Téléchargement**, choisissez la **qualité** (720p est conseillée), puis cliquez sur **Enregistrer**.
-3. Choisissez la langue des vidéos avec le bouton **Langue : …**, en haut de la fenêtre. Chaque langue a son propre dossier sous le dossier racine.
-4. **Cochez** des vidéos, puis cliquez sur **Télécharger la sélection** (**Ctrl+D**).
+1. **Dossier racine** : l'endroit où seront toutes vos vidéos. Gardez le dossier proposé (« Vidéos jw.org », dans Téléchargements) ou prenez-en un autre avec **Parcourir…**. Évitez le dossier de vidéos de JW Library.
+2. **Rangement** : par défaut, un dossier « Catégorie, Sous-catégorie ». Quatre autres choix sont proposés, avec un exemple.
+3. **Téléchargement** : la qualité (720p conseillée). Les sous-titres dans un fichier séparé et la catégorie « Audiodescription » sont désactivés ; activez-les si vous les voulez. Rien n'est téléchargé à ce moment-là.
+
+### Changer d'avis plus tard
+
+Tout se modifie dans **Paramètres** (**Ctrl+,**). Si vous changez le rangement ou les noms des fichiers, l'application propose d'analyser vos vidéos, puis montre la liste des changements à valider. L'analyse porte sur la langue choisie : pour une autre langue, changez de langue puis relancez-la.
+
+Si vous activez les sous-titres dans un fichier séparé, elle propose de télécharger en une seule fois ceux des vidéos déjà présentes.
+
+### Ensuite
+
+1. Choisissez la langue des vidéos avec le bouton **Langue : …**, en haut de la fenêtre. Chaque langue a son propre dossier sous le dossier racine.
+2. **Cochez** des vidéos, puis cliquez sur **Télécharger la sélection** (**Ctrl+D**).
 
 ### Si le dossier racine devient introuvable
 
@@ -178,6 +188,27 @@ Cette fonction vous montre ce qui vient d'être publié sur jw.org.
 
 Au démarrage, l'application peut vous poser la question toute seule. Une fenêtre propose **Oui**, **Non** ou **Ne plus demander**. Ce choix se règle dans **Paramètres › Général**.
 
+## 💾 | Tout garder hors ligne
+
+Vous pouvez télécharger toutes les vidéos de jw.org et les garder sur un disque. Elles restent disponibles en cas de coupure d'internet, chez vous ou dans le monde.
+
+### Place nécessaire (vidéos en français, mesuré le 23/12/2026)
+
+- **1080p** : 315 Go sans audiodescription, 404 Go avec.
+- **720p** (conseillée) : 300 Go sans audiodescription, 372 Go avec.
+- **480p** : 183 Go sans audiodescription, 225 Go avec.
+- **360p** : 105 Go sans audiodescription, 128 Go avec.
+- **240p** : 56 Go sans audiodescription, 68 Go avec.
+
+Cela fait 3 297 vidéos sans audiodescription, 4 077 avec. Toutes les vidéos n'existent pas en 1080p : la qualité juste en dessous est alors comptée. C'est pourquoi le total est proche de celui du 720p.
+
+**Prévoyez un disque de 500 Go** par langue : de nouvelles vidéos paraissent régulièrement.
+
+### Comment faire ?
+
+1. Cliquez sur **Tout cocher**, au-dessus des catégories.
+2. Cliquez sur **Télécharger la sélection** (**Ctrl+D**). La taille et la place libre sont affichées avant de commencer. Vous pouvez arrêter et reprendre plus tard.
+
 ## 📂 | Analyser le dossier racine
 
 Cette fonction met de l'ordre dans les vidéos que vous avez déjà. **Cliquez sur Analyser le dossier racine** (**Ctrl+R**).
@@ -221,6 +252,23 @@ Sous l'arbre des catégories, la partie **Vidéos à part** regroupe les fichier
 - Après un contrôle : **Mises à jour sur jw.org**, **Abîmées** et **Incomplètes**.
 
 **Cliquez sur une ligne** pour afficher la liste de ces fichiers à droite. Pour chaque vidéo, les colonnes **Durée**, **Qualité**, **Taille**, **Modifiée le**, **Créée le** et **Album** sont lues dans les propriétés du fichier, comme dans « Détails » de Windows. Les deux dates sont celles du fichier sur votre disque : la date de création est celle où il est arrivé sur votre ordinateur, la date de modification est souvent bien plus ancienne. Cliquez sur le titre d'une colonne pour trier. **Cliquez sur Retour à la liste des vidéos** pour revenir. Le bord de cette partie se fait glisser pour l'agrandir.
+
+## 📘 | Avec JW Library
+
+### Gardez deux dossiers séparés
+
+Il est déconseillé de choisir comme dossier racine celui où JW Library garde ses vidéos (en général « Vidéos\JW Library »). JW Library gère elle-même ses fichiers : les renommer ou les déplacer l'empêcherait de les retrouver.
+
+### Si vous choisissez quand même ce dossier
+
+- N'utilisez pas les options de **renommage**.
+- N'utilisez pas le **classement par dossiers**.
+
+L'application reconnaît ce dossier et vous prévient. Avec **Garder ce dossier**, elle désactive les deux : les fichiers gardent leur nom jw.org, sans sous-dossier. Ce réglage se retrouve dans **Paramètres › Dossiers**, sous le nom **Garder les fichiers tels quels**.
+
+### Pour voir ces vidéos dans JW Library
+
+Une vidéo téléchargée ici n'apparaît pas toute seule comme téléchargée dans JW Library. Cliquez sur le **petit nuage** de la vidéo pour qu'elle soit prise en charge. Il faut le faire **pour chaque vidéo, séparément**.
 
 ## 📜 | Activité
 
@@ -383,7 +431,7 @@ Le thème (**Comme Windows**, **Clair** ou **Sombre**) et la langue se changent 
 
 Tous les boutons portent une petite icône ronde (bleue ; rouge pour une suppression définitive, violette pour Whisper), et le menu du clic droit est compact.
 
-Les fichiers déjà présents ne changent de nom ou de dossier qu'après une analyse que vous validez.
+Les fichiers déjà présents ne changent de nom ou de dossier qu'après une analyse que vous validez. L'application propose cette analyse quand vous enregistrez un nouveau rangement ou de nouvelles règles de noms.
 
 ## ⌨ | Raccourcis clavier
 
@@ -432,7 +480,7 @@ Le menu **Aide** contient :
 - **Guide** (**F1**), **Site jw.org** et **Afficher le journal (activités)**.
 - **Historique des versions**.
 - **Signaler un bug ou proposer une amélioration…** : cela passe uniquement par GitHub.
-- **Rechercher une mise à jour** : une fenêtre donne toujours le résultat. Si une version existe, **cliquez sur Installer et redémarrer**.
+- **Rechercher une mise à jour** : une fenêtre donne toujours le résultat. Si une version existe, **cliquez sur Installer et redémarrer**. Les nouveautés sont affichées avant l'installation, puis une fois au premier lancement de la nouvelle version (**Quoi de neuf**).
 - **Nom du programme** : le fichier à télécharger s'appelle « jw-video-downloader.exe » et garde ce nom. Un ancien fichier avec un numéro de version (« jw-video-downloader_4.17.0.exe ») prend ce nom à sa prochaine mise à jour ; recréez alors vos raccourcis. Un nom que vous avez choisi n'est pas modifié, et un fichier « jw-video-downloader.exe » déjà présent dans le dossier n'est jamais remplacé. La version est affichée dans la barre de titre.
 - **À propos**.
 

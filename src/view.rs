@@ -596,6 +596,8 @@ impl eframe::App for App {
         if self.ui.root.is_some() {
             egui::CentralPanel::default().frame(egui::Frame::none().fill(theme::ground(ctx))).show(ctx, |_| {});
             self.root_window(ctx);
+            // « En savoir plus » de la première étape.
+            crate::guide::window(ctx, &mut self.ui.manual, &mut self.ui.guide_page);
             return;
         }
         self.shortcuts(ctx);

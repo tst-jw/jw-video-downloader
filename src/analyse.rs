@@ -237,6 +237,7 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
     let mut keeper: HashMap<String, PathBuf> = HashMap::new();
     let mut targets: HashSet<String> = HashSet::new();
     for (file, key, f, how) in found {
+        if s.noms_origine { ok += 1; subtitle_row(&mut rows, s, &c.media[&key].title, &f, &file, &file); continue; }
         let id = format!("{key}|{}", catalog::orig_code(&f.url));
         let base = file.file_name().unwrap_or_default().to_owned();
         if let Some(first) = keeper.get(&id) {
@@ -323,12 +324,22 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
                 actionable: !dest.exists(), checked: !dest.exists(), src: file, dest, job: None, orphan: None });
         }
     }
-    for dir in emptied(&root, &rows) {
+    if s.noms_origine { keep_in_place(&mut rows); }
+    else { for dir in emptied(&root, &rows) {
         rows.push(Proposal { kind: "Dossier vide", src: dir, dest: PathBuf::new(), actionable: true, checked: true,
             why: t("Dossier vide après le rangement : il sera supprimé.").into(), job: None, orphan: None });
-    }
+    } }
     let summary = tf("{0} vidéo(s) analysée(s), {1} déjà en ordre, {2} proposition(s), {3} téléchargement(s) interrompu(s).", &[&total, &ok, &rows.len(), &parts]);
     Ok(Report { title: "Analyse du dossier : propositions", root, rows, summary, seen: total })
+}
+
+/// Dossier de JW Library gardé : aucun renommage ni déplacement. Les vidéos retirées ou non reconnues sont seulement signalées.
+pub fn keep_in_place(rows: &mut Vec<Proposal>) {
+    rows.retain(|r| r.job.is_some() || ["Incomplète", "Retirée de jw.org", "Non reconnue"].contains(&r.kind));
+    for r in rows.iter_mut().filter(|r| r.job.is_none()) {
+        (r.actionable, r.checked, r.orphan, r.dest) = (false, false, None, PathBuf::new());
+        if r.kind == "Retirée de jw.org" { r.why = t("Elle n'est plus sur jw.org.").into(); }
+    }
 }
 
 /// Dossiers qui seront vides une fois les lignes appliquées, les plus profonds d'abord.
@@ -440,6 +451,14 @@ pub fn apply(report: &Report, lang: &str) -> (String, Vec<Job>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn in_place() {
+        let mut rows: Vec<Proposal> = ["Renommer", "Doublon", "Conflit", "Autre langue", "Retirée de jw.org", "Incomplète"].into_iter()
+            .map(|k| Proposal { actionable: true, checked: true, ..Proposal::info(k, "a.mp4".into(), String::new()) }).collect();
+        keep_in_place(&mut rows);
+        assert_eq!(rows.iter().map(|r| r.kind).collect::<Vec<_>>(), ["Retirée de jw.org", "Incomplète"]);
+        assert!(rows.iter().all(|r| !r.actionable && !r.checked));
+    }
     #[test]
     fn dates() {
         assert_eq!(split_date("Titre (jwb-1_F_04_r720P) (2026-12-21)"), ("Titre (jwb-1_F_04_r720P)", Some("2026-12-21")));

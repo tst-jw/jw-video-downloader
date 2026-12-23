@@ -9,8 +9,16 @@
 - Confirmation du téléchargement : nombre de fichiers, taille, espace libre et ce qu'il restera sur le disque.
 - Télécharger un lien jw.org : chaque lien collé est vérifié et dit ce qu'il donne.
 - Suppression : la liste des fichiers et leur taille totale avant de confirmer.
-- Mise à jour : les nouveautés de la nouvelle version sont affichées avant de l'installer.
+- Mise à jour : les nouveautés sont affichées avant de l'installer, version par version si vous en avez sauté plusieurs.
+- « Quoi de neuf » : au premier lancement après une mise à jour, une fenêtre montre une seule fois ce qui a changé.
 - Guide et historique des versions : sommaire dans le panneau bleu, texte en cartes.
+- Premier démarrage en trois étapes : dossier racine, rangement (cinq choix, avec un exemple), puis qualité, sous-titres et audiodescription. Rien n'est téléchargé à ce moment-là. Pour une nouvelle installation, l'audiodescription est désactivée ; vos réglages actuels ne changent pas.
+- JW Library : l'application prévient si le dossier choisi semble être celui de JW Library. Si vous le gardez, les fichiers gardent leur nom jw.org et l'analyse ne propose plus de les renommer ni de les déplacer.
+- Après un changement de rangement ou de noms des fichiers, l'application propose d'analyser les vidéos déjà présentes, puis montre la liste des changements à valider.
+- Quand vous activez les sous-titres dans un fichier séparé, l'application propose de télécharger en une seule fois ceux qui manquent aux vidéos déjà présentes.
+- À propos : bouton « Profil GitHub ».
+- Historique : les 18 versions PowerShell, de la 1.0.0 à la 3.9.0, sont ajoutées en résumé.
+- Guide : nouvelles sections « Avec JW Library » et « Tout garder hors ligne », avec la place nécessaire pour chaque qualité.
 
 ## 4.18.0
 - Nouveau design : fond bleu très clair, contenu dans deux cartes (la partie gauche en gris très clair), bouton principal bien visible avec le nombre de vidéos cochées.
@@ -223,3 +231,63 @@
 - Analyse du dossier racine avec propositions ; rien n'est supprimé.
 - Sélection par l'arbre, téléchargements en parallèle avec reprise, limite de vitesse, sous-titres .srt ou .vtt, journal.
 - Langues, catalogue jw.org, arbre à cases et liste des vidéos.
+
+## 3.9.0 · 17/12/2026
+- Export des vidéos retirées de jw.org ou non reconnues.
+- Boutons renommés et mieux placés.
+
+## 3.8.1 · 17/12/2026
+- Recherche des nouvelles vidéos proposée à chaque lancement.
+- Titre lu directement dans le fichier vidéo.
+
+## 3.8.0 · 17/12/2026
+- Choix du rangement, avec aperçu.
+- Vidéos retirées ou non reconnues mises de côté.
+- Colonne « Sous-titres ».
+
+## 3.7.0 · 17/12/2026
+- Couleurs dans les catégories, nouvelles vidéos au démarrage, contrôle des fichiers, recherche dans tout jw.org, limite de vitesse.
+
+## 3.6.2 · 17/12/2026
+- Exports dans l'ordre de jw.org.
+
+## 3.6.1 · 17/12/2026
+- Correction d'une erreur qui bloquait l'export.
+
+## 3.6.0 · 17/12/2026
+- Export des vidéos réellement présentes dans le dossier racine.
+
+## 3.5.0 · 17/12/2026
+- Fenêtre d'export : choix des vidéos, PDF plus clair, format Excel.
+
+## 3.4.1 · 17/12/2026
+- L'ordre de jw.org est gardé quand on coche une sous-catégorie.
+
+## 3.4.0 · 17/12/2026
+- Numéro de version visible, historique, affichage de toutes les vidéos cochées.
+
+## 3.3.0 · 17/12/2026
+- Réglage pour inclure ou non la catégorie « Audiodescription ».
+
+## 3.2.0 · 17/12/2026
+- Sous-titres dans un fichier séparé, .srt ou .vtt.
+
+## 3.1.0 · 17/12/2026
+- Un clic sur le titre d'une vidéo présente l'ouvre.
+- Fenêtres plus grandes.
+
+## 3.0.1 · 17/12/2026
+- Correction : l'outil ne démarrait plus.
+
+## 3.0.0 · 17/12/2026
+- Fenêtre Paramètres, analyse du dossier, règles de noms, tri par colonne, couleurs des états.
+
+## 2.0.0 · 16/12/2026
+- Nouveau nom « JW Video Downloader ».
+- Choix de la langue, cases à cocher, reprise des téléchargements, liste en PDF.
+
+## 1.1.0 · 15/12/2026
+- Le nom d'origine est ajouté au titre dans le nom du fichier.
+
+## 1.0.0 · 15/12/2026
+- Première version, « JW Téléchargeur » : catégories de jw.org, liens collés, choix de la qualité.

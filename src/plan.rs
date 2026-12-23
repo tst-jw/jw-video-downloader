@@ -1,7 +1,7 @@
 //! Parcours des catégories et préparation de la liste des téléchargements.
 use crate::i18n::{t, tf};
-use crate::{api::{self, Media}, download::Job, names, present, settings::Settings};
-use std::{collections::HashSet, path::Path, sync::atomic::{AtomicBool, Ordering}};
+use crate::{after::Subs, analyse, api::{self, Media}, catalog::{self, Catalog}, convert, download::Job, names, present, settings::Settings};
+use std::{collections::{HashMap, HashSet}, path::Path, sync::atomic::{AtomicBool, Ordering}};
 
 /// Une branche cochée (ou partiellement cochée) de l'arbre.
 pub struct Pick { pub key: String, pub path: Vec<String>, pub container: bool }
@@ -48,10 +48,49 @@ pub fn jobs(s: &Settings, videos: Vec<(Media, Vec<String>)>) -> Vec<Job> {
         let sub_url = f.subtitles.as_ref().map(|x| x.url.clone()).filter(|u| s.sous_titres_fichier && !u.is_empty());
         let found = present::find(&index, &f.url, f.filesize);
         let subs_only = found.is_some();
-        let target = found.map(Path::to_path_buf).unwrap_or_else(||
-            s.lang_root().join(names::target_dir(&path, s, &m.published)).join(names::target_name(&m, f, &s.regles)));
+        let target = found.map(Path::to_path_buf).unwrap_or_else(|| names::target(&m, f, &path, s));
         if subs_only && (sub_url.is_none() || target.with_extension(&s.format_sous_titres).exists()) { continue; }
         jobs.push(Job { title: m.title.clone(), category: path.join(", "), url: f.url.clone(), size: f.filesize, target, sub_url, subs_only, replace: false, old: None });
     }
     jobs
+}
+
+/// Les vidéos du dossier racine sans sous-titres à côté, alors que jw.org en propose.
+pub fn missing_subs(s: &Settings, c: &Catalog) -> Subs {
+    let by_code: HashMap<String, _> = c.media.values().flat_map(|m| m.files.iter().map(move |f| (catalog::orig_code(&f.url), (m, f)))).collect();
+    let mut out = Subs::default();
+    for (stem, files) in present::scan(&s.dossier) {
+        let Some((m, f)) = analyse::codes(&stem).iter().find_map(|x| by_code.get(&x.to_lowercase())).copied() else { continue };
+        for (size, target) in files {
+            if f.filesize > 0 && f.filesize != size { continue; }
+            out.present += 1;
+            if convert::subtitle_of(&target).is_some() { out.have += 1; continue; }
+            let Some(url) = f.subtitles.as_ref().map(|x| x.url.clone()).filter(|u| !u.is_empty()) else { out.none += 1; continue };
+            let category = c.paths(&m.key).first().map_or(String::new(), |p| p.join(", "));
+            out.jobs.push(Job { title: m.title.clone(), category, url: f.url.clone(), size: f.filesize, target, sub_url: Some(url), subs_only: true, replace: false, old: None });
+        }
+    }
+    out.jobs.sort_by(|a, b| a.target.cmp(&b.target));
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn subtitles() {
+        let dir = std::env::temp_dir().join(format!("jw-subs-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("Français")).unwrap();
+        let media = |key: &str, code: &str, sub: &str| -> Media { serde_json::from_str(&format!(
+            r#"{{"title": "{key}", "languageAgnosticNaturalKey": "{key}", "files": [{{"progressiveDownloadURL": "https://x/{code}.mp4", "filesize": 3, "subtitles": {{"url": "{sub}"}}}}]}}"#)).unwrap() };
+        let list = [media("a", "bhtv_F_01_r720P", "https://x/1.vtt"), media("b", "bhtv_F_02_r720P", "https://x/2.vtt"), media("c", "bhtv_F_03_r720P", ""), media("d", "bhtv_F_04_r720P", "https://x/4.vtt")];
+        for n in ["A (bhtv_F_01_r720P)", "B (bhtv_F_02_r720P)", "C (bhtv_F_03_r720P)"] { std::fs::write(dir.join("Français").join(format!("{n}.mp4")), "abc").unwrap(); }
+        std::fs::write(dir.join("Français").join("B (bhtv_F_02_r720P).srt"), "x").unwrap();
+        let c = Catalog { media: list.into_iter().map(|m| (m.key.clone(), m)).collect(), groups: vec![] };
+        let s = Settings { dossier: dir.to_string_lossy().into_owned(), ..Default::default() };
+        let r = missing_subs(&s, &c);
+        assert_eq!((r.present, r.have, r.none, r.jobs.len()), (3, 1, 1, 1));
+        assert!(r.jobs[0].subs_only && r.jobs[0].title == "a");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 }

@@ -103,9 +103,17 @@ pub struct Panels {
     /// (amélioration plutôt que bug, message)
     pub(crate) feedback: Option<(bool, String)>,
     pub(crate) backup: Option<Settings>,
+    /// Paramètres : le nouveau dossier racine semble être celui de JW Library, question en cours.
+    pub(crate) library: bool,
+    pub(crate) reorder: Option<crate::after::Reorder>,
+    pub(crate) subs: Option<crate::after::Subs>,
+    /// Montrer les propositions dès la fin de l'analyse (demandée depuis la question ci-dessus).
+    pub(crate) show_report: bool,
     pub(crate) sample: String,
     pub(crate) notice: Option<Notice>,
     pub(crate) links: Option<String>,
+    /// Nouveautés à montrer au premier lancement après une mise à jour (vide : aucune).
+    pub(crate) whats_new: Vec<(String, Vec<String>)>,
     pub(crate) history: bool,
     /// Type de proposition affiché seul (None : tous).
     pub(crate) report_kind: Option<&'static str>,
@@ -442,6 +450,7 @@ impl App {
         self.begin_activity("Analyse", t("Analyse du dossier racine"));
         self.report = None;
         self.ui.report_open = false;
+        self.ui.show_report = false;
         self.task(|s, cancel, send| send(Msg::Analysis(analyse::analyse(&s, &cancel, &|t| send(Msg::Status(t))))));
     }
 
@@ -450,6 +459,7 @@ impl App {
         self.reread();
         self.report = None;
         self.ui.report_open = false;
+        self.ui.show_report = false;
         self.task(|s, cancel, send| {
             let status = |t| send(Msg::Status(t));
             send(Msg::Analysis(Catalog::load(&s, true, &cancel, &status).and_then(|c| verify::check(&s, &c, true, &cancel, &status))));
@@ -460,6 +470,7 @@ impl App {
         self.begin_activity("Nouveautés", t("Recherche des nouvelles vidéos"));
         self.report = None;
         self.ui.report_open = false;
+        self.ui.show_report = false;
         self.ui.news_startup = startup;
         self.task(|s, cancel, send| {
             let status = |t| send(Msg::Status(t));
