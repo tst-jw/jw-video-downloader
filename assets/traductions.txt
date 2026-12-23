@@ -2,6 +2,7 @@
 Titre¦Title¦Título¦Título¦Titel¦Titolo¦Titel
 Abréviation¦Code¦Abreviatura¦Abreviatura¦Kürzel¦Sigla¦Afkorting
 Catégorie¦Category¦Categoría¦Categoria¦Kategorie¦Categoria¦Categorie
+Titre et catégorie¦Title and category¦Título y categoría¦Título e categoria¦Titel und Kategorie¦Titolo e categoria¦Titel en categorie
 Durée¦Duration¦Duración¦Duração¦Dauer¦Durata¦Duur
 Publiée le¦Published¦Publicado¦Publicado em¦Veröffentlicht¦Pubblicato¦Gepubliceerd
 Taille¦Size¦Tamaño¦Tamanho¦Größe¦Dimensione¦Grootte

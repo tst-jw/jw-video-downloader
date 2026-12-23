@@ -543,29 +543,32 @@ impl App {
             panel::tiles(ui, &[(news.since_visit.to_string(), t("depuis votre dernière visite")), (news.changed.to_string(), t("mises à jour dans votre dossier"))]);
             card(ui, "", |ui| {
                 let height = (ui.available_height() - 52.0).max(80.0);
-                egui::ScrollArea::horizontal().auto_shrink([false, false]).show(ui, |ui| {
-                    ui.style_mut().interaction.selectable_labels = false;
-                    ui.spacing_mut().item_spacing.y = 0.0;
-                    theme::table(ui);
-                    // La place qui reste est partagée entre le titre et la catégorie.
-                    let left = (ui.available_width() - 82.0 - 106.0 - 158.0 - 4.0 * ui.spacing().item_spacing.x).max(140.0);
-                    let spare = ((left - 260.0) / 2.0).max(0.0);
-                    let title = left - spare;
-                    let mut table = TableBuilder::new(ui).max_scroll_height(height).min_scrolled_height(height).striped(true).resizable(true)
-                        .cell_layout(egui::Layout::left_to_right(egui::Align::Center));
-                    for width in [82.0, 106.0, title, 158.0 + spare] { table = table.column(Column::initial(width).at_least(60.0).clip(true)); }
-                    table.header(28.0, |mut header| {
-                        for name in ["Publiée le", "Mise à jour le", "Titre", "Catégorie"] { header.col(|ui| { theme::header_cell(ui); ui.add(egui::Label::new(theme::bold(ui, t(name))).selectable(false)); }); }
+                ui.style_mut().interaction.selectable_labels = false;
+                ui.spacing_mut().item_spacing.y = 0.0;
+                theme::table(ui);
+                // Largeurs fixes pour les dates, tout le reste au titre. Pas de colonnes réglables :
+                // à la première image de la fenêtre, egui les réduirait à la largeur des en-têtes et les garderait ainsi.
+                TableBuilder::new(ui).max_scroll_height(height).min_scrolled_height(height).striped(true)
+                    .cell_layout(egui::Layout::left_to_right(egui::Align::Center))
+                    .column(Column::exact(88.0)).column(Column::exact(108.0)).column(Column::remainder().clip(true))
+                    .header(28.0, |mut header| {
+                        for name in ["Publiée le", "Mise à jour le", "Titre et catégorie"] { header.col(|ui| { theme::header_cell(ui); ui.add(egui::Label::new(theme::bold(ui, t(name))).selectable(false)); }); }
                     }).body(|body| {
-                        body.rows(25.0, shown.len(), |mut line| {
+                        body.rows(42.0, shown.len(), |mut line| {
                             let (m, path) = &news.list[shown[line.index()]];
                             line.col(|ui| { if m.published.len() >= 10 { ui.label(api::fr_date(&m.published)); } });
                             line.col(|ui| { if let Some(d) = m.updated() { ui.label(api::fr_date(&d)); } });
-                            line.col(|ui| { ui.add(egui::Label::new(&m.title).truncate()); });
-                            line.col(|ui| { ui.add(egui::Label::new(path.join(", ")).truncate()); });
+                            line.col(|ui| {
+                                ui.vertical(|ui| {
+                                    ui.add_space(3.0);
+                                    ui.add(egui::Label::new(&m.title).truncate());
+                                    let category = path.join(", ");
+                                    let grey = egui::RichText::new(category).size(12.5).color(theme::tone(ui, theme::Tone::Muted));
+                                    ui.add(egui::Label::new(grey).truncate());
+                                });
+                            });
                         });
                     });
-                });
             });
         }, |ui| { close = close_button(ui); show = theme::primary(ui, has_shown, Icon::Eye, t("Les afficher dans la liste")).clicked(); });
         (news.days, news.updated_only) = (days, only);
