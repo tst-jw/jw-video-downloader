@@ -464,7 +464,7 @@ Voici la liste complète.
 
 ## ⚖ | Conditions d'utilisation de jw.org
 
-Ce type de logiciel est permis par jw.org. Ses **conditions d'utilisation** (https://www.jw.org/fr/conditions-d-utilisation/) autorisent de regarder et de télécharger les vidéos et les publications pour un **usage personnel et non commercial**. Elles précisent que cela « n'interdit pas la diffusion d'applications gratuites et non commerciales conçues pour télécharger des fichiers électroniques depuis la partie publique du site, par exemple des fichiers EPUB, PDF, MP3 et MP4 ».
+Ce type de logiciel est permis par jw.org. Ses [conditions d'utilisation](https://www.jw.org/fr/conditions-d-utilisation/#link2) autorisent de regarder et de télécharger les vidéos et les publications pour un **usage personnel et non commercial**. Elles précisent que cela « n'interdit pas la diffusion d'applications gratuites et non commerciales conçues pour télécharger des fichiers électroniques depuis la partie publique du site, par exemple des fichiers EPUB, PDF, MP3 et MP4 ».
 
 En résumé :
 

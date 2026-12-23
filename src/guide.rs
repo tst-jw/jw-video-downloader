@@ -36,6 +36,32 @@ fn rich(ui: &egui::Ui, text: &str, size: f32, indent: f32) -> LayoutJob {
     job
 }
 
+/// « avant [texte](adresse) après » -> les quatre morceaux.
+fn link(line: &str) -> Option<(&str, &str, &str, &str)> {
+    let (before, rest) = line.split_once('[')?;
+    let (label, rest) = rest.split_once("](")?;
+    let (url, after) = rest.split_once(')')?;
+    Some((before, label, url, after))
+}
+
+/// Un paragraphe, avec son lien cliquable s'il en a un.
+fn paragraph(ui: &mut egui::Ui, line: &str) {
+    let Some((before, label, url, after)) = link(line) else {
+        let job = rich(ui, line, 15.0, 0.0);
+        ui.add(egui::Label::new(job).wrap());
+        return;
+    };
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = 0.0;
+        let job = rich(ui, before, 15.0, 0.0);
+        ui.add(egui::Label::new(job).wrap());
+        let text = theme::bold(ui, label).size(15.0).line_height(Some(15.0 * 1.45)).color(ui.visuals().hyperlink_color).underline();
+        if ui.link(text).on_hover_text(url).clicked() { crate::win::open_url(url); }
+        let job = rich(ui, after, 15.0, 0.0);
+        ui.add(egui::Label::new(job).wrap());
+    });
+}
+
 /// Icône ronde et groupe d'une section, d'après l'icône de GUIDE.md. Le groupe est donné par sa première section.
 fn look(icon: &str) -> (Icon, &'static str) {
     match icon {
@@ -63,12 +89,10 @@ fn part(ui: &mut egui::Ui, lines: &[String]) {
             ui.horizontal_top(|ui| {
                 if let Some((n, _)) = mark { theme::pill(ui, &n.to_string(), theme::Tone::Link, false); }
                 else { ui.add_space(4.0); ui.label(egui::RichText::new("•").size(15.0).color(ui.visuals().hyperlink_color)); }
-                let job = rich(ui, text, 15.0, 0.0);
-                ui.add(egui::Label::new(job).wrap());
+                paragraph(ui, text);
             });
         } else {
-            let job = rich(ui, line, 15.0, 0.0);
-            ui.add(egui::Label::new(job).wrap());
+            paragraph(ui, line);
         }
     });
 }
@@ -104,6 +128,12 @@ pub fn window(ctx: &egui::Context, open: &mut bool, page: &mut usize) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn links() {
+        assert_eq!(super::link("a [b](https://c) d"), Some(("a ", "b", "https://c", " d")));
+        assert_eq!(super::link("Fichier [F] seul"), None);
+    }
+
     #[test]
     fn parsed() {
         let s = super::sections();
