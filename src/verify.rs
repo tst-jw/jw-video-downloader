@@ -114,5 +114,5 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
         if filed_replaced > 0 { summary.push('\n'); summary.push_str(&tf("• {0} ancienne(s) version(s), dans « _Remplacées »", &[&filed_replaced])); }
     }
     if cancel.load(Ordering::Relaxed) { summary.push('\n'); summary.push_str(t("Contrôle interrompu : le bilan est incomplet.")); }
-    Ok(Report { title: "Contrôle de mes fichiers", root, rows, summary })
+    Ok(Report { title: "Contrôle de mes fichiers", root, rows, summary, seen: total })
 }

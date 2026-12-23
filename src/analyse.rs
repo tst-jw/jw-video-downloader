@@ -30,7 +30,9 @@ pub struct Proposal {
     pub orphan: Option<(&'static str, String)>,
 }
 
-pub struct Report { pub title: &'static str, pub root: PathBuf, pub rows: Vec<Proposal>, pub summary: String }
+pub struct Report { pub title: &'static str, pub root: PathBuf, pub rows: Vec<Proposal>, pub summary: String,
+    /// Nombre de vidéos vérifiées.
+    pub seen: usize }
 
 /// Nom sans la date « (2026-12-21) » ajoutée à la fin des vidéos remplacées.
 fn split_date(stem: &str) -> (&str, Option<&str>) {
@@ -326,7 +328,7 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
             why: t("Dossier vide après le rangement : il sera supprimé.").into(), job: None, orphan: None });
     }
     let summary = tf("{0} vidéo(s) analysée(s), {1} déjà en ordre, {2} proposition(s), {3} téléchargement(s) interrompu(s).", &[&total, &ok, &rows.len(), &parts]);
-    Ok(Report { title: "Analyse du dossier : propositions", root, rows, summary })
+    Ok(Report { title: "Analyse du dossier : propositions", root, rows, summary, seen: total })
 }
 
 /// Dossiers qui seront vides une fois les lignes appliquées, les plus profonds d'abord.

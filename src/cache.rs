@@ -3,6 +3,7 @@
 //! dossier « Restauration » (il peut contenir des vidéos de l'utilisateur).
 use crate::i18n::{t, tf};
 use crate::icons::{Icon, Kind};
+use crate::panel::{self, card, card_with, hint, Look};
 use crate::{catalog::data_dir, extras, theme, whisper, App};
 use eframe::egui;
 use std::{fs, path::{Path, PathBuf}};
@@ -36,6 +37,9 @@ fn entry(title: &'static str, help: &'static str, folder: PathBuf, paths: Vec<Pa
     let size = paths.iter().map(|p| size_of(p)).sum();
     Entry { title, help, folder, paths, size, checked }
 }
+
+/// Nombre d'éléments sans conséquence, au début de la liste.
+const SAFE: usize = 4;
 
 fn entries() -> Vec<Entry> {
     let data = data_dir();
@@ -76,7 +80,7 @@ fn remove(paths: &[PathBuf]) -> usize {
 
 /// Lien cliquable vers un dossier.
 fn folder_link(ui: &mut egui::Ui, dir: &Path) {
-    let link = ui.add_enabled(dir.is_dir(), egui::Link::new(dir.display().to_string()));
+    let link = ui.add_enabled(dir.is_dir(), egui::Link::new(egui::RichText::new(extras::fold(&dir.display().to_string())).size(13.0)));
     if link.on_hover_text(t("Ouvrir ce dossier")).clicked() { extras::open(dir); }
 }
 
@@ -88,28 +92,39 @@ impl App {
         let idle = self.busy.is_none();
         let (mut go, mut close, mut open) = (false, false, true);
         let total: u64 = window.entries.iter().filter(|e| e.checked).map(|e| e.size).sum();
-        extras::shell(ctx, t("Vider le cache"), "cache", &mut open, true, |ui| {
-            ui.label(t("Cochez ce qu'il faut effacer. Les fichiers sont effacés tout de suite, sans passer par la corbeille."));
-            for e in &mut window.entries {
-                ui.add_space(6.0);
-                ui.add_enabled_ui(e.size > 0, |ui| {
-                    theme::checkbox(ui, &mut e.checked, theme::bold(ui, format!("{}  ({})", t(e.title), size_text(e.size))))
-                        .on_hover_text(t(e.help));
-                });
-                ui.label(egui::RichText::new(t(e.help)).weak());
-                folder_link(ui, &e.folder);
-            }
-            ui.add_space(8.0);
-            ui.separator();
-            ui.label(t("Toujours conservés : réglages, mémoire des vidéos, sous-titres générés, journaux et fichiers en attente de la corbeille."));
+        let look = Look { id: "cache", icon: Icon::Broom, title: t("Vider le cache"), head: t("Que faut-il effacer ?"), size: [912.0, 606.0], scroll: true };
+        panel::window(ctx, look, &mut open, |ui| {
+            panel::figure(ui, size_text(total), t("à libérer, effacés tout de suite, sans passer par la corbeille"));
+            panel::rule(ui);
+            panel::note(ui, t("Toujours conservés : réglages, mémoire des vidéos, sous-titres générés, journaux et fichiers en attente de la corbeille."));
             folder_link(ui, &data_dir());
             if let Some(local) = whisper::dir().parent() { folder_link(ui, local); }
-            if !window.message.is_empty() { ui.add_space(6.0); ui.label(theme::bold(ui, window.message.as_str())); }
-        }, |ui| extras::bottom_right(ui, |ui| {
+        }, |ui| {
+            if !window.message.is_empty() { card(ui, "", |ui| ui.label(theme::bold(ui, window.message.as_str()))); }
+            // Les deux derniers éléments servent encore à l'application.
+            let (safe, useful) = window.entries.split_at_mut(SAFE);
+            for (title, list) in [("Sans conséquence", safe), ("Utile : sera recréé ou téléchargé à nouveau", useful)] {
+                let size: u64 = list.iter().map(|e| e.size).sum();
+                card_with(ui, t(title), &size_text(size), |ui| for e in list {
+                    ui.horizontal(|ui| {
+                        ui.add_enabled_ui(e.size > 0, |ui| theme::checkbox(ui, &mut e.checked, theme::bold(ui, t(e.title))));
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| ui.label(size_text(e.size)));
+                    });
+                    ui.horizontal_top(|ui| {
+                        ui.add_space(20.0);
+                        ui.vertical(|ui| {
+                            ui.spacing_mut().item_spacing.y = 2.0;
+                            hint(ui, t(e.help));
+                            folder_link(ui, &e.folder);
+                        });
+                    });
+                });
+            }
+        }, |ui| {
             close = extras::close_button(ui);
             go = theme::button(ui, idle && total > 0, Icon::Broom, &tf("Effacer ({0})", &[&size_text(total)]), Kind::Danger)
                 .on_hover_text(t("Effacer les éléments cochés (impossible pendant un travail en cours)")).clicked();
-        }));
+        });
         if go {
             let paths: Vec<PathBuf> = window.entries.iter().filter(|e| e.checked).flat_map(|e| e.paths.clone()).collect();
             let left = remove(&paths);

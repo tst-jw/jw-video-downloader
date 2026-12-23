@@ -5,7 +5,10 @@ use std::{fs, io::Read, path::{Path, PathBuf}, process::Command, sync::OnceLock,
 const LATEST: &str = "https://api.github.com/repos/tst-jw/jw-video-downloader/releases/latest";
 
 #[derive(Clone)]
-pub struct Release { pub version: String, url: String, size: u64 }
+pub struct Release { pub version: String, pub notes: Vec<String>, url: String, size: u64 }
+
+/// L'historique d'une version publiée.
+const CHANGES: &str = "https://raw.githubusercontent.com/tst-jw/jw-video-downloader/";
 
 fn numbers(v: &str) -> Vec<u32> { v.trim_start_matches('v').split('.').map(|x| x.parse().unwrap_or(0)).collect() }
 
@@ -21,7 +24,21 @@ pub fn check() -> Result<Option<Release>, String> {
     let latest: Latest = serde_json::from_str(&text).map_err(|e| e.to_string())?;
     if numbers(&latest.tag_name) <= numbers(crate::VERSION) { return Ok(None); }
     let asset = latest.assets.into_iter().find(|a| a.name.ends_with(".exe")).ok_or_else(|| t("Cette version ne contient pas de programme.").to_string())?;
-    Ok(Some(Release { version: latest.tag_name.trim_start_matches('v').into(), url: asset.browser_download_url, size: asset.size }))
+    // Sans l'historique (réseau), la mise à jour est quand même proposée.
+    let changes = ureq::get(&format!("{CHANGES}{}/CHANGELOG.md", latest.tag_name)).set("User-Agent", "JW-Video-Downloader").timeout(Duration::from_secs(10)).call()
+        .ok().and_then(|r| r.into_string().ok()).unwrap_or_default();
+    Ok(Some(Release { notes: news(&changes, crate::VERSION), version: latest.tag_name.trim_start_matches('v').into(), url: asset.browser_download_url, size: asset.size }))
+}
+
+/// Les lignes de l'historique plus récentes que `current`.
+fn news(changes: &str, current: &str) -> Vec<String> {
+    let mut newer = false;
+    let mut out = Vec::new();
+    for line in changes.lines() {
+        if let Some(v) = line.strip_prefix("## ") { newer = numbers(v.trim()) > numbers(current); }
+        else if let (true, Some(l)) = (newer, line.strip_prefix("- ")) { out.push(l.trim().to_string()); }
+    }
+    out
 }
 
 /// Nom que prend le programme après une mise à jour ; il ne change plus ensuite.
@@ -99,6 +116,13 @@ pub fn install(r: &Release) -> Result<(), String> {
 mod tests {
     #[test]
     fn versions() { assert!(super::numbers("v4.10.0") > super::numbers("4.9.1")); }
+
+    #[test]
+    fn news_since() {
+        let text = "# Historique\n\n## 4.19.0\n- a\n- b\n\n## 4.18.1\n- c\n\n## 4.18.0\n- d\n";
+        assert_eq!(super::news(text, "4.18.0"), ["a", "b", "c"]);
+        assert!(super::news("", "4.18.0").is_empty());
+    }
 
     #[test]
     fn published_names() {

@@ -1,5 +1,17 @@
 # Historique
 
+## 4.19.0
+- Toutes les fenêtres : un panneau bleu à gauche dit où vous êtes (titre, résumé, onglets), et le contenu est dans des cartes blanches à droite.
+- Paramètres : sept onglets en trois groupes (Vidéos, Sous-titres, Application), une explication sous chaque réglage et des interrupteurs à la place des cases à cocher. Whisper a son propre onglet ; le cache est dans « Journal et ménage ».
+- Activité : une pastille de couleur par type d'opération, et le résumé de la dernière opération dans le panneau bleu.
+- Analyse et contrôle : les propositions sont groupées en cartes ; un clic dans le panneau bleu n'en montre qu'un type.
+- Nouvelles vidéos : fenêtre plus grande, dates entières, nombre de vidéos pour chaque période.
+- Confirmation du téléchargement : nombre de fichiers, taille, espace libre et ce qu'il restera sur le disque.
+- Télécharger un lien jw.org : chaque lien collé est vérifié et dit ce qu'il donne.
+- Suppression : la liste des fichiers et leur taille totale avant de confirmer.
+- Mise à jour : les nouveautés de la nouvelle version sont affichées avant de l'installer.
+- Guide et historique des versions : sommaire dans le panneau bleu, texte en cartes.
+
 ## 4.18.0
 - Nouveau design : fond bleu très clair, contenu dans deux cartes (la partie gauche en gris très clair), bouton principal bien visible avec le nombre de vidéos cochées.
 - Arbre des catégories : cases et lignes alignées, surlignage sur toute la largeur. La couleur (rouge, orange, vert) est dans une petite barre à côté d'un compteur, par exemple « 13 / 20 ».

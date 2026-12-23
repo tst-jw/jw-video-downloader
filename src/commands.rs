@@ -197,7 +197,7 @@ impl App {
         let top = ctx.memory(|m| m.layer_ids().filter(|l| m.areas().visible_last_frame(l) && WINDOWS.iter().any(|w| l.id == egui::Id::new(w))).last());
         let Some(top) = top else { return };
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape)) {
-            ctx.data_mut(|d| d.insert_temp(crate::extras::escape_id(), top.id));
+            ctx.data_mut(|d| d.insert_temp(crate::panel::escape_id(), top.id));
             ctx.request_repaint();
         }
     }

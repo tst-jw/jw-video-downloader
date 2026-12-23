@@ -77,10 +77,10 @@ Le Guide complet s'ouvre avec la touche **F1** ou **Aide › Guide** (texte dans
 - Interface en français, anglais, espagnol, portugais, allemand, italien et néerlandais.
 - Vidéos dans toutes les langues proposées par jw.org.
 - Une petite icône sur chaque bouton, menus compacts.
-- Un seul journal (CSV, TXT ou HTML) : vous choisissez son dossier, vous le convertissez d'un format à l'autre et vous pouvez le supprimer depuis Paramètres › Journal.
+- Un seul journal (CSV, TXT ou HTML) : vous choisissez son dossier, vous le convertissez d'un format à l'autre et vous pouvez le supprimer depuis Paramètres › Journal et ménage.
 - Filtre et recherche avec l'astérisque (« traduc* »), et touche Échap pour fermer les fenêtres.
 - Colonnes triables et redimensionnables, clic droit pour copier ou envoyer un lien (y compris JW Library).
-- « Vider le cache » (Paramètres > Téléchargement) : la taille et le dossier de chaque élément sont affichés avant d'effacer.
+- « Vider le cache » (Paramètres › Journal et ménage) : la taille et le dossier de chaque élément sont affichés avant d'effacer.
 
 ## ❓ Questions fréquentes
 
@@ -99,7 +99,7 @@ Relancez le même téléchargement : il reprend là où il s'était arrêté.
 <details>
 <summary><b>Où voir ce qui s'est passé ?</b></summary>
 
-« Aide > Afficher le journal » liste les téléchargements et les erreurs. Leur emplacement se choisit dans « Paramètres > Journal ».
+« Aide > Afficher le journal » liste les téléchargements et les erreurs. Leur emplacement se choisit dans « Paramètres › Journal et ménage ».
 </details>
 
 ## 🛡️ Windows affiche un avertissement ?

@@ -4,19 +4,20 @@
 
 Bienvenue dans JW Video Downloader. Ce guide explique, pas à pas et simplement, toutes les actions de l'application.
 
-Au tout premier lancement, l'application demande le **dossier racine** : c'est là que seront rangées toutes vos vidéos. Acceptez le dossier proposé ou prenez-en un autre avec **Parcourir…**, puis cliquez sur **Utiliser ce dossier**. Ce choix est gardé pour les versions suivantes.
+### Pour commencer
 
-Si ce dossier devient introuvable (disque débranché, dossier renommé), l'application le signale au démarrage : **Réessayer**, **Choisir un autre…**, **Le créer** ou **Plus tard**.
+1. Au tout premier lancement, choisissez le **dossier racine** : c'est là que seront rangées toutes vos vidéos. Gardez le dossier proposé ou prenez-en un autre avec **Parcourir…**, puis cliquez sur **Utiliser ce dossier**. Ce choix est gardé pour les versions suivantes.
+2. Ouvrez **Paramètres › Paramètres…** (**Ctrl+,**), onglet **Téléchargement**, choisissez la **qualité** (720p est conseillée), puis cliquez sur **Enregistrer**.
+3. Choisissez la langue des vidéos avec le bouton **Langue : …**, en haut de la fenêtre. Chaque langue a son propre dossier sous le dossier racine.
+4. **Cochez** des vidéos, puis cliquez sur **Télécharger la sélection** (**Ctrl+D**).
 
-Pour le reste, ouvrez **Paramètres › Paramètres…** (**Ctrl+,**), puis l'onglet **Téléchargement**.
-- **Choisissez la qualité** (720p est conseillée).
-- Cliquez sur **Enregistrer**.
+### Si le dossier racine devient introuvable
 
-Ensuite, choisissez la langue des vidéos avec le bouton **Langue : …**, en haut de la fenêtre, à gauche des boutons principaux. Chaque langue a son propre dossier sous le dossier racine.
+Disque débranché, dossier renommé : l'application le signale au démarrage. Choisissez **Réessayer**, **Choisir un autre…**, **Le créer** ou **Plus tard**.
 
-Pour télécharger : **cochez** des vidéos, puis cliquez sur **Télécharger la sélection** (**Ctrl+D**).
+### À tout moment
 
-À tout moment, appuyez sur **F1** pour rouvrir ce guide.
+Appuyez sur **F1** pour rouvrir ce guide.
 
 ## 🖱 | L'écran principal
 
@@ -43,10 +44,10 @@ Le panneau de **droite** :
 Tout en bas :
 
 - **J, la barre d'état** : plusieurs blocs séparés par un trait : un message (par exemple le nombre de vidéos affichées), le nombre de vidéos cochées avec la taille à télécharger, puis « Dossier racine : » suivi du chemin.
-- **Cliquez sur « Dossier racine : »** pour ouvrir les Paramètres.
+- **Cliquez sur « Dossier racine : »** pour ouvrir les Paramètres, onglet **Dossiers**.
 - **Cliquez sur le chemin** pour l'ouvrir dans l'Explorateur.
 
-Les autres fenêtres (Paramètres, Activité, Guide…) s'ouvrent par-dessus, au centre. L'application est assombrie derrière celles qui attendent une réponse ; le Guide et l'Activité, eux, restent ouverts pendant que vous travaillez. Les grandes ont toutes la même taille ; les questions courtes (confirmation du téléchargement, Convertir, messages) sont en petite fenêtre, quelques-unes (Exporter, Bug ou amélioration, À propos) en taille moyenne, et **Nouvelles vidéos** a sa propre petite fenêtre. Les boutons sont toujours en bas à droite : **Fermer** ou **Annuler** est toujours le plus à droite. **Échap** ferme la fenêtre du dessus, comme ce bouton ; dans une question, il répond **Annuler** ou **Non**, et ne supprime jamais rien.
+Les autres fenêtres (Paramètres, Activité, Guide…) s'ouvrent par-dessus, au centre. L'application est assombrie derrière celles qui attendent une réponse ; le Guide et l'Activité, eux, restent ouverts pendant que vous travaillez. Elles ont toutes la même présentation : à gauche, un **panneau bleu** dit où vous êtes (titre, résumé, onglets) ; à droite, des **cartes blanches** contiennent ce qu'il faut lire ou régler. Les boutons sont toujours en bas à droite : **Fermer** ou **Annuler** est toujours le plus à droite. **Échap** ferme la fenêtre du dessus, comme ce bouton ; dans une question, il répond **Annuler** ou **Non**, et ne supprime jamais rien.
 
 ## ☑ | Choisir des vidéos (cocher)
 
@@ -130,7 +131,7 @@ Le téléchargement se fait en quelques gestes.
 
 - **Cochez** les vidéos voulues.
 - **Cliquez sur Télécharger la sélection** (**Ctrl+D**), le bouton bleu foncé en haut. Pour des lignes sélectionnées, utilisez **Télécharger** dans le clic droit.
-- **Vérifiez** la fenêtre de confirmation : elle donne la taille totale et l'espace libre sur le disque.
+- **Vérifiez** la fenêtre de confirmation : elle donne le nombre de fichiers, la taille totale, l'espace libre et ce qu'il restera sur le disque.
 - **Confirmez**.
 
 Une barre de progression apparaît pendant le travail. **Cliquez sur Arrêter** pour interrompre, ou appuyez sur **Échap** quand aucune fenêtre n'est ouverte.
@@ -153,7 +154,7 @@ Les vidéos déjà présentes ne sont pas téléchargées une seconde fois. Chaq
 ### Télécharger un lien jw.org
 
 - Ouvrez **Outils › Télécharger un lien jw.org…** (**Ctrl+L**).
-- **Collez un ou plusieurs liens** : vidéos, catégories ou pages d'articles.
+- **Collez un ou plusieurs liens** : vidéos, catégories ou pages d'articles. La fenêtre dit tout de suite lesquels sont reconnus.
 - **Cliquez sur Afficher**. Les vidéos trouvées sont cochées.
 
 Un lien qui contient « wtlocale » change aussi la langue des vidéos.
@@ -171,11 +172,11 @@ Cette fonction vous montre ce qui vient d'être publié sur jw.org.
 
 - **Cliquez sur Nouvelles vidéos** (**Ctrl+N**), ou ouvrez **Outils › Nouvelles vidéos**.
 - **Choisissez ce que vous voulez voir** : **Nouvelles** (vidéos publiées) ou **Mises à jour** (vidéos remplacées par jw.org).
-- **Choisissez la période** : Dernier jour, 7, 15 ou 30 derniers jours.
+- **Choisissez la période**, dans le panneau bleu : Dernier jour, 7, 15 ou 30 derniers jours. Le nombre de vidéos est affiché à droite.
 - Les vidéos sont classées par date de publication.
 - **Cliquez sur Les afficher dans la liste** pour les voir dans la fenêtre principale et les cocher.
 
-Au démarrage, l'application peut vous poser la question toute seule. Une fenêtre propose **Oui**, **Non** ou **Ne plus demander**. Ce choix se règle dans **Paramètres › Démarrage**.
+Au démarrage, l'application peut vous poser la question toute seule. Une fenêtre propose **Oui**, **Non** ou **Ne plus demander**. Ce choix se règle dans **Paramètres › Général**.
 
 ## 📂 | Analyser le dossier racine
 
@@ -190,6 +191,8 @@ L'application reconnaît chaque vidéo d'abord par son nom d'origine, puis par s
 - **Traiter les vidéos non reconnues**.
 - **Ranger dans « _Hors catalogue »** les vidéos publiées sur jw.org mais absentes des catégories (par exemple une aide du site).
 - **Renommer les vidéos « à part »** : les fichiers de « _Remplacées », « _Retirées de jw.org », « _Doublons » et « _Non reconnues » reçoivent le même nom que les autres, « Titre (code) », et restent dans leur dossier. Ceux de « _Hors catalogue » sont analysés comme les autres vidéos. Aucune de ces vidéos ne compte comme déjà téléchargée.
+
+Les propositions sont groupées en cartes : la case d'une carte coche ou décoche tout le groupe. Dans le panneau bleu, cliquez sur un type (Renommer, Déplacer…) pour ne voir que celui-là.
 
 Seules les **lignes cochées** sont appliquées. Décochez ce que vous ne voulez pas changer.
 
@@ -224,20 +227,21 @@ Sous l'arbre des catégories, la partie **Vidéos à part** regroupe les fichier
 La fenêtre **Activité** est le journal de l'application : elle note en direct, avec l'heure, tout ce qu'elle fait (analyse, contrôle, nouvelles vidéos, téléchargements, suppressions, conversions…).
 
 - **Cliquez sur Activités** (en haut) ou **Ctrl+J** pour l'afficher ou la masquer à tout moment.
-- Chaque ligne commence par l'heure. La ligne d'avancement (par exemple « Analyse 5/300… ») se met à jour sur place.
-- Une barre de progression montre où en est l'opération.
+- Le panneau bleu résume la dernière opération : vidéos vérifiées, propositions à voir, fichiers téléchargés.
+- Chaque ligne commence par l'heure et une pastille de couleur qui dit de quoi il s'agit (Analyse, Contrôle, Téléchargement, Terminé…). La ligne d'avancement (par exemple « Analyse 5/300… ») se met à jour sur place.
+- Une barre de progression, dans le panneau bleu, montre où en est l'opération.
 - **Cliquez sur Annuler l'opération** (en bas à droite) pour l'interrompre. **Échap**, lui, ferme seulement la fenêtre ; une fois la fenêtre fermée, **Échap** interrompt l'opération.
 - **Cliquez sur Fermer** : l'opération continue en arrière-plan. Vous pouvez rouvrir la fenêtre ensuite.
 - Le bilan s'écrit à la fin du journal. Quand l'analyse ou le contrôle propose des changements, **Voir les propositions** ouvre le tableau.
 - **Vider le journal** efface la liste affichée ; **Fichier du journal** ouvre le journal gardé sur le disque.
 
-Dans **Paramètres › Journal**, la case **Ouvrir la fenêtre « Activité » toute seule** choisit si elle s'ouvre au début d'une analyse ou d'un contrôle. Cette case est aussi dans la fenêtre elle-même.
+Dans **Paramètres › Journal et ménage**, l'interrupteur **Ouvrir « Activité » toute seule** choisit si elle s'ouvre au début d'une analyse ou d'un contrôle. Il est aussi dans la fenêtre elle-même.
 
 ## 📝 | Sous-titres
 
 Les sous-titres peuvent être téléchargés dans un fichier séparé.
 
-- Dans **Paramètres › Sous-titres**, **cochez** le téléchargement des sous-titres dans un fichier séparé.
+- Dans **Paramètres › Sous-titres**, activez l'interrupteur **Sous-titres dans un fichier séparé**.
 - **Choisissez le format** : .srt ou .vtt.
 - La colonne **Sous-titres** indique : Téléchargés, Disponibles ou Aucun.
 - **Cliquez sur « Téléchargés »** pour ouvrir le fichier.
@@ -275,7 +279,7 @@ Whisper découpe le son en morceaux de 30 secondes et devine les mots les plus p
 
 ### Limiter la puissance utilisée
 
-**Pendant la transcription, l'ordinateur est fortement sollicité** : il peut ralentir, chauffer et souffler plus fort. Sur un portable, branchez le chargeur. Dans **Paramètres › Sous-titres › Puissance utilisée**, choisissez :
+**Pendant la transcription, l'ordinateur est fortement sollicité** : il peut ralentir, chauffer et souffler plus fort. Sur un portable, branchez le chargeur. Dans **Paramètres › Whisper › Puissance utilisée**, choisissez :
 
 - **Économe** : un quart du processeur. Pour un petit PC, ou pour continuer à travailler. C'est le plus lent.
 - **Équilibré** (conseillé) : la moitié du processeur.
@@ -291,7 +295,7 @@ La première fois, l'application télécharge le **modèle** de Whisper, une seu
 - **Précis** (environ 466 Mo, conseillé) : bien meilleur. Mémoire vive : environ 852 Mo.
 - **Très précis** (environ 547 Mo) : le meilleur, mais le plus lent. Mémoire vive : environ 1050 Mo.
 
-Le choix se fait dans **Paramètres › Sous-titres**. Le bouton **Supprimer le modèle** libère la place sur le disque ; il sera téléchargé à nouveau au prochain usage.
+Le choix se fait dans **Paramètres › Whisper**. Le bouton **Supprimer le modèle** libère la place sur le disque ; il sera téléchargé à nouveau au prochain usage.
 
 ### Transcrire une vidéo qui n'est pas dans les listes
 
@@ -302,13 +306,13 @@ Le choix se fait dans **Paramètres › Sous-titres**. Le bouton **Supprimer le 
 
 ### Mots à privilégier
 
-Dans **Paramètres › Sous-titres**, la liste **Mots à privilégier** donne à Whisper l'orthographe des noms propres : Jéhovah, Béthel, livres de la Bible, etc. Séparez les mots par des virgules et gardez la liste courte (une cinquantaine de mots au plus). **Liste par défaut** la remet comme au départ.
+Dans **Paramètres › Whisper**, la liste **Mots à privilégier** donne à Whisper l'orthographe des noms propres : Jéhovah, Béthel, livres de la Bible, etc. Séparez les mots par des virgules et gardez la liste courte (une cinquantaine de mots au plus). **Liste par défaut** la remet comme au départ.
 
 ### À savoir
 
 - Whisper fait parfois des erreurs, surtout avec la musique ou plusieurs voix. Relisez les sous-titres : **Ouvrir les sous-titres** les ouvre dans votre éditeur.
 - La langue est celle choisie avec le bouton **Langue : …**.
-- Whisper est créé par **OpenAI** (github.com/openai/whisper) et utilisé ici à travers **whisper.cpp** (github.com/ggml-org/whisper.cpp). Les deux sont gratuits et en code ouvert (licence MIT). Les liens sont dans **Paramètres › Sous-titres**.
+- Whisper est créé par **OpenAI** (github.com/openai/whisper) et utilisé ici à travers **whisper.cpp** (github.com/ggml-org/whisper.cpp). Les deux sont gratuits et en code ouvert (licence MIT). Les liens sont dans **Paramètres › Whisper**.
 
 ## 🗑 | Supprimer des vidéos
 
@@ -343,16 +347,35 @@ Pour le PDF, vous choisissez aussi son contenu : titre, date, dossier racine, r�
 
 ## ⚙ | Paramètres
 
-**Ouvrez Paramètres › Paramètres…** (**Ctrl+,**). La fenêtre a plusieurs onglets.
+**Ouvrez Paramètres › Paramètres…** (**Ctrl+,**). Les onglets sont dans le panneau bleu, à gauche, en trois groupes. Un **interrupteur** active ou désactive un réglage : bleu avec le rond à droite, il est activé.
 
-- **Téléchargement** : dossier racine, qualité, sous-titres incrustés, téléchargements simultanés, limite de vitesse et Audiodescription.
-- **Rangement** (icône classeur) : où ranger les sous-dossiers. Choisissez tout à la racine, « Catégorie, Sous-catégorie », Catégorie puis Sous-catégorie, catégorie seulement, ou un modèle personnalisé. Les balises sont {Catégorie}, {Sous-catégorie}, {Année} et {Langue}. Un exemple s'affiche.
-- **Cache de l'application** (onglet Téléchargement) : **Vider le cache…** ouvre une liste à cocher avec la taille et le dossier de chaque élément (cliquez sur un dossier pour l'ouvrir). Sont cochés d'avance : le cache de jw.org, les fichiers temporaires des exports PDF, les restes de mise à jour et les modèles Whisper inachevés. Les empreintes des vidéos et les modèles Whisper ne le sont pas. Les réglages, la mémoire des vidéos, les sous-titres générés, les journaux et les fichiers en attente de la corbeille sont toujours conservés.
-- **Sous-titres** : fichier séparé (.srt ou .vtt), éditeur de sous-titres (si ni Subtitle Edit ni Notepad++ n'est trouvé, deux boutons ouvrent leur site officiel pour les télécharger), et sous-titres automatiques (modèle Whisper Rapide, Précis ou Très précis, bouton **Supprimer le modèle**, puissance utilisée, mots à privilégier).
-- **Renommage** : règles de nommage des fichiers, avec un aperçu. **Règles par défaut** les remet à zéro.
-- **Démarrage** : rechercher une nouvelle version, signaler les nouvelles vidéos, rechercher sur jw.org. Pour chacun : toujours demander, toujours ou jamais.
-- **Journal** : ouvrir la fenêtre Activité toute seule ou non, et tenir un journal. **Un seul fichier** (CSV, TXT ou HTML) note les téléchargements, sous-titres, déplacements, erreurs et les activités, avec la date. Son **emplacement est affiché** : **Choisir un autre dossier…** le change, **Dossier par défaut** revient au dossier racine, **Ouvrir le dossier** l'affiche dans l'Explorateur. Quand vous changez de format, l'application demande s'il faut convertir l'ancien journal, puis s'il faut l'effacer. Dans **Nettoyage**, **Supprimer le journal actuel** efface le fichier en cours, et **Supprimer tous les journaux…** efface aussi tous les anciens (.csv, .txt, .html, même temporaires) après une fenêtre de confirmation. Ces fichiers ne passent pas par la corbeille.
-- **Apparence** : thème et langue de l'application.
+### Vidéos
+
+- **Téléchargement** : qualité, sous-titres incrustés, catégorie Audiodescription, téléchargements simultanés et limite de vitesse.
+- **Dossiers** : dossier racine et rangement. Choisissez tout à la racine, « Catégorie, Sous-catégorie », Catégorie puis Sous-catégorie, catégorie seulement, ou un modèle personnalisé. Les balises sont {Catégorie}, {Sous-catégorie}, {Année} et {Langue}. Un exemple s'affiche.
+- **Noms des fichiers** : règles de nommage, avec un aperçu. **Règles par défaut** les remet à zéro.
+
+### Sous-titres
+
+- **Sous-titres** : fichier séparé (.srt ou .vtt) et éditeur de sous-titres. Si ni Subtitle Edit ni Notepad++ n'est trouvé, deux boutons ouvrent leur site officiel pour les télécharger.
+- **Whisper** : modèle (Rapide, Précis ou Très précis) avec **Supprimer le modèle**, puissance utilisée, mots à privilégier et explications.
+
+### Application
+
+- **Général** : thème, langue de l'application, et ce qui se passe au démarrage (rechercher une nouvelle version, signaler les nouvelles vidéos, rechercher sur jw.org : toujours demander, toujours ou jamais).
+- **Journal et ménage** : ouvrir la fenêtre Activité toute seule ou non, tenir un journal, et faire de la place.
+
+### Le journal
+
+**Un seul fichier** (CSV, TXT ou HTML) note les téléchargements, sous-titres, déplacements, erreurs et les activités, avec la date. Son **emplacement est affiché** : **Choisir un autre dossier…** le change, **Dossier par défaut** revient au dossier racine, **Ouvrir le dossier** l'affiche dans l'Explorateur. Quand vous changez de format, l'application demande s'il faut convertir l'ancien journal, puis s'il faut l'effacer.
+
+**Supprimer le journal actuel** efface le fichier en cours, et **Supprimer tous les journaux…** efface aussi tous les anciens (.csv, .txt, .html, même temporaires) après une fenêtre de confirmation. Ces fichiers ne passent pas par la corbeille.
+
+### Le cache
+
+**Vider le cache…** (onglet **Journal et ménage**) ouvre une liste à cocher avec la taille et le dossier de chaque élément (cliquez sur un dossier pour l'ouvrir). Sont cochés d'avance les éléments **sans conséquence** : le cache de jw.org, les fichiers temporaires des exports PDF, les restes de mise à jour et les modèles Whisper inachevés. Les empreintes des vidéos et les modèles Whisper, encore utiles, ne le sont pas. Les réglages, la mémoire des vidéos, les sous-titres générés, les journaux et les fichiers en attente de la corbeille sont toujours conservés.
+
+### Enregistrer
 
 En bas à droite, **cliquez sur Enregistrer** pour garder vos choix, ou sur **Annuler** pour les abandonner.
 

@@ -626,7 +626,7 @@ impl eframe::App for App {
                 // Un clic sur « Dossier racine : » ouvre les Paramètres, sans aspect de lien.
                 let label = ui.add(egui::Label::new(t("Dossier racine :")).selectable(false).sense(egui::Sense::click()))
                     .on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(t("Changer le dossier racine dans les Paramètres"));
-                if label.clicked() && self.busy.is_none() { self.open_settings(0); }
+                if label.clicked() && self.busy.is_none() { self.open_settings(crate::settings_window::FOLDERS); }
                 if ui.link(&self.s.dossier).on_hover_text(t("Ouvrir le dossier racine")).clicked() { extras::open(std::path::Path::new(self.s.dossier.trim())); }
             });
         });

@@ -1,6 +1,6 @@
 //! Le Guide (F1) : sections avec icônes à gauche, texte à droite, actions en gras.
-use crate::{i18n::t, theme};
-use eframe::egui::{self, text::LayoutJob, Color32, FontId, TextFormat};
+use crate::{i18n::t, icons::Icon, panel::{self, card, Look}, theme};
+use eframe::egui::{self, text::LayoutJob, FontId, TextFormat};
 
 pub struct Section { pub icon: String, pub title: String, pub lines: Vec<String> }
 
@@ -33,63 +33,69 @@ fn rich(ui: &egui::Ui, text: &str, size: f32, indent: f32) -> LayoutJob {
     job
 }
 
-/// Contenu d'une section.
-fn body(ui: &mut egui::Ui, s: &Section) {
-    ui.label(theme::bold(ui, format!("{}  {}", s.icon, s.title)).size(19.0));
-    ui.add_space(8.0);
-    for line in &s.lines {
-        if let Some(sub) = line.strip_prefix("### ") {
-            ui.add_space(6.0);
-            ui.label(theme::bold(ui, sub).size(16.0));
-        } else if let Some(item) = line.strip_prefix("- ") {
+/// Icône ronde et groupe d'une section, d'après l'icône de GUIDE.md. Le groupe est donné par sa première section.
+fn look(icon: &str) -> (Icon, &'static str) {
+    match icon {
+        "🚀" => (Icon::Play, "Commencer"), "🖱" => (Icon::Screen, ""), "☑" => (Icon::BoxCheck, ""), "🔍" => (Icon::Search, ""), "🎨" => (Icon::Theme, ""),
+        "⬇" => (Icon::Download, "Télécharger"), "🌐" => (Icon::SearchAll, ""), "⭐" => (Icon::Star, ""),
+        "📂" => (Icon::Folder, "Vérifier et ranger"), "✔" => (Icon::Check, ""), "📜" => (Icon::Log, ""),
+        "📝" => (Icon::Cc, "Sous-titres"), "🎙" => (Icon::Mic, ""),
+        "🗑" => (Icon::Trash, "Supprimer, exporter"), "📤" => (Icon::Upload, ""),
+        "⚙" => (Icon::Gear, "Aide"), "⌨" => (Icon::Log, ""), "⚖" => (Icon::Doc, ""), _ => (Icon::Info, ""),
+    }
+}
+
+/// « 1. Texte » -> (1, Texte).
+fn numbered(line: &str) -> Option<(usize, &str)> {
+    let (n, text) = line.split_once(". ")?;
+    Some((n.parse().ok()?, text))
+}
+
+/// Une carte : le début de la section, ou un sous-titre et son texte.
+fn part(ui: &mut egui::Ui, lines: &[String]) {
+    let (title, lines) = match lines.first().and_then(|l| l.strip_prefix("### ")) { Some(t) => (t, &lines[1..]), None => ("", lines) };
+    card(ui, title, |ui| for line in lines {
+        let mark = numbered(line);
+        if let Some(text) = line.strip_prefix("- ").or(mark.map(|m| m.1)) {
             ui.horizontal_top(|ui| {
-                ui.add_space(6.0);
-                ui.label(egui::RichText::new("•").size(15.0).color(ui.visuals().hyperlink_color));
-                let job = rich(ui, item, 15.0, 0.0);
+                if let Some((n, _)) = mark { theme::pill(ui, &n.to_string(), theme::Tone::Link, false); }
+                else { ui.add_space(4.0); ui.label(egui::RichText::new("•").size(15.0).color(ui.visuals().hyperlink_color)); }
+                let job = rich(ui, text, 15.0, 0.0);
                 ui.add(egui::Label::new(job).wrap());
             });
         } else {
             let job = rich(ui, line, 15.0, 0.0);
             ui.add(egui::Label::new(job).wrap());
-            ui.add_space(4.0);
         }
-    }
+    });
 }
 
-/// La fenêtre du Guide : même taille que toutes les fenêtres, quelle que soit la section affichée.
+/// La fenêtre du Guide : le sommaire groupé sur le panneau bleu, la section en cartes.
 pub fn window(ctx: &egui::Context, open: &mut bool, page: &mut usize) {
     if !*open { return; }
     let list = ctx.data_mut(|d| d.get_temp_mut_or_insert_with(egui::Id::new("guide_sections"), || std::sync::Arc::new(sections())).clone());
     let mut close = false;
-    let blue = theme::NAVY;
-    crate::extras::shell(ctx, t("Guide de JW Video Downloader"), "guide", open, false, |ui| {
-        let height = ui.available_height();
-        ui.horizontal_top(|ui| {
-            // Sections à gauche : la sélection est en bleu.
-            ui.allocate_ui_with_layout(egui::vec2(280.0, height), egui::Layout::top_down(egui::Align::Min), |ui| {
-                egui::ScrollArea::vertical().id_salt("guide_list").max_height(height).auto_shrink([false, false]).show(ui, |ui| {
-                    for (i, s) in list.iter().enumerate() {
-                        let on = *page == i;
-                        let text = egui::RichText::new(format!("{}   {}", s.icon, s.title)).size(14.5);
-                        let text = if on { text.color(Color32::WHITE) } else { text };
-                        let mut b = egui::Button::new(text).wrap_mode(egui::TextWrapMode::Truncate).min_size(egui::vec2(250.0, 32.0)).frame(on);
-                        if on { b = b.fill(blue); }
-                        if ui.add(b).clicked() { *page = i; }
-                    }
-                });
-            });
-            ui.separator();
-            ui.allocate_ui_with_layout(egui::vec2((ui.available_width() - 6.0).max(100.0), height), egui::Layout::top_down(egui::Align::Min), |ui| {
-                egui::ScrollArea::vertical().id_salt(("guide_page", *page)).max_height(height).auto_shrink([false, false]).show(ui, |ui| {
-                    if let Some(s) = list.get(*page) { body(ui, s); }
-                });
-            });
-        });
+    let shown = (*page).min(list.len() - 1);
+    let section = &list[shown];
+    let look_of = Look { id: "guide", icon: Icon::Book, title: t("Guide"), head: &section.title, size: [912.0, 606.0], scroll: false };
+    panel::window(ctx, look_of, open, |ui| {
+        ui.spacing_mut().item_spacing.y = 2.0;
+        for (i, s) in list.iter().enumerate() {
+            let (icon, group) = look(&s.icon);
+            if !group.is_empty() { panel::group(ui, t(group)); }
+            let r = panel::entry(ui, Some(icon), &s.title, "", shown == i);
+            if r.clicked() { *page = i; }
+        }
         // Flèches haut/bas : section précédente ou suivante.
         let (up, down) = ui.input(|i| (i.key_pressed(egui::Key::ArrowUp), i.key_pressed(egui::Key::ArrowDown)));
         if up && *page > 0 { *page -= 1; }
         if down && *page + 1 < list.len() { *page += 1; }
-    }, |ui| { ui.add_space(6.0); theme::right_row(ui, |ui| { close = theme::primary(ui, true, crate::icons::Icon::X, t("Fermer")).clicked(); }); });
+    }, |ui| {
+        egui::ScrollArea::vertical().id_salt(("guide_page", shown)).auto_shrink([false, false]).show(ui, |ui| {
+            let starts: Vec<usize> = (0..section.lines.len()).filter(|&i| i == 0 || section.lines[i].starts_with("### ")).chain([section.lines.len()]).collect();
+            for w in starts.windows(2) { part(ui, &section.lines[w[0]..w[1]]); }
+        });
+    }, |ui| close = crate::extras::close_button(ui));
     if close { *open = false; }
 }
 

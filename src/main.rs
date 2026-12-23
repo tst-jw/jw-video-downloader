@@ -19,10 +19,12 @@ mod keys;
 mod md5;
 mod meta;
 mod names;
+mod panel;
 mod plan;
 mod present;
 mod root;
 mod settings;
+mod settings_window;
 mod subs;
 mod subgen;
 mod theme;
@@ -31,6 +33,7 @@ mod verify;
 mod view;
 mod whisper;
 mod win;
+mod windows;
 use crate::i18n::{t, tf};
 use api::{Language, Media};
 use eframe::egui;
@@ -60,6 +63,8 @@ enum Msg {
     Tree(String, treestate::TreeData),
     Planned(Vec<download::Job>),
     Failed(String),
+    /// Fichier exporté : le bilan.
+    Exported(String),
     Found(extras::Videos, String, bool),
     News(extras::Videos, Option<analyse::Report>, usize),
     Analysis(Result<analyse::Report, String>),
@@ -176,7 +181,7 @@ impl App {
         a.load_tree();
         update::clean();
         if update::renamed() {
-            a.ui.notice = Some((t("Mise à jour"), tf("Le programme s'appelle maintenant « {0} » et gardera ce nom. Si vous aviez un raccourci vers l'ancien fichier, recréez-le.", &[&update::FIXED_NAME])));
+            a.ui.notice(icons::Icon::Restart, t("Mise à jour"), t("Nouveau nom du programme"), tf("Le programme s'appelle maintenant « {0} » et gardera ce nom. Si vous aviez un raccourci vers l'ancien fichier, recréez-le.", &[&update::FIXED_NAME]));
         }
         actions::restored(&a.s.dossier);
         a.ui.root = root::Ask::at_start(&a.s);
@@ -296,8 +301,8 @@ impl App {
                 Msg::Update(r, asked) => match r {
                     Ok(Some(release)) => self.ui.update = Some(release),
                     // Demandée par l'utilisateur : une fenêtre de résultat s'ouvre toujours.
-                    Ok(None) => if asked { self.ui.notice = Some((t("Mise à jour"), tf("Vous avez la dernière version ({0}).", &[&VERSION]))); },
-                    Err(e) => if asked { self.ui.notice = Some((t("Mise à jour"), tf("Recherche de mise à jour impossible : {0}", &[&e]))); },
+                    Ok(None) => if asked { self.ui.notice(icons::Icon::Check, t("Mise à jour"), t("Tout est à jour"), tf("Vous avez la dernière version ({0}).", &[&VERSION])); },
+                    Err(e) => if asked { self.ui.notice(icons::Icon::Info, t("Mise à jour"), t("Recherche impossible"), tf("Recherche de mise à jour impossible : {0}", &[&e])); },
                 },
                 Msg::Updated(r) => match r {
                     Ok(()) => self.ctx.send_viewport_cmd(egui::ViewportCommand::Close),
@@ -338,14 +343,16 @@ impl App {
                 }
                 Msg::Tree(lang, t) => if lang == self.s.langue { self.tree = t; self.refresh(); },
                 Msg::Planned(jobs) => { self.busy = None; self.planned(jobs); }
-                Msg::Failed(m) => { self.busy = None; self.end_activity(&m); self.status = m; }
-                Msg::Found(list, m, check) => { self.busy = None; self.note(m.clone()); self.show_list(list, m, check); }
+                Msg::Failed(m) => { self.busy = None; self.end_activity(&m, false); self.status = m; }
+                Msg::Exported(m) => { self.busy = None; self.end_activity(&m, true); self.status = m; }
+                Msg::Found(list, m, check) => { self.busy = None; self.end_activity(&m, true); self.show_list(list, m, check); }
                 Msg::News(list, updated, since) => { self.busy = None; self.news(list, updated, since); }
                 Msg::Analysis(r) => {
                     self.busy = None;
                     match r {
                         Ok(r) => {
-                            self.end_activity(&r.summary);
+                            self.ui.seen = Some(r.seen);
+                            self.end_activity(&r.summary, true);
                             self.status = r.summary.replace('\n', "  ");
                             self.flag(&r);
                             // Pas de fenêtre à fermer : le bilan est dans « Activité », d'où l'on ouvre les propositions s'il y en a.
@@ -353,7 +360,7 @@ impl App {
                             self.report = Some(r);
                             self.ui.activity = true;
                         }
-                        Err(e) => { let m = tf("Analyse arrêtée : {0}", &[&e]); self.end_activity(&m); self.status = m; }
+                        Err(e) => { let m = tf("Analyse arrêtée : {0}", &[&e]); self.end_activity(&m, false); self.status = m; }
                     }
                 }
                 Msg::Download(download::Event::Progress(i, n, title, got, total)) => {
@@ -361,15 +368,16 @@ impl App {
                     let mo = |b: u64| b as f64 / 1048576.0;
                     self.progress = (part, format!("{:.0} / {:.0} Mo", mo(got), mo(total)));
                     let line = format!("[{i}/{n}] {title}");
-                    if self.last_download != line { self.last_download = line.clone(); self.note(tf("Téléchargement {0}", &[&line])); }
+                    if self.last_download != line { self.last_download = line.clone(); self.note_as("Téléchargement", line.clone(), tf("Téléchargement {0}", &[&line])); }
                     self.status = line;
                 }
                 Msg::Subgen(e) => self.on_subgen(e),
-                Msg::Download(download::Event::Finished(msg)) => {
+                Msg::Download(download::Event::Finished(msg, done, errors)) => {
                     self.busy = None;
                     self.index = present::scan(&self.s.dossier);
                     self.refresh();
-                    self.note(msg.clone());
+                    self.ui.downloaded = Some((done, errors));
+                    self.end_activity(&msg, errors == 0);
                     self.status = msg;
                 }
             }

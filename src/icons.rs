@@ -7,7 +7,7 @@ use std::f32::consts::PI;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Icon {
     Download, Search, Check, Star, Stop, Log, Globe, BoxCheck, BoxX, Expand, Collapse, SearchAll, Back,
-    Cabinet, Cc, Pencil, Power, Doc, Theme, X, Undo, Save, Reset, Folder, Trash, Bin, Bell, CancelOp, Broom,
+    Cc, Pencil, Power, Doc, Theme, X, Undo, Save, Reset, Folder, Trash, Bin, Bell, CancelOp, Broom,
     Clip, Applied, Restart, Ext, Swap, Eye, Upload, Play, Book, Link, Copy, CopyBook, Mail, Mic, ShowFolder,
     Exit, Refresh, Filter, Info, Bug, History, Gear, Screen, Sun, Moon,
 }
@@ -109,10 +109,6 @@ pub fn draw(p: &egui::Painter, c: Pos2, s: f32, icon: Icon, col: Color32) {
         Icon::Collapse => { line(&[(-4.0, -2.0), (0.0, -6.0), (4.0, -2.0)]); line(&[(-4.0, 4.0), (0.0, 0.0), (4.0, 4.0)]); }
         Icon::SearchAll => { ring(-1.5, -1.5, 5.0); line(&[(2.2, 2.2), (6.5, 6.5)]); poly(&[(-3.0, -4.0), (1.0, -1.5), (-3.0, 1.0)]); }
         Icon::Back => { line(&[(5.0, 0.0), (-5.0, 0.0)]); line(&[(-1.0, -4.0), (-5.0, 0.0), (-1.0, 4.0)]); }
-        Icon::Cabinet => {
-            rect(-5.0, -6.5, 10.0, 13.0, 1.5); line(&[(-5.0, 0.0), (5.0, 0.0)]);
-            line(&[(-1.5, -3.2), (1.5, -3.2)]); line(&[(-1.5, 3.2), (1.5, 3.2)]);
-        }
         Icon::Cc => {
             rect(-6.5, -4.5, 13.0, 9.0, 2.0);
             line(&[(-3.5, -0.8), (-0.5, -0.8)]); line(&[(1.0, -0.8), (3.5, -0.8)]);

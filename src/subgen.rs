@@ -1,11 +1,11 @@
 //! « Générer les sous-titres » : la partie visible de Whisper (lancement, suivi dans « Activité », Paramètres).
 use crate::i18n::{t, tf};
 use crate::icons::{Icon, Kind};
+use crate::panel::{self, card, hint, setting, wide, Look};
+use crate::theme::{self, Tone};
 use crate::{audio, convert, settings::Settings, whisper, App, Msg, Row};
 use eframe::egui;
 use std::{path::PathBuf, sync::{atomic::{AtomicBool, Ordering}, Arc}, thread, time::Instant};
-
-/// Couleur de « Générés » dans la colonne Sous-titres.
 
 /// Mots à privilégier proposés par défaut.
 pub const WORDS: &str = "Jéhovah, Jésus-Christ, Témoins de Jéhovah, Béthel, Salle du Royaume, Royaume de Dieu, Armaguédon, \
@@ -25,8 +25,8 @@ pub(crate) enum Event {
     Progress(f32, String),
     /// Ligne du journal « Activité ».
     Note(String),
-    /// Fini (ou arrêté) : bilan.
-    Done(String),
+    /// Bilan, et si tout s'est bien passé (ni échec, ni arrêt).
+    Done(String, bool),
 }
 
 fn clock(secs: f64) -> String { let s = secs.round() as u64; format!("{}:{:02}", s / 60, s % 60) }
@@ -41,11 +41,11 @@ const CPP_URL: &str = "https://github.com/ggml-org/whisper.cpp";
 
 const BUSY: &str = "Pendant la transcription, l'ordinateur est fortement sollicité : il peut ralentir, chauffer et souffler plus fort. Sur un portable, branchez le chargeur.";
 
-/// Réglage « Puissance utilisée » : clé, nom, bulle d'aide.
+/// Réglage « Puissance utilisée » : clé, nom, explication.
 const POWERS: [(&str, &str, &str); 3] = [
-    ("econome", "Économe : pour un petit PC, ou pour continuer à travailler", "Un quart du processeur, et les autres programmes passent en premier. C'est le réglage le plus lent."),
-    ("equilibre", "Équilibré (conseillé)", "La moitié du processeur, et les autres programmes passent en premier."),
-    ("maximum", "Maximum : le plus rapide, mais le PC peut devenir lent", "Jusqu'à 8 fils de calcul, sans laisser la priorité aux autres programmes. À choisir quand vous n'utilisez pas l'ordinateur."),
+    ("econome", "Économe", "Un quart du processeur, et les autres programmes passent en premier. C'est le réglage le plus lent."),
+    ("equilibre", "Équilibré", "La moitié du processeur, et les autres programmes passent en premier."),
+    ("maximum", "Maximum", "Jusqu'à 8 fils de calcul, sans laisser la priorité aux autres programmes. À choisir quand vous n'utilisez pas l'ordinateur."),
 ];
 
 impl App {
@@ -53,7 +53,7 @@ impl App {
         let videos: Vec<Job> = sel.iter().map(|&i| &self.rows[i]).filter(|r| eligible(r))
             .filter_map(|r| { let v = r.found.clone()?; Some(Job { title: r.m.title.clone(), srt: v.with_extension("srt"), video: v, own: false }) }).collect();
         if videos.is_empty() { self.status = t("Aucune vidéo sélectionnée sans sous-titres.").into(); return; }
-        self.begin_activity(&tf("Génération des sous-titres (Whisper) : {0} vidéo(s)", &[&videos.len()]));
+        self.begin_activity("Whisper", &tf("Génération des sous-titres (Whisper) : {0} vidéo(s)", &[&videos.len()]));
         let model = whisper::model_key(&self.s.whisper_modele);
         let (words, lang, power) = (self.s.whisper_mots.clone(), whisper::language(&self.s.langue), self.s.whisper_puissance.clone());
         let cancel = Arc::new(AtomicBool::new(false));
@@ -62,15 +62,15 @@ impl App {
         let (tx, ctx) = (self.tx.clone(), self.ctx.clone());
         thread::spawn(move || {
             let send = move |e: Event| { let _ = tx.send(Msg::Subgen(e)); ctx.request_repaint(); };
-            let summary = run(videos, model, &words, lang, &power, cancel, send.clone());
-            send(Event::Done(summary));
+            let (summary, ok) = run(videos, model, &words, lang, &power, cancel, send.clone());
+            send(Event::Done(summary, ok));
         });
     }
 
     /// « Transcription d'une vidéo… » : une vidéo ou un son choisi sur le disque, hors des listes.
     pub(crate) fn start_transcription(&mut self, video: PathBuf, srt: PathBuf) {
         let title = video.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-        self.begin_activity(&tf("Transcription (Whisper) : {0}", &[&title]));
+        self.begin_activity("Whisper", &tf("Transcription (Whisper) : {0}", &[&title]));
         let model = whisper::model_key(&self.s.whisper_modele);
         let (words, lang, power) = (self.s.whisper_mots.clone(), whisper::language(&self.s.langue), self.s.whisper_puissance.clone());
         let cancel = Arc::new(AtomicBool::new(false));
@@ -79,8 +79,8 @@ impl App {
         let (tx, ctx) = (self.tx.clone(), self.ctx.clone());
         thread::spawn(move || {
             let send = move |e: Event| { let _ = tx.send(Msg::Subgen(e)); ctx.request_repaint(); };
-            let summary = run(vec![Job { title, video, srt, own: true }], model, &words, lang, &power, cancel, send.clone());
-            send(Event::Done(summary));
+            let (summary, ok) = run(vec![Job { title, video, srt, own: true }], model, &words, lang, &power, cancel, send.clone());
+            send(Event::Done(summary, ok));
         });
     }
 
@@ -90,41 +90,43 @@ impl App {
         let model = whisper::model_key(&self.s.whisper_modele);
         let installed = whisper::installed(model).is_some();
         let ready = std::path::Path::new(file.as_str()).is_file() && (*same || std::path::Path::new(other.as_str()).is_dir()) && self.busy.is_none();
-        crate::extras::shell_medium(ctx, t("Transcription d'une vidéo"), "transcribe", &mut open_flag, |ui| {
-            ui.label(t("Vidéo ou fichier son à transcrire (mp4, m4v, mov, mp3, m4a, wav, wma) :"));
-            crate::theme::right_row(ui, |ui| {
-                if crate::theme::button(ui, true, Icon::Folder, t("Parcourir…"), Kind::Normal).clicked() {
-                    let mut d = rfd::FileDialog::new().add_filter("vidéo, son", &["mp4", "m4v", "mov", "mp3", "m4a", "wav", "wma"]);
-                    if let Some(parent) = std::path::Path::new(file.as_str()).parent().filter(|p| p.is_dir()) { d = d.set_directory(parent); }
-                    if let Some(p) = d.pick_file() { *file = p.display().to_string(); message.clear(); }
-                }
-                ui.add(egui::TextEdit::singleline(file).desired_width(f32::INFINITY));
+        let look = Look { id: "transcribe", icon: Icon::Mic, title: t("Transcription d'une vidéo"), head: t("Sur ce PC, sans rien envoyer sur internet"), size: [860.0, 470.0], scroll: true };
+        panel::window(ctx, look, &mut open_flag, |ui| {
+            panel::note(ui, t("Modèle"));
+            panel::strong(ui, t(model_name(model)));
+            panel::note(ui, if installed { t("Déjà téléchargé. Se change dans Paramètres › Whisper.") } else { t("Téléchargé une seule fois, au premier usage. Se change dans Paramètres › Whisper.") });
+            panel::rule(ui);
+            panel::note(ui, t(BUSY));
+        }, |ui| {
+            card(ui, t("Vidéo ou fichier son"), |ui| {
+                theme::right_row(ui, |ui| {
+                    if theme::button(ui, true, Icon::Folder, t("Parcourir…"), Kind::Normal).clicked() {
+                        let mut d = rfd::FileDialog::new().add_filter("vidéo, son", &["mp4", "m4v", "mov", "mp3", "m4a", "wav", "wma"]);
+                        if let Some(parent) = std::path::Path::new(file.as_str()).parent().filter(|p| p.is_dir()) { d = d.set_directory(parent); }
+                        if let Some(p) = d.pick_file() { *file = p.display().to_string(); message.clear(); }
+                    }
+                    ui.add(egui::TextEdit::singleline(file).desired_width(f32::INFINITY));
+                });
+                hint(ui, "mp4, m4v, mov, mp3, m4a, wav, wma");
             });
-            ui.add_space(6.0);
-            ui.label(crate::theme::bold(ui, t("Où enregistrer le sous-titre (.srt) ?")));
-            ui.radio_value(same, true, t("Au même endroit que la vidéo (même nom)"));
-            ui.radio_value(same, false, t("Dans un autre dossier :"));
-            ui.add_enabled_ui(!*same, |ui| {
-                crate::theme::right_row(ui, |ui| {
-                    if crate::theme::button(ui, true, Icon::Folder, t("Parcourir…"), Kind::Normal).clicked() {
+            card(ui, t("Où enregistrer le sous-titre (.srt) ?"), |ui| {
+                ui.radio_value(same, true, t("Au même endroit que la vidéo (même nom)"));
+                ui.radio_value(same, false, t("Dans un autre dossier :"));
+                ui.add_enabled_ui(!*same, |ui| theme::right_row(ui, |ui| {
+                    if theme::button(ui, true, Icon::Folder, t("Parcourir…"), Kind::Normal).clicked() {
                         let mut d = rfd::FileDialog::new().set_title(t("Dossier du sous-titre"));
                         if std::path::Path::new(other.as_str()).is_dir() { d = d.set_directory(other.as_str()); }
                         if let Some(p) = d.pick_folder() { *other = p.display().to_string(); }
                     }
                     ui.add(egui::TextEdit::singleline(other).desired_width(f32::INFINITY));
-                });
+                }));
+                hint(ui, t("Si un sous-titre du même nom existe déjà, il n'est pas écrasé : le nouveau reçoit « (2) »."));
             });
-            ui.add_space(6.0);
-            let info = if installed { tf("Modèle : {0} (déjà téléchargé). Se change dans Paramètres › Sous-titres.", &[&t(model_name(model))]) }
-                else { tf("Modèle : {0}, téléchargé une seule fois au premier usage. Se change dans Paramètres › Sous-titres.", &[&t(model_name(model))]) };
-            ui.label(egui::RichText::new(info).weak());
-            ui.label(egui::RichText::new(t(BUSY)).weak());
-            ui.label(egui::RichText::new(t("Si un sous-titre du même nom existe déjà, il n'est pas écrasé : le nouveau reçoit « (2) ».")).weak());
             if !message.is_empty() { ui.label(message.as_str()); }
-        }, |ui| crate::extras::bottom_right(ui, |ui| {
+        }, |ui| {
             close = crate::extras::close_button(ui);
-            go = crate::theme::button(ui, ready, Icon::Mic, t("Transcrire"), Kind::Violet).clicked();
-        }));
+            go = theme::button(ui, ready, Icon::Mic, t("Transcrire"), Kind::Violet).clicked();
+        });
         if go {
             let video = PathBuf::from(file.as_str());
             let dir = if *same { video.parent().map(PathBuf::from).unwrap_or_default() } else { PathBuf::from(other.as_str()) };
@@ -138,9 +140,9 @@ impl App {
         match e {
             Event::Progress(f, text) => { self.progress = (f, text.clone()); self.status = text; }
             Event::Note(line) => self.note(line),
-            Event::Done(summary) => {
+            Event::Done(summary, ok) => {
                 self.busy = None;
-                self.end_activity(&summary);
+                self.end_activity(&summary, ok);
                 self.status = summary.replace('\n', "  ");
                 self.refresh();
             }
@@ -149,7 +151,7 @@ impl App {
 }
 
 fn run(videos: Vec<Job>, model: &'static str, words: &str, lang: &'static str, power: &str, cancel: Arc<AtomicBool>,
-       send: impl Fn(Event) + Clone + 'static) -> String {
+       send: impl Fn(Event) + Clone + 'static) -> (String, bool) {
     let path = match whisper::installed(model) {
         Some(_) => whisper::path(model),
         None => {
@@ -162,17 +164,17 @@ fn run(videos: Vec<Job>, model: &'static str, words: &str, lang: &'static str, p
             };
             match whisper::download(model, &cancel, &progress) {
                 Ok(p) => { send(Event::Note(t("Modèle téléchargé.").into())); p }
-                Err(e) => return tf("Sous-titres non générés : {0}", &[&e]),
+                Err(e) => return (tf("Sous-titres non générés : {0}", &[&e]), false),
             }
         }
     };
     send(Event::Note(tf("Chargement du modèle « {0} »…", &[&t(model_name(model))])));
-    let engine = match whisper::Engine::load(&path) { Ok(e) => e, Err(e) => return tf("Sous-titres non générés : {0}", &[&e]) };
+    let engine = match whisper::Engine::load(&path) { Ok(e) => e, Err(e) => return (tf("Sous-titres non générés : {0}", &[&e]), false) };
     let threads = whisper::threads(power, whisper::cores());
     // Rendue à la fin du travail, même en cas d'arrêt.
     let _low = (power != "maximum").then(crate::win::LowPriority::new);
     send(Event::Note(t(BUSY).into()));
-    send(Event::Note(tf("Puissance : {0} fil(s) de calcul sur {1}. Se change dans Paramètres › Sous-titres.", &[&threads, &whisper::cores()])));
+    send(Event::Note(tf("Puissance : {0} fil(s) de calcul sur {1}. Se change dans Paramètres › Whisper.", &[&threads, &whisper::cores()])));
     let n = videos.len();
     let (mut done, mut failed) = (0, 0);
     for (i, Job { title, video, srt, own }) in videos.into_iter().enumerate() {
@@ -218,67 +220,54 @@ fn run(videos: Vec<Job>, model: &'static str, words: &str, lang: &'static str, p
     let mut summary = tf("Sous-titres générés : {0} sur {1}.", &[&done, &n]);
     if failed > 0 { summary.push_str(&tf(" Échecs : {0}.", &[&failed])); }
     if cancel.load(Ordering::Relaxed) { summary.push_str(t(" Arrêté avant la fin.")); }
-    summary
+    (summary, failed == 0 && !cancel.load(Ordering::Relaxed))
 }
 
-/// Partie « Sous-titres automatiques » de l'onglet Sous-titres des Paramètres.
+/// Onglet Whisper des Paramètres.
 pub fn settings_ui(ui: &mut egui::Ui, s: &mut Settings) {
-    ui.separator();
-    ui.label(crate::theme::bold(ui, t("Sous-titres automatiques (Whisper)")));
-    ui.label(egui::RichText::new(t("Pour une vidéo téléchargée qui n'a aucun sous-titre (ni sur jw.org, ni sur le PC) : clic droit › « Générer les sous-titres ». \
-Whisper écoute la vidéo et écrit un fichier .srt au même nom, sur ce PC, sans rien envoyer sur internet. Dans la liste, ces sous-titres sont marqués « Générés », en violet.")).weak());
-    ui.label(egui::RichText::new(t("Comment ça marche : Whisper découpe le son en morceaux de 30 secondes et devine les mots les plus probables, avec un « modèle » déjà entraîné. \
-Plus le modèle est gros, moins il se trompe, mais plus il est lent. L'application calcule avec le processeur et la mémoire vive ; elle n'utilise pas la carte graphique.")).weak());
-    ui.add_space(4.0);
-    ui.label(crate::theme::bold(ui, t("Modèle")));
-    for (key, _, size) in whisper::MODELS {
-        crate::theme::line_of(ui, |ui| {
-            let label = match key {
-                "base" => tf("Rapide (environ {0} Mo) : plus léger, mais plus d'erreurs", &[&size]),
-                "turbo" => tf("Très précis (environ {0} Mo) : le meilleur, mais environ 5 fois plus lent que Précis", &[&size]),
-                _ => tf("Précis (environ {0} Mo, conseillé) : environ 3 fois plus lent, bien meilleur", &[&size]),
-            };
-            let tip = tf("Modèle « {0} » de Whisper. Mémoire vive utilisée pendant la transcription : environ {1} Mo.", &[&official(key), &whisper::memory(key)]);
-            if ui.radio(whisper::model_key(&s.whisper_modele) == key, label).on_hover_text(tip).clicked() { s.whisper_modele = key.into(); }
-            match whisper::installed(key) {
-                Some(bytes) => {
-                    ui.label(egui::RichText::new(tf("téléchargé ({0} Mo)", &[&(bytes / 1_048_576)])).color(crate::theme::tone(ui, crate::theme::Tone::Green)));
-                    if crate::theme::button(ui, true, crate::icons::Icon::Trash, t("Supprimer le modèle"), crate::icons::Kind::Normal).on_hover_text(t("Libère la place sur le disque. Il sera téléchargé à nouveau au prochain usage.")).clicked() {
-                        let _ = whisper::remove(key);
-                    }
-                }
-                None => { ui.weak(t("pas encore téléchargé (il le sera au premier usage)")); }
-            }
+    card(ui, "", |ui| wide(ui, t("Modèle"), "", |ui| {
+        for (key, _, size) in whisper::MODELS {
+            ui.horizontal_wrapped(|ui| {
+                let help = match key {
+                    "base" => t("plus léger, mais plus d'erreurs"),
+                    "turbo" => t("le meilleur, environ 5 fois plus lent que Précis"),
+                    _ => t("conseillé, environ 3 fois plus lent, bien meilleur"),
+                };
+                let tip = tf("Modèle « {0} » de Whisper. Mémoire vive utilisée pendant la transcription : environ {1} Mo.", &[&official(key), &whisper::memory(key)]);
+                if ui.radio(whisper::model_key(&s.whisper_modele) == key, theme::bold(ui, t(model_name(key)))).on_hover_text(tip).clicked() { s.whisper_modele = key.into(); }
+                ui.label(egui::RichText::new(format!("{size} Mo · {help}")).size(13.0).color(theme::tone(ui, Tone::Muted)));
+                if whisper::installed(key).is_none() { theme::pill(ui, t("pas encore téléchargé"), Tone::Muted, false); return; }
+                theme::pill(ui, t("téléchargé"), Tone::Green, false);
+                if theme::small_button(ui, true, Icon::Trash, t("Supprimer le modèle")).on_hover_text(t("Libère la place sur le disque. Il sera téléchargé à nouveau au prochain usage.")).clicked() { let _ = whisper::remove(key); }
+            });
+        }
+        hint(ui, format!("{} {}", t("Un modèle est téléchargé au premier usage."), tf("Mémoire vive nécessaire : environ {0} Mo (Rapide), {1} Mo (Précis), {2} Mo (Très précis).",
+            &[&whisper::memory("base"), &whisper::memory("small"), &whisper::memory("turbo")])));
+    }));
+    card(ui, "", |ui| wide(ui, t("Puissance utilisée"), t(BUSY), |ui| {
+        if !POWERS.iter().any(|p| p.0 == s.whisper_puissance) { s.whisper_puissance = "equilibre".into(); }
+        panel::segments(ui, &mut s.whisper_puissance, &POWERS.map(|p| (p.0.to_string(), t(p.1))));
+        let cores = whisper::cores();
+        let help = POWERS.iter().find(|p| p.0 == s.whisper_puissance).map_or("", |p| t(p.2));
+        hint(ui, format!("{} {}.", help, tf("{0} fil(s) de calcul sur {1}", &[&whisper::threads(&s.whisper_puissance, cores), &cores])));
+    }));
+    card(ui, "", |ui| wide(ui, t("Mots à privilégier"), t("Séparés par des virgules ; Whisper reprend leur orthographe. Une cinquantaine de mots au plus : il n'en lit que le début."), |ui| {
+        ui.add(egui::TextEdit::multiline(&mut s.whisper_mots).desired_rows(3).desired_width(f32::INFINITY));
+        if theme::small_button(ui, true, Icon::Reset, t("Liste par défaut")).clicked() { s.whisper_mots = WORDS.into(); }
+    }));
+    card(ui, t("Comprendre Whisper"), |ui| {
+        hint(ui, t("Pour une vidéo téléchargée qui n'a aucun sous-titre (ni sur jw.org, ni sur le PC) : clic droit › « Générer les sous-titres ». \
+Whisper écoute la vidéo et écrit un fichier .srt au même nom, sur ce PC, sans rien envoyer sur internet. Dans la liste, ces sous-titres sont marqués « Générés », en violet."));
+        hint(ui, t("Comment ça marche : Whisper découpe le son en morceaux de 30 secondes et devine les mots les plus probables, avec un « modèle » déjà entraîné. \
+Plus le modèle est gros, moins il se trompe, mais plus il est lent. L'application calcule avec le processeur et la mémoire vive ; elle n'utilise pas la carte graphique."));
+        let dir = whisper::dir();
+        setting(ui, t("Dossier des modèles"), &dir.display().to_string(), 110.0, |ui| {
+            if theme::small_button(ui, dir.is_dir(), Icon::ShowFolder, t("Ouvrir")).clicked() { crate::extras::open(&dir); }
         });
-    }
-    ui.weak(tf("Mémoire vive nécessaire : environ {0} Mo (Rapide), {1} Mo (Précis), {2} Mo (Très précis).",
-        &[&whisper::memory("base"), &whisper::memory("small"), &whisper::memory("turbo")]));
-    ui.add_space(4.0);
-    ui.label(crate::theme::bold(ui, t("Puissance utilisée")));
-    ui.label(t(BUSY));
-    let cores = whisper::cores();
-    for (key, label, tip) in POWERS {
-        let on = if POWERS.iter().any(|p| p.0 == s.whisper_puissance) { s.whisper_puissance == key } else { key == "equilibre" };
-        let label = format!("{} ({})", t(label), tf("{0} fil(s) de calcul sur {1}", &[&whisper::threads(key, cores), &cores]));
-        if ui.radio(on, label).on_hover_text(t(tip)).clicked() { s.whisper_puissance = key.into(); }
-    }
-    ui.add_space(4.0);
-    crate::theme::line_of(ui, |ui| {
-        ui.weak(tf("Dossier des modèles : {0}", &[&whisper::dir().display()]));
-        if whisper::dir().is_dir() && crate::theme::small_button(ui, true, crate::icons::Icon::ShowFolder, t("Ouvrir")).clicked() { crate::extras::open(&whisper::dir()); }
-    });
-    ui.label(t("Mots à privilégier (séparés par des virgules) : Whisper reprend leur orthographe."));
-    ui.add(egui::TextEdit::multiline(&mut s.whisper_mots).desired_rows(3).desired_width(f32::INFINITY));
-    crate::theme::line_of(ui, |ui| {
-        ui.weak(t("Gardez la liste courte (une cinquantaine de mots au plus) : Whisper n'en lit que le début."));
-        if crate::theme::small_button(ui, true, crate::icons::Icon::Reset, t("Liste par défaut")).clicked() { s.whisper_mots = WORDS.into(); }
-    });
-    ui.add_space(4.0);
-    ui.label(crate::theme::bold(ui, t("À propos de Whisper")));
-    ui.label(egui::RichText::new(t("Whisper est créé par OpenAI et publié gratuitement en code ouvert (licence MIT). L'application l'utilise à travers whisper.cpp, de Georgi Gerganov et de la communauté ggml (licence MIT).")).weak());
-    ui.horizontal_wrapped(|ui| {
-        ui.hyperlink_to("Whisper (OpenAI)", WHISPER_URL).on_hover_text(WHISPER_URL);
-        ui.label("·");
-        ui.hyperlink_to("whisper.cpp (ggml)", CPP_URL).on_hover_text(CPP_URL);
+        wide(ui, t("À propos de Whisper"), t("Whisper est créé par OpenAI et publié gratuitement en code ouvert (licence MIT). L'application l'utilise à travers whisper.cpp, de Georgi Gerganov et de la communauté ggml (licence MIT)."), |ui| ui.horizontal_wrapped(|ui| {
+            ui.hyperlink_to("Whisper (OpenAI)", WHISPER_URL).on_hover_text(WHISPER_URL);
+            ui.label("·");
+            ui.hyperlink_to("whisper.cpp (ggml)", CPP_URL).on_hover_text(CPP_URL);
+        }));
     });
 }

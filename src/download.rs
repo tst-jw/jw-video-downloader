@@ -32,7 +32,8 @@ pub struct Options { pub root: PathBuf, pub lang: String, pub sub_format: String
 pub enum Event {
     /// (numéro, total, titre, octets reçus au total, octets à recevoir au total)
     Progress(usize, usize, String, u64, u64),
-    Finished(String),
+    /// Bilan, fichiers téléchargés, erreurs.
+    Finished(String, usize, usize),
 }
 
 #[cfg(windows)]
@@ -227,9 +228,10 @@ pub fn run(jobs: Vec<Job>, o: Options, cancel: &AtomicBool, send: &(dyn Fn(Event
             });
         }
     });
-    let mut msg = tf("Terminé : {0} vidéo(s) téléchargée(s)", &[&done.into_inner()]);
+    let done = done.into_inner();
+    let mut msg = tf("Terminé : {0} vidéo(s) téléchargée(s)", &[&done]);
     let errors = errors.into_inner();
     if errors > 0 { msg.push_str(&tf(", {0} erreur(s) (voir le journal)", &[&errors])); }
     if cancel.load(Ordering::Relaxed) { msg = tf("Arrêté. {0}. Les téléchargements interrompus reprendront la prochaine fois", &[&msg]); }
-    send(Event::Finished(msg + "."));
+    send(Event::Finished(msg + ".", done, errors));
 }

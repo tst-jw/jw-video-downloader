@@ -2,6 +2,7 @@
 //! Tant que la question est affichée, le reste de l'application attend.
 use crate::i18n::{t, tf};
 use crate::icons::{Icon, Kind};
+use crate::panel::{self, card, hint, Look};
 use crate::{extras, settings::Settings, theme, App};
 use eframe::egui;
 use std::path::Path;
@@ -36,22 +37,47 @@ impl App {
         let Some(ask) = self.ui.root.as_mut() else { return };
         let first = ask.missing.is_none();
         let (mut use_it, mut retry, mut later, mut browse, mut open) = (false, false, false, false, true);
-        let title = if first { t("Bienvenue : choisissez le dossier racine") } else { t("Dossier racine introuvable") };
-        extras::shell_medium(ctx, title, "root", &mut open, |ui| {
-            match &ask.missing {
-                None => {
-                    ui.label(t("Toutes vos vidéos seront rangées dans ce dossier. Ce choix est gardé pour les prochaines versions ; vous pourrez le changer dans les Paramètres."));
-                    ui.add_space(6.0);
+        let look = if first {
+            Look { id: "root", icon: Icon::Folder, title: "", head: t("Où ranger vos vidéos ?"), size: [760.0, 450.0], scroll: true }
+        } else {
+            Look { id: "root", icon: Icon::Folder, title: t("Dossier racine introuvable"), head: t("Le disque est-il branché ?"), size: [820.0, 380.0], scroll: true }
+        };
+        let missing = ask.missing.clone();
+        panel::window(ctx, look, &mut open, |ui| {
+            let Some(saved) = &missing else { panel::brand(ui, t("Bienvenue"), crate::APP_NAME); return };
+            panel::strong(ui, extras::fold(saved));
+            panel::rule(ui);
+            panel::note(ui, t("Disque débranché, dossier renommé ou pas encore créé."));
+        }, |ui| {
+            if first {
+                card(ui, t("Dossier racine"), |ui| {
+                    ui.add(egui::Label::new(t("Toutes vos vidéos seront rangées dans ce dossier. Ce choix est gardé pour les prochaines versions ; vous pourrez le changer dans les Paramètres.")).wrap());
                     ui.add(egui::TextEdit::singleline(&mut ask.dir).desired_width(f32::INFINITY))
                         .on_hover_text(t("Dossier racine où enregistrer toutes les vidéos"));
-                }
-                Some(saved) => {
-                    ui.label(theme::bold(ui, saved.as_str()));
-                    ui.label(t("Ce dossier n'est pas accessible : disque débranché, dossier renommé ou pas encore créé. Vous pouvez rebrancher le disque puis réessayer, choisir un autre dossier ou le créer."));
-                }
+                    if let Some((free, _)) = extras::free_space(Path::new(ask.dir.trim())) { hint(ui, tf("Espace libre sur ce disque : {0}", &[&extras::size_text(free)])); }
+                });
+                card(ui, t("Vos vidéos seront rangées ainsi"), |ui| {
+                    let top = Path::new(ask.dir.trim()).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                    for (level, name) in [top.as_str(), "Français", "JW Télédiffusion, Émissions mensuelles"].into_iter().enumerate() {
+                        ui.horizontal(|ui| {
+                            ui.add_space(level as f32 * 24.0);
+                            let (r, _) = ui.allocate_exact_size(egui::vec2(18.0, 18.0), egui::Sense::hover());
+                            crate::icons::disc(ui.painter(), r.center(), 9.0, Icon::Folder, Kind::Normal, true);
+                            ui.label(name);
+                        });
+                    }
+                });
+            } else {
+                card(ui, t("Que faire ?"), |ui| {
+                    ui.spacing_mut().item_spacing.y = 0.0;
+                    for (i, (name, help)) in [("Réessayer", "après avoir rebranché le disque"), ("Choisir un autre…", "si le dossier a été déplacé ou renommé"),
+                        ("Le créer", "le même dossier, vide"), ("Plus tard", "continuer sans changer le réglage")].into_iter().enumerate() {
+                        panel::stripe(ui, i, |ui| { panel::cell(ui, 190.0, |ui| ui.label(theme::bold(ui, t(name)))); ui.add(egui::Label::new(t(help)).wrap()); });
+                    }
+                });
             }
-            if !ask.message.is_empty() { ui.add_space(6.0); ui.label(ask.message.as_str()); }
-        }, |ui| extras::bottom_right(ui, |ui| {
+            if !ask.message.is_empty() { card(ui, "", |ui| ui.add(egui::Label::new(ask.message.as_str()).wrap())); }
+        }, |ui| {
             let button = |ui: &mut egui::Ui, icon: Icon, text: &'static str, kind: Kind, help: &'static str| {
                 theme::button(ui, true, icon, t(text), kind).on_hover_text(t(help)).clicked()
             };
@@ -64,7 +90,7 @@ impl App {
                 browse = button(ui, Icon::Folder, "Choisir un autre…", Kind::Normal, "Choisir un autre dossier");
                 retry = button(ui, Icon::Reset, "Réessayer", Kind::Main, "Vérifier de nouveau si le dossier est accessible");
             }
-        }));
+        });
         if browse {
             let before = ask.dir.clone();
             extras::browse(&mut ask.dir, t("Dossier racine où enregistrer toutes les vidéos"));

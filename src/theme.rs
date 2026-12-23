@@ -141,17 +141,6 @@ fn flat<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
     r
 }
 
-/// Onglet léger : texte gras et trait dessous pour l'onglet ouvert.
-pub fn tab(ui: &mut egui::Ui, icon: Icon, text: &str, on: bool) -> egui::Response {
-    let shape = Shape { font: 13.5, radius: 10.0, left: 6.0, gap: 5.0, right: 8.0, height: 34.0, min_width: 0.0, strong: on };
-    let r = flat(ui, |ui| with_icon(ui, true, icon, text, Kind::Normal, &shape));
-    if on {
-        let line = egui::Rect::from_min_max(egui::pos2(r.rect.left() + 4.0, r.rect.bottom() - 1.0), egui::pos2(r.rect.right() - 4.0, r.rect.bottom() + 2.0));
-        ui.painter().rect_filled(line, 1.5, ui.visuals().hyperlink_color);
-    }
-    r
-}
-
 /// Bouton principal avec un nombre dans une bulle (vidéos cochées).
 pub fn count_button(ui: &mut egui::Ui, icon: Icon, text: &str, count: usize) -> egui::Response {
     if count == 0 { return button(ui, true, icon, text, Kind::Main); }
@@ -178,26 +167,31 @@ pub fn small_button(ui: &mut egui::Ui, enabled: bool, icon: Icon, text: &str) ->
 struct Shape { font: f32, radius: f32, left: f32, gap: f32, right: f32, height: f32, min_width: f32, strong: bool }
 const BIG: Shape = Shape { font: 15.0, radius: 12.0, left: 8.0, gap: 6.0, right: 11.0, height: 34.0, min_width: 90.0, strong: false };
 
+/// Fond de ce qui est choisi ou principal.
+pub(crate) fn main_fill(ui: &egui::Ui) -> Color32 { if ui.visuals().dark_mode { NAVY_NIGHT } else { NAVY } }
+
 /// La pastille puis le texte, centrés ensemble ; le texte est aligné sur le milieu de la pastille.
 fn with_icon(ui: &mut egui::Ui, enabled: bool, icon: Icon, text: &str, kind: Kind, m: &Shape) -> egui::Response {
     let main = kind == Kind::Main;
     let galley = ui.painter().layout_no_wrap(text.to_string(), egui::FontId::new(m.font, if m.strong { bold_family(ui.ctx()) } else { egui::FontFamily::Proportional }), Color32::PLACEHOLDER);
     let content = m.left + 2.0 * m.radius + m.gap + galley.size().x + m.right;
     let mut b = egui::Button::new("").min_size(egui::vec2(content.max(m.min_width), m.height));
-    if main { b = b.fill(if ui.visuals().dark_mode { NAVY_NIGHT } else { NAVY }); }
+    if main { b = b.fill(main_fill(ui)); }
     let r = ui.add_enabled(enabled, b.rounding(8.0));
+    // Dans une partie déjà grisée, egui pâlit tout : ne pas pâlir deux fois.
+    let dim = ui.is_enabled() && !r.enabled();
     let x = r.rect.left() + (r.rect.width() - content) / 2.0 + m.left;
     let c = egui::pos2(x + m.radius, r.rect.center().y);
-    crate::icons::disc(ui.painter(), c, m.radius, icon, kind, r.enabled());
+    crate::icons::disc(ui.painter(), c, m.radius, icon, kind, !dim);
     let color = if main { Color32::WHITE } else { ui.style().interact(&r).text_color() };
-    let color = if r.enabled() { color } else { color.gamma_multiply(0.5) };
+    let color = if dim { color.gamma_multiply(0.5) } else { color };
     let pos = egui::pos2(x + 2.0 * m.radius + m.gap, r.rect.center().y - galley.size().y / 2.0 - lift(ui.ctx()));
     ui.painter().galley(pos, galley, color);
     r
 }
 
 /// Segoe UI place ses lettres un peu bas dans la ligne : de quoi les remettre à hauteur des pastilles.
-fn lift(ctx: &egui::Context) -> f32 {
+pub(crate) fn lift(ctx: &egui::Context) -> f32 {
     if ctx.data(|d| d.get_temp::<bool>(egui::Id::new("has_bold"))).unwrap_or(false) { 1.5 } else { 0.0 }
 }
 
@@ -292,7 +286,7 @@ pub fn header_cell(ui: &egui::Ui) {
     ui.painter().hline(r.x_range(), r.bottom() - 1.0, Stroke::new(2.0_f32, line(ui)));
 }
 
-fn line(ui: &egui::Ui) -> Color32 { if ui.visuals().dark_mode { rgb(0x323c4b) } else { LINE } }
+pub(crate) fn line(ui: &egui::Ui) -> Color32 { if ui.visuals().dark_mode { rgb(0x323c4b) } else { LINE } }
 
 /// Tableaux : pas de traits verticaux (le bord d'une colonne réapparaît sous la souris, pour la redimensionner).
 pub fn table(ui: &mut egui::Ui) { ui.visuals_mut().widgets.noninteractive.bg_stroke = Stroke::NONE; }
@@ -300,23 +294,6 @@ pub fn table(ui: &mut egui::Ui) { ui.visuals_mut().widgets.noninteractive.bg_str
 /// Titre d'une carte, en gras.
 pub fn band(ui: &mut egui::Ui, title: &str) {
     ui.horizontal(|ui| { ui.add_space(4.0); ui.label(bold(ui, title).size(16.0)); });
-}
-
-/// Ligne d'une fenêtre : libellés, champs et boutons centrés à la même hauteur.
-pub fn line_of<R>(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
-    let size = egui::vec2(ui.available_width(), 36.0);
-    ui.allocate_ui_with_layout(size, egui::Layout::left_to_right(egui::Align::Center), add).inner
-}
-
-/// Ligne de formulaire : libellé aligné à droite dans une colonne, puis le champ.
-pub fn field<R>(ui: &mut egui::Ui, label: &str, add: impl FnOnce(&mut egui::Ui) -> R) -> R {
-    line_of(ui, |ui| {
-        ui.allocate_ui_with_layout(egui::vec2(210.0, 36.0), egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.set_min_width(210.0);
-            ui.label(egui::RichText::new(label).color(tone(ui, Tone::Muted)));
-        });
-        add(ui)
-    })
 }
 
 /// Case à cocher : bleue quand elle est cochée.
@@ -379,8 +356,8 @@ pub fn row_text(ui: &egui::Ui, text: &str, left: f32, max: f32, y: f32, strong: 
 pub fn choice_box(ui: &mut egui::Ui, icon: Icon, kind: Kind, title: &str, add: impl FnOnce(&mut egui::Ui)) {
     let danger = kind == Kind::Danger;
     let stroke = if danger { Stroke::new(1.0_f32, tone(ui, Tone::Red)) } else { ui.visuals().widgets.inactive.bg_stroke };
-    let fill = if danger { pale(ui, Tone::Red) } else { Color32::TRANSPARENT };
-    egui::Frame::none().fill(fill).stroke(stroke).rounding(8.0).inner_margin(egui::Margin::symmetric(12.0, 9.0)).show(ui, |ui| {
+    let fill = if danger { pale(ui, Tone::Red) } else { ui.visuals().panel_fill };
+    egui::Frame::none().fill(fill).stroke(stroke).rounding(8.0).inner_margin(egui::Margin::symmetric(12.0, 9.0)).outer_margin(1.0).show(ui, |ui| {
         ui.set_width(ui.available_width());
         ui.horizontal_top(|ui| {
             let (r, _) = ui.allocate_exact_size(egui::vec2(24.0, 24.0), egui::Sense::hover());
@@ -392,6 +369,14 @@ pub fn choice_box(ui: &mut egui::Ui, icon: Icon, kind: Kind, title: &str, add: i
                 add(ui);
             });
         });
+    });
+}
+
+/// Cadre rouge d'un avertissement.
+pub fn danger_box(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
+    egui::Frame::none().fill(pale(ui, Tone::Red)).stroke(Stroke::new(1.0_f32, tone(ui, Tone::Red))).rounding(8.0).inner_margin(egui::Margin::symmetric(12.0, 9.0)).outer_margin(1.0).show(ui, |ui| {
+        ui.set_width(ui.available_width());
+        add(ui);
     });
 }
 
