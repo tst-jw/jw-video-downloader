@@ -137,7 +137,10 @@ Relancez le même téléchargement : il reprend là où il s'était arrêté.
 
 L'application n'est pas signée numériquement (une signature coûte cher pour un projet gratuit). Au premier lancement, Windows peut afficher « Windows a protégé votre ordinateur » (SmartScreen), et Defender peut parfois signaler à tort un programme récent. Ce n'est pas un virus : le code est ouvert et chacun peut le lire ici.
 
-- **SmartScreen** : cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**.
+- **SmartScreen** : c'est la fenêtre bleue ci-dessous. Cliquez d'abord sur **Informations complémentaires** (1), puis sur **Exécuter quand même** (2). Ensuite, Windows s'en souvient : l'avertissement ne revient plus pour ce fichier.
+
+<p align="center"><img src="assets/smartscreen-1.png" width="330" alt="Avertissement SmartScreen : cliquer sur Informations complémentaires"> <img src="assets/smartscreen-2.png" width="330" alt="Avertissement SmartScreen : cliquer sur Exécuter quand même"></p>
+
 - **Defender** : ouvrez **Sécurité Windows › Protection contre les virus et menaces › Historique de protection**, puis autorisez l'application.
 - Téléchargez toujours l'exécutable depuis la page [Releases](https://github.com/tst-jw/jw-video-downloader/releases/latest) de ce dépôt, et nulle part ailleurs.
 
