@@ -149,19 +149,30 @@ impl App {
     fn about_window(&mut self, ctx: &egui::Context) {
         if !self.ui.about { return; }
         let (mut close, mut open) = (false, true);
-        let look = Look { id: "about", icon: Icon::Info, title: "", head: t("À propos"), size: [700.0, 380.0], scroll: true };
+        let look = Look { id: "about", icon: Icon::Info, title: "", head: t("À propos"), size: [700.0, 440.0], scroll: true };
         panel::window(ctx, look, &mut open, |ui| panel::brand(ui, crate::APP_NAME, &format!("{} {}", t("Version"), crate::VERSION)), |ui| {
-            card(ui, "", |ui| ui.add(egui::Label::new(t("Télécharge les vidéos de jw.org avec les liens officiels de l'API jw.org.")).wrap()));
+            card(ui, "", |ui| ui.add(egui::Label::new(t("L'application télécharge les vidéos de jw.org avec les liens officiels de son API.")).wrap()));
             card(ui, "", |ui| {
-                for (name, value, button, url) in [("Statut", t("Projet personnel, gratuit et non officiel."), "", ""), ("Auteur", "tst-jw", "Profil GitHub", "https://github.com/tst-jw"),
-                    ("Projet", "", "Projet sur GitHub", "https://github.com/tst-jw/jw-video-downloader"), ("Langage", t("Écrite en Rust, avec l'aide de Claude (Anthropic)."), "", "")] {
+                let repo = "https://github.com/tst-jw/jw-video-downloader";
+                let license = "https://github.com/tst-jw/jw-video-downloader/blob/main/LICENSE";
+                for (name, value, button, url) in [("Statut", t("Projet personnel, gratuit et non officiel."), "", ""), ("Auteur", "tst-jw", t("Profil GitHub"), "https://github.com/tst-jw"),
+                    ("Projet", "jw-video-downloader", t("Projet sur GitHub"), repo), ("Langage", t("Écrite en Rust, avec l'aide de Claude (Anthropic)."), "", ""),
+                    ("Licence", t("Code sous licence MIT."), t("Voir la licence"), license)] {
                     ui.horizontal(|ui| {
                         panel::cell(ui, 70.0, |ui| hint(ui, t(name)));
                         if !value.is_empty() { ui.add(egui::Label::new(theme::bold(ui, value)).wrap()); }
-                        if !button.is_empty() && theme::small_button(ui, true, Icon::Ext, t(button)).on_hover_text(url).clicked() { crate::win::open_url(url); }
+                        if !button.is_empty() && theme::small_button(ui, true, Icon::Ext, button).on_hover_text(url).clicked() { crate::win::open_url(url); }
                     });
                 }
             });
+            card(ui, "", |ui| ui.horizontal_wrapped(|ui| {
+                // La phrase et le lien se suivent comme un seul paragraphe.
+                ui.spacing_mut().item_spacing.x = 0.0;
+                ui.label(t("L'application n'est ni affiliée à jw.org ni approuvée par ses éditeurs. Les vidéos restent la propriété de leurs auteurs : respectez les "));
+                let terms = t("https://www.jw.org/fr/conditions-d-utilisation/");
+                if ui.link(t("conditions d'utilisation de jw.org")).on_hover_text(terms).clicked() { crate::win::open_url(terms); }
+                ui.label(".");
+            }));
         }, |ui| close = close_button(ui));
         if close || !open { self.ui.about = false; }
     }
