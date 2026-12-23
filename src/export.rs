@@ -199,9 +199,13 @@ fn crc32(data: &[u8]) -> u32 {
 
 /// Archive ZIP sans compression (suffisant pour un classeur).
 pub(crate) fn zip(files: &[(&str, String)]) -> Vec<u8> {
+    zip_bytes(&files.iter().map(|(n, t)| (*n, t.as_bytes().to_vec())).collect::<Vec<_>>())
+}
+
+/// Même archive, avec des fichiers binaires (images d'un modèle Word, par exemple).
+pub(crate) fn zip_bytes(files: &[(&str, Vec<u8>)]) -> Vec<u8> {
     let (mut out, mut dir) = (Vec::new(), Vec::new());
-    for (name, text) in files {
-        let data = text.as_bytes();
+    for (name, data) in files {
         let offset = out.len() as u32;
         let mut common = Vec::new();
         common.extend(20u16.to_le_bytes());

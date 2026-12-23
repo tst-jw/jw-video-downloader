@@ -18,6 +18,8 @@ mod guide;
 mod journals;
 mod keys;
 mod md5;
+#[allow(dead_code)] // étude : pas encore relié à l'interface
+mod modele;
 mod meta;
 mod names;
 mod panel;

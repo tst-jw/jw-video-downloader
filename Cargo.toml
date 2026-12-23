@@ -14,6 +14,8 @@ dirs = "5"
 ureq = "2"
 # Sous-titres automatiques : whisper.cpp compilé dans le programme.
 whisper-rs = "0.16"
+# Lecture d'un modèle Word importé (déjà présent via eframe).
+miniz_oxide = "0.8"
 
 [profile.release]
 opt-level = "z"
