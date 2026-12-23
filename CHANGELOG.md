@@ -17,6 +17,7 @@
 - Après un changement de rangement ou de noms des fichiers, l'application propose d'analyser les vidéos déjà présentes, puis montre la liste des changements à valider.
 - Quand vous activez les sous-titres dans un fichier séparé, l'application propose de télécharger en une seule fois ceux qui manquent aux vidéos déjà présentes.
 - À propos : bouton « Profil GitHub ».
+- Propriétés du fichier dans Windows : langue, description et copyright complétés.
 - Historique : les 18 versions PowerShell, de la 1.0.0 à la 3.9.0, sont ajoutées en résumé.
 - Guide : nouvelles sections « Avec JW Library » et « Tout garder hors ligne », avec la place nécessaire pour chaque qualité.
 
