@@ -67,7 +67,7 @@ Cocher une vidéo, c'est dire : « je veux la télécharger ». Les cases coché
 
 - **Cliquez sur une catégorie** pour l'ouvrir ou la refermer.
 - **Cliquez sur une sous-catégorie** pour afficher ses vidéos à droite.
-- **Double-cliquez sur une sous-catégorie** pour cocher toutes ses vidéos (celles de cette sous-catégorie seulement). Le double-clic ne fait rien sur une catégorie.
+- **Double-cliquez sur une sous-catégorie** pour cocher toutes ses vidéos (celles de cette sous-catégorie seulement). **Double-cliquez à nouveau** pour les décocher toutes. Le double-clic ne fait rien sur une catégorie.
 - **Tout cocher**, **Tout décocher**, **Tout déplier** et **Tout replier** sont côte à côte, à gauche, **juste au-dessus de l'arbre des catégories**.
 
 ### Dans la liste de droite
