@@ -231,7 +231,7 @@ Pour une vidéo non reconnue, **cliquez sur Modifier le titre…** et indiquez s
 
 **Rien n'est jamais supprimé** par l'analyse : les fichiers sont seulement déplacés. À la fin, l'application peut proposer de supprimer les dossiers devenus vides.
 
-## ✔ | Contrôler mes fichiers et Vidéos à part
+## ✔ | Contrôler mes fichiers
 
 **Cliquez sur Contrôler mes fichiers** (**Ctrl+K**) pour vérifier vos vidéos. L'application les compare à jw.org et affiche un bilan.
 
@@ -244,14 +244,28 @@ Pour une vidéo non reconnue, **cliquez sur Modifier le titre…** et indiquez s
 
 Quand vous acceptez une mise à jour, l'ancienne version va dans « _Remplacées ». Elle est renommée avec le titre lu dans les propriétés de la vidéo, et sa date est ajoutée entre parenthèses.
 
-### Vidéos à part
+## 🗂 | Les vidéos à part
 
-Sous l'arbre des catégories, la partie **Vidéos à part** regroupe les fichiers particuliers.
+La partie **Vidéos à part**, sous les catégories, n'apparaît que s'il y a quelque chose à signaler. Un clic sur un groupe affiche ses fichiers à droite.
 
-- **Retirées de jw.org**, **Anciennes versions (remplacées)**, **Hors catalogue**, **Doublons** et **Non reconnues**.
-- Après un contrôle : **Mises à jour sur jw.org**, **Abîmées** et **Incomplètes**.
+### Rangées dans un dossier à part
 
-**Cliquez sur une ligne** pour afficher la liste de ces fichiers à droite. Pour chaque vidéo, les colonnes **Durée**, **Qualité**, **Taille**, **Modifiée le**, **Créée le** et **Album** sont lues dans les propriétés du fichier, comme dans « Détails » de Windows. Les deux dates sont celles du fichier sur votre disque : la date de création est celle où il est arrivé sur votre ordinateur, la date de modification est souvent bien plus ancienne. Cliquez sur le titre d'une colonne pour trier. **Cliquez sur Retour à la liste des vidéos** pour revenir. Le bord de cette partie se fait glisser pour l'agrandir.
+- **Retirées de jw.org** : la vidéo n'est plus sur jw.org.
+- **Anciennes versions (remplacées)** : votre ancien fichier, gardé après le téléchargement d'une version plus récente.
+- **Hors catalogue** : publiée sur jw.org, mais dans aucune catégorie.
+- **Doublons** : la même vidéo, dans la même qualité, en plus d'un exemplaire.
+- **Non reconnues** : aucune vidéo de jw.org ne correspond à ce fichier.
+
+### Signalées après une analyse ou un contrôle
+
+- **Mises à jour sur jw.org** : une version plus récente existe.
+- **Retirées, pas encore rangées** : la vidéo n'est plus sur jw.org, et le fichier n'a pas encore été déplacé.
+- **Abîmées** : le contenu du fichier diffère de celui de jw.org.
+- **Incomplètes** : la taille diffère : téléchargement interrompu ou vidéo mise à jour.
+
+### La liste et ses colonnes
+
+Pour chaque vidéo, les colonnes **Durée**, **Qualité**, **Taille**, **Modifiée le**, **Créée le** et **Album** sont lues dans les propriétés du fichier, comme dans « Détails » de Windows. Les deux dates sont celles du fichier sur votre disque : la date de création est celle où il est arrivé sur votre ordinateur, la date de modification est souvent bien plus ancienne. Cliquez sur le titre d'une colonne pour trier. **Cliquez sur Retour à la liste des vidéos** pour revenir. Le bord de cette partie se fait glisser pour l'agrandir.
 
 ## 📘 | Avec JW Library
 

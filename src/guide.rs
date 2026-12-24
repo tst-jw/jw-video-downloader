@@ -67,7 +67,7 @@ fn look(icon: &str) -> (Icon, &'static str) {
     match icon {
         "🚀" => (Icon::Play, "Commencer"), "🖱" => (Icon::Screen, ""), "☑" => (Icon::BoxCheck, ""), "🔍" => (Icon::Search, ""), "🎨" => (Icon::Theme, ""),
         "⬇" => (Icon::Download, "Télécharger"), "🌐" => (Icon::SearchAll, ""), "⭐" => (Icon::Star, ""), "💾" => (Icon::Save, ""),
-        "📂" => (Icon::Folder, "Vérifier et ranger"), "✔" => (Icon::Check, ""), "📜" => (Icon::Log, ""),
+        "📂" => (Icon::Folder, "Vérifier et ranger"), "✔" => (Icon::Check, ""), "📜" => (Icon::Log, ""), "🗂" => (Icon::ShowFolder, ""),
         "📝" => (Icon::Cc, "Sous-titres"), "🎙" => (Icon::Mic, ""),
         "🗑" => (Icon::Trash, "Supprimer, exporter"), "📤" => (Icon::Upload, ""),
         "⚙" => (Icon::Gear, "Aide"), "⌨" => (Icon::Log, ""), "⚖" => (Icon::Doc, ""), _ => (Icon::Info, ""),
