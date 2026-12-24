@@ -53,7 +53,19 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --release
       - run: cargo build --release
+      - run: cargo test --release system_ -- --ignored
       - run: paquets/macos.sh
+      # L'application est ouverte pour de vrai : elle doit rester ouverte, et l'écran est photographié.
+      - name: Ouvrir l'application
+        run: |
+          open "target/JW Video Downloader.app"
+          sleep 15
+          screencapture -x target/ecran.png || true
+          pgrep -fl "JW Video Downloader.app"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ecran-macos
+          path: target/ecran.png
       - uses: actions/upload-artifact@v6
         with:
           name: jw-video-downloader-macos

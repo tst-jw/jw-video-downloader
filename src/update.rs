@@ -222,6 +222,45 @@ mod tests {
         }
     }
 
+    /// La mise à jour remplace le programme, garde l'ancien à côté et lance le nouveau.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn replaces_file() {
+        use std::{fs, os::unix::fs::PermissionsExt};
+        let dir = std::env::temp_dir().join(format!("jw-maj-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let (exe, new, old) = (dir.join("jw.AppImage"), dir.join("jw.new"), dir.join("jw.old"));
+        fs::write(&exe, "ancien").unwrap();
+        super::replace_file(&exe, &new, &old, b"#!/bin/sh\ntouch \"$0.lance\"\n").unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        assert!(fs::metadata(&exe).unwrap().permissions().mode() & 0o111 != 0 && !new.exists());
+        assert_eq!(fs::read_to_string(&old).unwrap(), "ancien");
+        assert!(dir.join("jw.AppImage.lance").exists());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn replaces_app() {
+        use std::{fs, process::Command};
+        let dir = std::env::temp_dir().join(format!("jw-maj-{}", std::process::id()));
+        let app = |sub: &str, text: &str| {
+            let a = dir.join(sub).join("Essai.app");
+            fs::create_dir_all(a.join("Contents")).unwrap();
+            fs::write(a.join("Contents/version"), text).unwrap();
+            a
+        };
+        let (current, next) = (app("la", "ancien"), app("autre", "nouveau"));
+        let zip = dir.join("maj.zip");
+        assert!(Command::new("ditto").args(["-c", "-k", "--keepParent"]).arg(&next).arg(&zip).status().unwrap().success());
+        let (new, old) = (current.with_extension("new"), current.with_extension("old"));
+        super::replace_app(&current, &new, &old, &fs::read(&zip).unwrap()).unwrap();
+        assert_eq!(fs::read_to_string(current.join("Contents/version")).unwrap(), "nouveau");
+        assert_eq!(fs::read_to_string(old.join("Contents/version")).unwrap(), "ancien");
+        assert!(!new.exists());
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
     #[test]
     fn renaming_never_overwrites() {
         use std::fs;

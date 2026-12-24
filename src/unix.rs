@@ -249,6 +249,15 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "touche à la vraie corbeille et au presse-papiers"]
+    fn system_bin_and_clipboard() {
+        let f = dirs::home_dir().unwrap().join(format!("jw essai, é {}.txt", std::process::id()));
+        std::fs::write(&f, "essai").unwrap();
+        assert!(copy_file(&f), "presse-papiers");
+        assert!(to_bin(&[f.clone()]) && !f.exists(), "corbeille");
+    }
+
+    #[test]
     fn wav() {
         // 1 s de silence en 8 kHz mono 16 bits.
         let mut w = b"RIFF\0\0\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x80\x3e\0\0\x02\0\x10\0data\x80\x3e\0\0".to_vec();
