@@ -1,0 +1,60 @@
+# Fichiers d'essai pour Linux et macOS : gardés dans l'onglet Actions, jamais publiés (lecture seule).
+name: Essai Linux et macOS
+on:
+  push:
+    branches: [version-suivante-linux-macos, claude/project-thread-mp57eq]
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  # Whisper : instructions fixes, pour que le programme marche ailleurs que sur la machine qui le compile.
+  GGML_NATIVE: "OFF"
+jobs:
+  linux:
+    # Un système assez ancien : le programme marche sur celui-ci et sur les plus récents.
+    runs-on: ubuntu-22.04
+    env:
+      GGML_SSE42: "ON"
+      GGML_AVX: "ON"
+      GGML_AVX2: "ON"
+      GGML_BMI2: "ON"
+      GGML_FMA: "ON"
+      GGML_F16C: "ON"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --release
+      - run: cargo build --release
+      - name: Créer l'AppImage
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/appimagetool" https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-x86_64.AppImage
+          curl -fsSL -o "$RUNNER_TEMP/runtime" https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
+          echo "46fdd785094c7f6e545b61afcfb0f3d98d8eab243f644b4b17698c01d06083d1  $RUNNER_TEMP/appimagetool" | sha256sum -c
+          echo "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d  $RUNNER_TEMP/runtime" | sha256sum -c
+          chmod +x "$RUNNER_TEMP/appimagetool"
+          paquets/linux.sh "$RUNNER_TEMP/appimagetool" "$RUNNER_TEMP/runtime"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: jw-video-downloader-linux
+          path: target/jw-video-downloader-linux-x86_64.AppImage
+          if-no-files-found: error
+  macos:
+    runs-on: macos-latest
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "12.0"
+      CMAKE_OSX_DEPLOYMENT_TARGET: "12.0"
+      # Les processeurs Apple, à partir du M1.
+      GGML_CPU_ARM_ARCH: "armv8.2-a+dotprod+fp16"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --release
+      - run: cargo build --release
+      - run: paquets/macos.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: jw-video-downloader-macos
+          path: target/jw-video-downloader-macos-arm64.zip
+          if-no-files-found: error

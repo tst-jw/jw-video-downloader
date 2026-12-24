@@ -27,17 +27,18 @@ pub const SELECT_ROWS: KeyboardShortcut = ctrl(Key::A);
 pub const COPY_LINKS: KeyboardShortcut = ctrl(Key::C);
 pub const TOGGLE: KeyboardShortcut = bare(Key::Space);
 pub const OPEN: KeyboardShortcut = bare(Key::Enter);
-pub const DELETE: KeyboardShortcut = bare(Key::Delete);
+/// Sur un Mac, la touche « supprimer » est celle du retour arrière.
+pub const DELETE: KeyboardShortcut = bare(if cfg!(target_os = "macos") { Key::Backspace } else { Key::Delete });
 pub const STOP: KeyboardShortcut = bare(Key::Escape);
 
 /// Texte affiché dans les menus et les bulles, à la française : « Ctrl+Maj+F ».
 pub fn text(k: &KeyboardShortcut) -> String {
     let mut out = String::new();
-    if k.modifiers.command || k.modifiers.ctrl { out.push_str("Ctrl+"); }
+    if k.modifiers.command || k.modifiers.ctrl { out.push_str(if cfg!(target_os = "macos") { "Cmd+" } else { "Ctrl+" }); }
     if k.modifiers.shift { out.push_str("Maj+"); }
     if k.modifiers.alt { out.push_str("Alt+"); }
     out.push_str(match k.logical_key {
-        Key::Comma => ",", Key::Space => "Espace", Key::Enter => "Entrée", Key::Delete => "Suppr", Key::Escape => "Échap",
+        Key::Comma => ",", Key::Space => "Espace", Key::Enter => "Entrée", Key::Delete => "Suppr", Key::Escape => "Échap", Key::Backspace => "Retour arrière",
         other => other.name(),
     });
     out
@@ -47,8 +48,9 @@ pub fn text(k: &KeyboardShortcut) -> String {
 mod tests {
     #[test]
     fn names() {
-        assert_eq!(super::text(&super::SEARCH_ALL), "Ctrl+Maj+F");
-        assert_eq!(super::text(&super::SETTINGS), "Ctrl+,");
+        let main = if cfg!(target_os = "macos") { "Cmd" } else { "Ctrl" };
+        assert_eq!(super::text(&super::SEARCH_ALL), format!("{main}+Maj+F"));
+        assert_eq!(super::text(&super::SETTINGS), format!("{main}+,"));
         assert_eq!(super::text(&super::REREAD), "F5");
     }
 }

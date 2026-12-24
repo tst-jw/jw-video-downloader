@@ -1,4 +1,5 @@
 //! Son d'une vidéo, lu par Windows lui-même (Media Foundation) : aucun programme externe.
+//! Sous Linux et macOS, il est décodé dans le programme (unix.rs).
 //! Sortie : 16 000 échantillons par seconde, mono, comme Whisper les attend.
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
@@ -9,10 +10,8 @@ pub const RATE: u32 = 16_000;
 
 /// Ramène un flux (entrelacé, `channels` voies, `rate` Hz) à 16 kHz mono, au fil de la lecture :
 /// une vidéo d'une heure en 48 kHz stéréo ferait sinon plus d'un gigaoctet en mémoire.
-#[cfg_attr(not(windows), allow(dead_code))]
 pub struct Resampler { channels: usize, step: f64, pos: f64, next: f64, sum: f32, count: u32, pub out: Vec<f32> }
 
-#[cfg_attr(not(windows), allow(dead_code))]
 impl Resampler {
     pub fn new(rate: u32, channels: u32) -> Self {
         let step = rate.max(1) as f64 / RATE as f64;
@@ -84,9 +83,7 @@ pub fn read(path: &Path, cancel: &AtomicBool) -> Result<Vec<f32>, String> {
 }
 
 #[cfg(not(windows))]
-pub fn read(_: &Path, _: &AtomicBool) -> Result<Vec<f32>, String> {
-    Err("Lecture du son possible seulement sous Windows".into())
-}
+pub fn read(path: &Path, cancel: &AtomicBool) -> Result<Vec<f32>, String> { crate::unix::sound(path, cancel) }
 
 #[cfg(test)]
 mod tests {

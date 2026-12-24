@@ -254,9 +254,14 @@ pub fn logo_size(ui: &mut egui::Ui, size: f32) {
 }
 
 /// Police de Windows (Segoe UI), avec sa variante grasse : de vrais textes en gras.
-/// Sans elle (autre système), les polices d'egui restent et le gras est simulé par la couleur.
+/// Sans elle, les polices d'egui restent et le gras est simulé par la couleur.
+/// Sous Linux et macOS : Selawik, la police libre de Microsoft aux mêmes dimensions, incluse dans le programme.
 pub fn fonts(ctx: &egui::Context) {
+    #[cfg(not(windows))]
+    let (regular, bold) = (include_bytes!("../assets/polices/selawk.ttf").to_vec(), include_bytes!("../assets/polices/selawkb.ttf").to_vec());
+    #[cfg(windows)]
     let dir = std::path::Path::new(&std::env::var_os("WINDIR").unwrap_or_else(|| "C:\\Windows".into())).join("Fonts");
+    #[cfg(windows)]
     let (Ok(regular), Ok(bold)) = (std::fs::read(dir.join("segoeui.ttf")), std::fs::read(dir.join("segoeuib.ttf"))) else { return };
     let mut f = egui::FontDefinitions::default();
     f.font_data.insert("segoe".into(), egui::FontData::from_owned(regular));

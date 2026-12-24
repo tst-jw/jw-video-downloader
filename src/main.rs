@@ -30,6 +30,8 @@ mod subs;
 mod subgen;
 mod theme;
 mod treestate;
+#[cfg(not(windows))]
+mod unix;
 mod verify;
 mod view;
 mod whisper;
@@ -401,8 +403,12 @@ impl App {
 
 fn main() -> eframe::Result {
     update::settle_name();
+    let viewport = egui::ViewportBuilder::default();
+    // Relie la fenêtre à son icône dans la barre des applications (nom du fichier .desktop).
+    #[cfg(target_os = "linux")]
+    let viewport = viewport.with_app_id("jw-video-downloader");
     let opts = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
+        viewport: viewport
             .with_inner_size([1250.0, 750.0])
             .with_title(format!("{APP_NAME} {VERSION}"))
             .with_icon(egui::IconData { rgba: include_bytes!("../assets/icon.rgba").to_vec(), width: 256, height: 256 }),

@@ -111,8 +111,8 @@ mod sys {
     }
 }
 
-/// Fait produire le PDF par Microsoft Word (COM), sans fenêtre et sans PowerShell.
-/// Faux si Word est absent ou a échoué.
+/// Fait produire le PDF par Microsoft Word (COM), sans fenêtre et sans PowerShell ; par LibreOffice
+/// sous Linux et macOS. Faux si le logiciel est absent ou a échoué.
 pub fn word_pdf(source: &Path, dest: &Path) -> bool {
     #[cfg(windows)]
     {
@@ -121,7 +121,7 @@ pub fn word_pdf(source: &Path, dest: &Path) -> bool {
         return std::thread::spawn(move || word::pdf(&source, &dest).is_ok()).join().unwrap_or(false);
     }
     #[cfg(not(windows))]
-    { let _ = (source, dest); false }
+    crate::unix::office_pdf(source, dest)
 }
 
 #[cfg(windows)]
@@ -177,7 +177,7 @@ impl LowPriority {
         #[cfg(windows)]
         return Self(sys::priority(None));
         #[cfg(not(windows))]
-        Self(0)
+        { crate::unix::low_priority(); Self(0) }
     }
 }
 
@@ -194,7 +194,7 @@ pub fn open(p: &Path) {
     #[cfg(windows)]
     sys::open(p.as_os_str());
     #[cfg(not(windows))]
-    let _ = p;
+    crate::unix::open(p.as_os_str());
 }
 
 /// Ouvre une adresse (mailto:, jwlibrary:, https:) avec le programme choisi dans Windows.
@@ -202,7 +202,7 @@ pub fn open_url(url: &str) {
     #[cfg(windows)]
     sys::open(url.as_ref());
     #[cfg(not(windows))]
-    let _ = url;
+    crate::unix::open(url.as_ref());
 }
 
 /// Met les fichiers à la corbeille, en une seule opération. Faux si Windows a refusé.
@@ -210,7 +210,7 @@ pub fn to_bin(files: &[std::path::PathBuf]) -> bool {
     #[cfg(windows)]
     return sys::to_bin(files);
     #[cfg(not(windows))]
-    { let _ = files; false }
+    crate::unix::to_bin(files)
 }
 
 /// Copie le fichier dans le presse-papiers (à coller dans un mail ou une messagerie).
@@ -218,5 +218,5 @@ pub fn copy_file(f: &Path) -> bool {
     #[cfg(windows)]
     return sys::copy_file(f);
     #[cfg(not(windows))]
-    { let _ = f; false }
+    crate::unix::copy_file(f)
 }

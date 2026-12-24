@@ -27,5 +27,13 @@ opt-level = 3
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.58", features = ["Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant", "Win32_Media_MediaFoundation"] }
 
+# Linux et macOS : corbeille, presse-papiers, langue du système, lecture du son.
+[target.'cfg(not(windows))'.dependencies]
+libc = "0.2"
+trash = "5"
+arboard = { version = "3.7", default-features = false }
+sys-locale = "0.3"
+symphonia = { version = "0.5", default-features = false, features = ["aac", "isomp4", "mp3", "wav", "pcm"] }
+
 [target.'cfg(windows)'.build-dependencies]
 winresource = "0.1"

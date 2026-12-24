@@ -8,6 +8,10 @@ pub struct Section { pub icon: String, pub title: String, pub lines: Vec<String>
 pub fn sections() -> Vec<Section> {
     let mut out: Vec<Section> = Vec::new();
     for line in include_str!("../GUIDE.md").lines() {
+        #[cfg(not(windows))]
+        let Some(adapted) = crate::unix::guide_line(line) else { continue };
+        #[cfg(not(windows))]
+        let line = adapted.as_str();
         if let Some(head) = line.strip_prefix("## ") {
             let (icon, title) = head.split_once('|').map_or(("", head), |(a, b)| (a.trim(), b.trim()));
             out.push(Section { icon: icon.into(), title: title.into(), lines: Vec::new() });

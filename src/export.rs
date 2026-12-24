@@ -286,6 +286,8 @@ pub(crate) fn pdf(page: &str, dest: &Path) -> Result<PathBuf, String> {
     fs::create_dir_all(&tmp).map_err(|e| e.to_string())?;
     let source = tmp.join("liste.html");
     fs::write(&source, format!("\u{feff}{page}")).map_err(|e| e.to_string())?;
+    #[cfg(not(windows))]
+    if crate::unix::browser_pdf(&source, dest, &tmp) || crate::unix::office_pdf(&source, dest) { return Ok(dest.to_path_buf()); }
     let edge = ["ProgramFiles(x86)", "ProgramFiles"].iter().filter_map(|v| std::env::var_os(v))
         .map(|p| PathBuf::from(p).join("Microsoft\\Edge\\Application\\msedge.exe")).find(|p| p.exists());
     if let Some(edge) = edge {

@@ -48,7 +48,10 @@ pub fn now() -> String {
     format!("{:04}-{:02}-{:02} {:02}:{:02}:{:02}", t.y, t.m, t.d, t.h, t.mi, t.s)
 }
 #[cfg(not(windows))]
-pub fn now() -> String { String::new() }
+pub fn now() -> String {
+    let n = crate::unix::now();
+    format!("{:04}-{:02}-{:02} {:02}:{:02}:{:02}", n.0, n.1, n.2, n.3, n.4, n.5)
+}
 
 /// Une ligne d'opération dans le journal.
 #[allow(clippy::too_many_arguments)]
@@ -120,7 +123,11 @@ pub fn modified(file: &Path) -> Option<String> {
     ok.then(|| format!("{:04}-{:02}-{:02}", local[0], local[1], local[3]))
 }
 #[cfg(not(windows))]
-pub fn modified(_: &Path) -> Option<String> { None }
+pub fn modified(file: &Path) -> Option<String> {
+    let time = fs::metadata(file).ok()?.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?;
+    let d = crate::unix::local(time.as_secs() as i64);
+    Some(format!("{:04}-{:02}-{:02}", d.0, d.1, d.2))
+}
 
 /// Déplace l'ancienne version (et ses sous-titres) dans « _Remplacées » du dossier de sa langue,
 /// avec sa date de modification à la fin du nom, sans rien écraser.

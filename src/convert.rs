@@ -1,6 +1,6 @@
 //! Sous-titres : éditeur, et conversion en Word ou PDF d'après un modèle de mise en page.
 use crate::{analyse, api, download, export, settings::Settings};
-use std::{fs, path::{Path, PathBuf}, process::Command};
+use std::{fs, path::{Path, PathBuf}};
 
 /// Fichier de sous-titres à côté d'une vidéo.
 pub fn subtitle_of(video: &Path) -> Option<PathBuf> {
@@ -8,17 +8,24 @@ pub fn subtitle_of(video: &Path) -> Option<PathBuf> {
 }
 
 /// Éditeurs proposés au téléchargement, avec la page officielle de chacun.
-pub const EDITOR_SITES: [(&str, &str); 2] =
-    [("Subtitle Edit", "https://www.nikse.dk/subtitleedit"), ("Notepad++", "https://notepad-plus-plus.org/downloads/")];
+#[cfg(windows)]
+pub const EDITOR_SITES: &[(&str, &str)] =
+    &[("Subtitle Edit", "https://www.nikse.dk/subtitleedit"), ("Notepad++", "https://notepad-plus-plus.org/downloads/")];
+#[cfg(not(windows))]
+pub const EDITOR_SITES: &[(&str, &str)] = &[("Subtitle Edit", "https://github.com/SubtitleEdit/subtitleedit/releases")];
 
 /// Vrai si ni Subtitle Edit ni Notepad++ n'est détecté, et qu'aucun autre éditeur que le Bloc-notes n'a été choisi.
 pub fn no_editor(chosen: &str, found: &[(&str, PathBuf)]) -> bool {
     let chosen = Path::new(chosen);
-    let own = chosen.is_file() && !chosen.file_name().is_some_and(|n| n.eq_ignore_ascii_case("notepad.exe"));
+    let own = chosen.exists() && !chosen.as_os_str().is_empty() && !chosen.file_name().is_some_and(|n| n.eq_ignore_ascii_case("notepad.exe"));
     !own && !found.iter().any(|e| EDITOR_SITES.iter().any(|s| s.0 == e.0))
 }
 
 /// Éditeurs trouvés sur le PC, le préféré d'abord.
+#[cfg(not(windows))]
+pub fn editors() -> Vec<(&'static str, PathBuf)> { crate::unix::editors() }
+/// Éditeurs trouvés sur le PC, le préféré d'abord.
+#[cfg(windows)]
 pub fn editors() -> Vec<(&'static str, PathBuf)> {
     let places = |sub: &str| ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA", "WINDIR"].iter()
         .filter_map(|v| std::env::var_os(v)).map(|d| PathBuf::from(d).join(sub)).find(|p| p.is_file());
@@ -28,8 +35,12 @@ pub fn editors() -> Vec<(&'static str, PathBuf)> {
 
 pub fn edit(s: &Settings, file: &Path) {
     let chosen = PathBuf::from(&s.editeur);
+    #[cfg(not(windows))]
+    { let found = editors(); return crate::unix::edit(if chosen.exists() { Some(&chosen) } else { found.first().map(|e| e.1.as_path()) }, file); }
+    #[cfg(windows)]
     let editor = if chosen.is_file() { chosen } else { editors().into_iter().next().map_or(PathBuf::from("notepad.exe"), |e| e.1) };
-    let _ = Command::new(editor).arg(file).spawn();
+    #[cfg(windows)]
+    let _ = std::process::Command::new(editor).arg(file).spawn();
 }
 
 /// (début, fin en secondes, texte) de chaque sous-titre, .srt ou .vtt.

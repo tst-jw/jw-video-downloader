@@ -23,7 +23,7 @@ pub fn check() -> Result<Option<Release>, String> {
     };
     let latest: Latest = serde_json::from_str(&text).map_err(|e| e.to_string())?;
     if numbers(&latest.tag_name) <= numbers(crate::VERSION) { return Ok(None); }
-    let asset = latest.assets.into_iter().find(|a| a.name.ends_with(".exe")).ok_or_else(|| t("Cette version ne contient pas de programme.").to_string())?;
+    let asset = latest.assets.into_iter().find(|a| a.name.ends_with(ASSET)).ok_or_else(|| t("Cette version ne contient pas de programme.").to_string())?;
     // Sans l'historique (réseau), la mise à jour est quand même proposée.
     let changes = ureq::get(&format!("{CHANGES}{}/CHANGELOG.md", latest.tag_name)).set("User-Agent", "JW-Video-Downloader").timeout(Duration::from_secs(10)).call()
         .ok().and_then(|r| r.into_string().ok()).unwrap_or_default();
@@ -53,6 +53,14 @@ pub fn whats_new(seen: &str) -> Vec<(String, Vec<String>)> {
     if seen.is_empty() { news(changes, "0").into_iter().filter(|(v, _)| v == crate::VERSION).collect() } else { news(changes, seen) }
 }
 
+/// Fin du nom du fichier publié pour ce système.
+#[cfg(windows)]
+const ASSET: &str = ".exe";
+#[cfg(target_os = "macos")]
+const ASSET: &str = "macos-arm64.zip";
+#[cfg(not(any(windows, target_os = "macos")))]
+const ASSET: &str = "linux-x86_64.AppImage";
+
 /// Nom que prend le programme après une mise à jour ; il ne change plus ensuite.
 pub const FIXED_NAME: &str = "jw-video-downloader.exe";
 
@@ -61,6 +69,12 @@ static RENAMED: OnceLock<PathBuf> = OnceLock::new();
 
 /// Le programme en cours. Windows continue d'annoncer l'ancien chemin après un renommage.
 pub fn exe() -> Result<PathBuf, String> {
+    // Linux : le fichier AppImage, et non le programme qu'il contient.
+    #[cfg(target_os = "linux")]
+    if let Some(p) = std::env::var_os("APPIMAGE").filter(|p| !p.is_empty()) { return Ok(p.into()); }
+    // macOS : l'application entière (« ….app/Contents/MacOS/programme »).
+    #[cfg(target_os = "macos")]
+    if let Some(p) = std::env::current_exe().ok().and_then(|p| p.ancestors().find(|a| a.extension().is_some_and(|x| x == "app")).map(Path::to_path_buf)) { return Ok(p); }
     match RENAMED.get() { Some(p) => Ok(p.clone()), None => std::env::current_exe().map_err(|e| e.to_string()) }
 }
 
@@ -93,6 +107,7 @@ fn rename_to_fixed(exe: &Path, version: &str) -> Option<PathBuf> {
 
 /// À appeler une fois au démarrage, avant tout le reste.
 pub fn settle_name() {
+    if !cfg!(windows) { return; }
     let Ok(current) = std::env::current_exe() else { return };
     if let Some(p) = rename_to_fixed(&current, crate::VERSION) { let _ = RENAMED.set(p); }
 }
@@ -101,6 +116,9 @@ pub fn settle_name() {
 pub fn clean() {
     let Ok(exe) = exe() else { return };
     let _ = fs::remove_file(exe.with_extension("old"));
+    // Sous macOS, l'application est un dossier.
+    #[cfg(target_os = "macos")]
+    if exe.extension().is_some_and(|x| x == "app") { let _ = fs::remove_dir_all(exe.with_extension("old")); }
     let Some(dir) = exe.parent() else { return };
     for entry in fs::read_dir(dir).into_iter().flatten().flatten() {
         if entry.file_name().to_str().map_or(false, |n| published_version(n, ".old").is_some()) { let _ = fs::remove_file(entry.path()); }
@@ -114,13 +132,53 @@ pub fn install(r: &Release) -> Result<(), String> {
     let mut data = Vec::new();
     ureq::get(&r.url).set("User-Agent", "JW-Video-Downloader").call().map_err(|e| e.to_string())?
         .into_reader().take(200 << 20).read_to_end(&mut data).map_err(|e| e.to_string())?;
-    if data.len() as u64 != r.size || !data.starts_with(b"MZ") { return Err(tf("Taille incorrecte ({0} au lieu de {1})", &[&data.len(), &r.size])); }
-    fs::write(&new, &data).map_err(|e| e.to_string())?;
-    let _ = fs::remove_file(&old);
+    if data.len() as u64 != r.size || !data.starts_with(MAGIC) { return Err(tf("Taille incorrecte ({0} au lieu de {1})", &[&data.len(), &r.size])); }
+    #[cfg(target_os = "macos")]
+    return replace_app(&exe, &new, &old, &data);
+    #[cfg(not(target_os = "macos"))]
+    replace_file(&exe, &new, &old, &data)
+}
+
+/// Premiers octets attendus, selon le système.
+const MAGIC: &[u8] = if cfg!(windows) { b"MZ" } else if cfg!(target_os = "macos") { b"PK" } else { b"\x7fELF" };
+
+/// macOS : l'application est un dossier « .app », livré dans un fichier .zip.
+#[cfg(target_os = "macos")]
+fn replace_app(app: &Path, new: &Path, old: &Path, zip: &[u8]) -> Result<(), String> {
+    // Lancée depuis « Téléchargements », macOS l'exécute depuis une copie en lecture seule.
+    if app.components().any(|c| c.as_os_str() == "AppTranslocation") || app.extension().map_or(true, |x| x != "app") {
+        return Err(t("Déplacez d'abord l'application dans le dossier Applications, puis relancez la mise à jour.").into());
+    }
+    let clear = || { let _ = fs::remove_dir_all(new); };
+    clear();
+    fs::create_dir(new).map_err(|e| e.to_string())?;
+    let result = (|| {
+        let file = new.join("maj.zip");
+        fs::write(&file, zip).map_err(|e| e.to_string())?;
+        let done = Command::new("ditto").args(["-x", "-k"]).arg(&file).arg(new).status().is_ok_and(|s| s.success());
+        let fresh = fs::read_dir(new).ok().into_iter().flatten().flatten().map(|e| e.path()).find(|p| p.extension().is_some_and(|x| x == "app"));
+        let fresh = fresh.filter(|_| done).ok_or_else(|| t("Cette version ne contient pas de programme.").to_string())?;
+        let _ = fs::remove_dir_all(old);
+        fs::rename(app, old).map_err(|e| e.to_string())?;
+        if let Err(e) = fs::rename(&fresh, app) { let _ = fs::rename(old, app); return Err(e.to_string()); }
+        Ok(())
+    })();
+    clear();
+    result?;
+    Command::new("open").arg("-n").arg(app).spawn().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn replace_file(exe: &Path, new: &Path, old: &Path, data: &[u8]) -> Result<(), String> {
+    fs::write(new, data).map_err(|e| e.to_string())?;
+    #[cfg(unix)]
+    { use std::os::unix::fs::PermissionsExt; fs::set_permissions(new, fs::Permissions::from_mode(0o755)).map_err(|e| e.to_string())?; }
+    let _ = fs::remove_file(old);
     // Windows permet de renommer un programme en cours, pas de l'écraser.
-    fs::rename(&exe, &old).map_err(|e| e.to_string())?;
-    if let Err(e) = fs::rename(&new, &exe) { let _ = fs::rename(&old, &exe); return Err(e.to_string()); }
-    Command::new(&exe).spawn().map_err(|e| e.to_string())?;
+    fs::rename(exe, old).map_err(|e| e.to_string())?;
+    if let Err(e) = fs::rename(new, exe) { let _ = fs::rename(old, exe); return Err(e.to_string()); }
+    Command::new(exe).spawn().map_err(|e| e.to_string())?;
     Ok(())
 }
 
