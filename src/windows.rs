@@ -918,7 +918,18 @@ fn proposals(ui: &mut egui::Ui, report: &mut analyse::Report, only: Option<&'sta
                 let r = &mut report.rows[i];
                 let rect = egui::Rect::from_min_size(inner.min + egui::vec2(0.0, HEAD - 6.0 + k as f32 * ROW), egui::vec2(inner.width(), ROW));
                 if k % 2 == 1 { ui.painter().rect_filled(rect, 4.0, ui.visuals().faint_bg_color); }
-                ui.interact(rect, ui.id().with(("why", i)), egui::Sense::hover()).on_hover_text(&r.why);
+                // Une seule bulle par ligne : la raison, puis les chemins en entier (les textes coupés n'ont pas la leur).
+                ui.interact(rect, ui.id().with(("why", i)), egui::Sense::hover()).on_hover_ui(|ui| {
+                    ui.set_max_width(520.0);
+                    ui.add(egui::Label::new(theme::bold(ui, &r.why)).wrap());
+                    let new = (!r.dest.as_os_str().is_empty() && r.dest != r.src).then_some(&r.dest);
+                    for (name, path) in [("Actuel", Some(&r.src)), ("Nouveau", new)] {
+                        let Some(path) = path else { continue };
+                        ui.add_space(3.0);
+                        hint(ui, t(name));
+                        ui.add(egui::Label::new(short(path)).wrap());
+                    }
+                });
                 ui.allocate_new_ui(egui::UiBuilder::new().id_salt(("row", i)).max_rect(rect.shrink2(egui::vec2(8.0, 0.0))).layout(egui::Layout::left_to_right(egui::Align::Center)), |ui| {
                     ui.add_enabled_ui(r.actionable, |ui| theme::checkbox(ui, &mut r.checked, ""));
                     panel::cell(ui, 148.0, |ui| theme::pill(ui, t(r.kind), kind_look(r.kind).0, false));
@@ -929,10 +940,10 @@ fn proposals(ui: &mut egui::Ui, report: &mut analyse::Report, only: Option<&'sta
                         ui.spacing_mut().item_spacing.y = 0.0;
                         ui.style_mut().interaction.selectable_labels = false;
                         ui.add_space(2.0);
-                        ui.add(egui::Label::new(egui::RichText::new(short(&r.src)).size(12.5).color(theme::tone(ui, Tone::Muted))).truncate());
+                        cut(ui, short(&r.src), 12.5, theme::tone(ui, Tone::Muted));
                         let after = if r.job.as_ref().map_or(false, |j| !j.subs_only) { t("nouvelle version à télécharger").to_string() }
                             else if r.dest.as_os_str().is_empty() || r.dest == r.src { r.why.lines().next().unwrap_or_default().to_string() } else { short(&r.dest) };
-                        ui.add(egui::Label::new(format!("→ {after}")).truncate());
+                        cut(ui, format!("→ {after}"), egui::TextStyle::Body.resolve(ui.style()).size, ui.visuals().text_color());
                     });
                     if r.orphan.is_some() && theme::small_button(ui, true, Icon::Pencil, t("Modifier le titre…")).clicked() { edit = Some(i); }
                 });
@@ -940,6 +951,15 @@ fn proposals(ui: &mut egui::Ui, report: &mut analyse::Report, only: Option<&'sta
         }
     });
     edit
+}
+
+/// Une ligne coupée, sans bulle à elle (un `Label` coupé affiche la sienne, par-dessus celle de la ligne).
+fn cut(ui: &mut egui::Ui, text: String, size: f32, color: egui::Color32) {
+    let mut job = egui::text::LayoutJob::simple_singleline(text, egui::FontId::proportional(size), color);
+    job.wrap = egui::text::TextWrapping::truncate_at_width(ui.available_width());
+    let galley = ui.painter().layout_job(job);
+    let (rect, _) = ui.allocate_exact_size(galley.size(), egui::Sense::hover());
+    ui.painter().galley(rect.min, galley, color);
 }
 
 #[cfg(test)]
