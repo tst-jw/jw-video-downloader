@@ -179,7 +179,8 @@ mod tests {
     fn essai_modele() {
         let template = std::fs::read(std::env::var("JW_MODELE").unwrap()).unwrap();
         let codes = [("{TITRE}", "Geoffrey Jackson : Anciens, donnez l’exemple ! (Luc 8:1)".to_string()), ("{DUREE}", "7:39".into()),
-            ("{REFERENCE}", "jwb.201710-8.v".into()), ("{COPYRIGHT}", "www.jw.org © 2026 Watch Tower Bible and Tract Society of Pennsylvania".into())];
+            ("{REFERENCE}", "jwb.201710-8.v".into()),
+            ("{CATEGORIE}", "JW Télédiffusion".into()), ("{SOUSCATEGORIE}", "Discours".into()), ("{DATE}", "12/10/2017".into()), ("{LANGUE}", "Français".into()), ("{COPYRIGHT}", "www.jw.org © 2026 Watch Tower Bible and Tract Society of Pennsylvania".into())];
         let paragraphs: Vec<(String, String)> = (0..4).map(|i| (String::new(), format!("Paragraphe d’essai numéro {}. Il sert à vérifier que la mise en page du modèle est reprise sur chaque paragraphe du script, avec la même police, le même espacement et les mêmes marges.", i + 1))).collect();
         let out = fill(&template, &Fill { codes: &codes, link: "https://www.jw.org/finder?srcid=jwlshare&wtlocale=F&lank=pub-jwb_201710_8_VIDEO", paragraphs: &paragraphs }).unwrap();
         std::fs::write(std::env::var("JW_SORTIE").unwrap(), out).unwrap();
