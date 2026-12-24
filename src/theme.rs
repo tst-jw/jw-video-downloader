@@ -266,6 +266,9 @@ pub fn fonts(ctx: &egui::Context) {
     let mut f = egui::FontDefinitions::default();
     f.font_data.insert("segoe".into(), egui::FontData::from_owned(regular));
     f.font_data.insert("segoe_bold".into(), egui::FontData::from_owned(bold));
+    // Selawik n'a ni flèches ni espaces fines : la police à chasse fixe d'egui les fournit.
+    #[cfg(not(windows))]
+    f.families.entry(egui::FontFamily::Proportional).or_default().push("Hack".into());
     let fallbacks = f.families.get(&egui::FontFamily::Proportional).cloned().unwrap_or_default();
     f.families.entry(egui::FontFamily::Proportional).or_default().insert(0, "segoe".into());
     let mut b = vec!["segoe_bold".to_string()];
