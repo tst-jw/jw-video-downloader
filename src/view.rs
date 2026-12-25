@@ -503,7 +503,7 @@ impl App {
                                 let tip = if generated { t("Sous-titres générés automatiquement par Whisper, sur ce PC. Cliquer pour les ouvrir.") } else { t("Ouvrir les sous-titres") };
                                 if theme::pill(ui, t(r.subs), if generated { Tone::Violet } else { Tone::Link }, true).on_hover_text(tip).clicked() { convert::edit(s, &f); }
                             }
-                            None if r.subs == "Disponibles" => { theme::pill(ui, t(r.subs), Tone::Muted, false).on_hover_text(t("jw.org propose des sous-titres, pas encore téléchargés")); }
+                            None if r.subs == "Disponibles" => { theme::pill(ui, t(r.subs), Tone::Muted, false).on_hover_text(t("jw.org propose des sous-titres, pas encore téléchargés. Une fois la vidéo téléchargée : clic droit › Télécharger les sous-titres.")); }
                             None => { ui.label(RichText::new(t(r.subs)).color(theme::tone(ui, Tone::Muted)))
                                 .on_hover_text(t("Pas de sous-titres sur jw.org pour cette vidéo. Une fois téléchargée : clic droit › Générer les sous-titres (Whisper).")); }
                         }

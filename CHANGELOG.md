@@ -1,6 +1,7 @@
 # Historique
 
 ## 4.20.0
+- Clic droit sur une vidéo : « Télécharger les sous-titres » récupère le fichier de sous-titres seul, même si les sous-titres séparés sont désactivés.
 - Versions Linux et macOS : mêmes fonctions que sous Windows. Linux : un fichier AppImage, sans installation. macOS : Mac avec puce Apple (M1 ou plus récent), à autoriser au premier lancement.
 - À propos : licence MIT avec son lien, nom du projet, mention jw.org et conditions d'utilisation.
 - Nouvelles vidéos : la catégorie est sous le titre, et les colonnes ne se tassent plus au premier affichage.

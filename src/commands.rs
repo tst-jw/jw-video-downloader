@@ -17,7 +17,7 @@ pub enum Cmd {
     // Paramètres, aide
     Settings, Guide, FocusFilter, SearchAll,
     // Lignes sélectionnées : plusieurs à la fois
-    ToggleSel, DownloadSel, CopyLinks, CopyLibraryLinks, EmailLinks, DeleteSel, GenerateSubs,
+    ToggleSel, DownloadSel, CopyLinks, CopyLibraryLinks, EmailLinks, DeleteSel, GenerateSubs, DownloadSubs,
     // Lignes sélectionnées : une seule
     OpenVideo, OpenJw, OpenLibrary, ShowInFolder, CopyFile, OpenSubs, ConvertSubs,
 }
@@ -41,6 +41,8 @@ pub struct Sel {
     pub one_subs: bool,
     /// Sélectionnées, présentes et sans aucun sous-titre (ni sur jw.org ni sur le PC) : Whisper peut en générer.
     pub gen: usize,
+    /// Sélectionnées, présentes, sans fichier de sous-titres alors que jw.org en propose.
+    pub missing_subs: usize,
 }
 
 impl Cmd {
@@ -59,6 +61,8 @@ impl Cmd {
                 else if !s.one_file { Err("Cette vidéo n'est pas encore téléchargée") } else { Ok(()) },
             OpenSubs | ConvertSubs => if s.n != 1 { Err("Sélectionnez une seule vidéo") }
                 else if !s.one_subs { Err("Pas de fichier de sous-titres pour cette vidéo") } else { Ok(()) },
+            DownloadSubs => if s.n == 0 { Err("Sélectionnez une ou plusieurs vidéos dans la liste") }
+                else if s.missing_subs == 0 { Err("Seulement pour une vidéo téléchargée sans fichier de sous-titres, quand jw.org en propose") } else { Ok(()) },
             GenerateSubs => if s.n == 0 { Err("Sélectionnez une ou plusieurs vidéos dans la liste") }
                 else if s.gen == 0 { Err("Seulement pour une vidéo téléchargée qui n'a aucun sous-titre, ni sur jw.org ni sur le PC") } else { Ok(()) },
             _ => Ok(()),
@@ -96,7 +100,7 @@ impl Cmd {
             EmailLinks => "Envoyer les liens par e-mail", DeleteSel => "Supprimer…",
             OpenVideo => "Ouvrir la vidéo", OpenJw => "Ouvrir sur jw.org", OpenLibrary => "Ouvrir dans JW Library",
             ShowInFolder => "Afficher dans le dossier", CopyFile => "Copier le fichier (pour l'envoyer)",
-            OpenSubs => "Ouvrir les sous-titres", GenerateSubs => "Générer les sous-titres", ConvertSubs => "Convertir les sous-titres…",
+            OpenSubs => "Ouvrir les sous-titres", GenerateSubs => "Générer les sous-titres", DownloadSubs => "Télécharger les sous-titres", ConvertSubs => "Convertir les sous-titres…",
         };
         let _ = n;
         t(text).to_string()
@@ -109,7 +113,7 @@ impl Cmd {
             Export => Icon::Upload, OpenRoot => Icon::Folder, Quit => Icon::Exit,
             CheckAll | CheckList | ToggleSel => Icon::BoxCheck, UncheckAll | UncheckList => Icon::BoxX, CheckMissing => Icon::Download,
             ShowSelection => Icon::Eye, SelectRows => Icon::Log, ExpandAll => Icon::Expand, CollapseAll => Icon::Collapse,
-            Download | DownloadSel => Icon::Download, Analyse => Icon::Search, Verify => Icon::Check, News => Icon::Star, Links | CopyLinks => Icon::Link,
+            Download | DownloadSel | DownloadSubs => Icon::Download, Analyse => Icon::Search, Verify => Icon::Check, News => Icon::Star, Links | CopyLinks => Icon::Link,
             Transcribe => Icon::Mic, Convert | ConvertSubs => Icon::Swap, Reread => Icon::Refresh, Stop => Icon::Stop, Activity => Icon::Log,
             Settings => Icon::Gear, Guide | OpenLibrary => Icon::Book, FocusFilter => Icon::Filter, SearchAll => Icon::SearchAll,
             CopyLibraryLinks => Icon::CopyBook, EmailLinks => Icon::Mail, DeleteSel => Icon::Trash, GenerateSubs => Icon::Mic,
@@ -142,6 +146,7 @@ pub fn row_menu(ui: &mut egui::Ui, sel: &Sel, idle: bool, out: &mut Vec<Cmd>) {
     ui.separator();
     for c in [Cmd::CopyLinks, Cmd::CopyLibraryLinks, Cmd::EmailLinks] { item(ui, c, sel, true, out); }
     ui.separator();
+    item(ui, Cmd::DownloadSubs, sel, idle, out);
     item(ui, Cmd::GenerateSubs, sel, idle, out);
     for c in [Cmd::OpenSubs, Cmd::ConvertSubs, Cmd::CopyFile, Cmd::ShowInFolder] { item(ui, c, sel, true, out); }
     ui.separator();
@@ -164,6 +169,7 @@ impl App {
             one_file: one.map_or(false, |r| r.found.is_some()),
             one_subs: one.and_then(|r| r.found.as_deref()).and_then(convert::subtitle_of).is_some(),
             gen: s.iter().filter(|&&i| crate::subgen::eligible(&self.rows[i])).count(),
+            missing_subs: s.iter().filter(|&&i| plan::lacks_subs(&self.rows[i])).count(),
         }
     }
 
@@ -316,6 +322,15 @@ impl App {
                 self.ui.convert = Some((f.display().to_string(), true, true, String::new()));
             },
             GenerateSubs => if idle { self.start_subgen(sel); },
+            // Le fichier seul, même si « Sous-titres dans un fichier séparé » est désactivé : le réglage ne change pas.
+            DownloadSubs => if idle {
+                let jobs: Vec<_> = sel.iter().map(|&i| &self.rows[i]).filter(|r| plan::lacks_subs(r))
+                    .filter_map(|r| plan::subs_job(&r.m, &r.path, r.found.as_deref()?)).collect();
+                if jobs.is_empty() { return; }
+                self.run_jobs(jobs);
+                // Dossier inaccessible : rien n'a été lancé.
+                if self.busy.is_some() { self.ui.doing("Sous-titres", t("Téléchargement des sous-titres")); }
+            },
         }
     }
 }

@@ -113,7 +113,7 @@ Ces actions sont grisées si plusieurs lignes sont sélectionnées. Une bulle in
 
 **Faites un clic droit sur une ligne** pour ouvrir le menu. Si la ligne n'était pas sélectionnée, elle est d'abord sélectionnée seule. Le menu propose : **Ouvrir dans JW Library**, **Copier le lien JW Library**, **Ouvrir sur jw.org**, **Copier le(s) lien(s) jw.org**, **Envoyer le(s) lien(s) par e-mail**, **Télécharger**.
 
-Si la vidéo est présente sur votre ordinateur, il ajoute : **Générer les sous-titres** (grisé si la vidéo a déjà des sous-titres, sur jw.org ou sur le PC), **Ouvrir la vidéo**, **Ouvrir les sous-titres**, **Convertir les sous-titres…**, **Copier le fichier** (pour l'envoyer), **Afficher le fichier dans le dossier** et **Supprimer du dossier racine…**.
+Si la vidéo est présente sur votre ordinateur, il ajoute : **Télécharger les sous-titres** (grisé si le fichier est déjà là ou si jw.org n'en propose pas), **Générer les sous-titres** (grisé si la vidéo a déjà des sous-titres, sur jw.org ou sur le PC), **Ouvrir la vidéo**, **Ouvrir les sous-titres**, **Convertir les sous-titres…**, **Copier le fichier** (pour l'envoyer), **Afficher le fichier dans le dossier** et **Supprimer du dossier racine…**.
 
 ## 🎨 | Couleurs et colonnes
 
@@ -308,6 +308,12 @@ Les sous-titres peuvent être téléchargés dans un fichier séparé.
 - La colonne **Sous-titres** indique : Téléchargés, Disponibles ou Aucun.
 - **Cliquez sur « Téléchargés »** pour ouvrir le fichier.
 - **Analyser le dossier racine** propose de rattraper les sous-titres manquants.
+
+### Pour une seule vidéo
+
+- Vidéo déjà téléchargée, marquée « Disponibles » : **clic droit › Télécharger les sous-titres**. Le fichier est placé à côté d'elle, avec le même nom ; la vidéo n'est pas retéléchargée.
+- Cela marche même si **Sous-titres dans un fichier séparé** est désactivé, et ce réglage ne change pas.
+- Vous pouvez sélectionner plusieurs vidéos à la fois.
 
 ### Ouvrir et convertir
 
