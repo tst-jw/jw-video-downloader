@@ -149,19 +149,30 @@ impl App {
     fn about_window(&mut self, ctx: &egui::Context) {
         if !self.ui.about { return; }
         let (mut close, mut open) = (false, true);
-        let look = Look { id: "about", icon: Icon::Info, title: "", head: t("À propos"), size: [700.0, 380.0], scroll: true };
+        let look = Look { id: "about", icon: Icon::Info, title: "", head: t("À propos"), size: [700.0, 440.0], scroll: true };
         panel::window(ctx, look, &mut open, |ui| panel::brand(ui, crate::APP_NAME, &format!("{} {}", t("Version"), crate::VERSION)), |ui| {
-            card(ui, "", |ui| ui.add(egui::Label::new(t("Télécharge les vidéos de jw.org avec les liens officiels de l'API jw.org.")).wrap()));
+            card(ui, "", |ui| ui.add(egui::Label::new(t("L'application télécharge les vidéos de jw.org avec les liens officiels de son API.")).wrap()));
             card(ui, "", |ui| {
-                for (name, value, button, url) in [("Statut", t("Projet personnel, gratuit et non officiel."), "", ""), ("Auteur", "tst-jw", "Profil GitHub", "https://github.com/tst-jw"),
-                    ("Projet", "", "Projet sur GitHub", "https://github.com/tst-jw/jw-video-downloader"), ("Langage", t("Écrite en Rust, avec l'aide de Claude (Anthropic)."), "", "")] {
+                let repo = "https://github.com/tst-jw/jw-video-downloader";
+                let license = "https://github.com/tst-jw/jw-video-downloader/blob/main/LICENSE";
+                for (name, value, button, url) in [("Statut", t("Projet personnel, gratuit et non officiel."), "", ""), ("Auteur", "tst-jw", t("Profil GitHub"), "https://github.com/tst-jw"),
+                    ("Projet", "jw-video-downloader", t("Projet sur GitHub"), repo), ("Langage", t("Écrite en Rust, avec l'aide de Claude (Anthropic)."), "", ""),
+                    ("Licence", t("Code sous licence MIT."), t("Voir la licence"), license)] {
                     ui.horizontal(|ui| {
                         panel::cell(ui, 70.0, |ui| hint(ui, t(name)));
                         if !value.is_empty() { ui.add(egui::Label::new(theme::bold(ui, value)).wrap()); }
-                        if !button.is_empty() && theme::small_button(ui, true, Icon::Ext, t(button)).on_hover_text(url).clicked() { crate::win::open_url(url); }
+                        if !button.is_empty() && theme::small_button(ui, true, Icon::Ext, button).on_hover_text(url).clicked() { crate::win::open_url(url); }
                     });
                 }
             });
+            card(ui, "", |ui| ui.horizontal_wrapped(|ui| {
+                // La phrase et le lien se suivent comme un seul paragraphe.
+                ui.spacing_mut().item_spacing.x = 0.0;
+                ui.label(t("L'application n'est ni affiliée à jw.org ni approuvée par ses éditeurs. Les vidéos restent la propriété de leurs auteurs : respectez les "));
+                let terms = t("https://www.jw.org/fr/conditions-d-utilisation/");
+                if ui.link(t("conditions d'utilisation de jw.org")).on_hover_text(terms).clicked() { crate::win::open_url(terms); }
+                ui.label(".");
+            }));
         }, |ui| close = close_button(ui));
         if close || !open { self.ui.about = false; }
     }
@@ -532,29 +543,32 @@ impl App {
             panel::tiles(ui, &[(news.since_visit.to_string(), t("depuis votre dernière visite")), (news.changed.to_string(), t("mises à jour dans votre dossier"))]);
             card(ui, "", |ui| {
                 let height = (ui.available_height() - 52.0).max(80.0);
-                egui::ScrollArea::horizontal().auto_shrink([false, false]).show(ui, |ui| {
-                    ui.style_mut().interaction.selectable_labels = false;
-                    ui.spacing_mut().item_spacing.y = 0.0;
-                    theme::table(ui);
-                    // La place qui reste est partagée entre le titre et la catégorie.
-                    let left = (ui.available_width() - 82.0 - 106.0 - 158.0 - 4.0 * ui.spacing().item_spacing.x).max(140.0);
-                    let spare = ((left - 260.0) / 2.0).max(0.0);
-                    let title = left - spare;
-                    let mut table = TableBuilder::new(ui).max_scroll_height(height).min_scrolled_height(height).striped(true).resizable(true)
-                        .cell_layout(egui::Layout::left_to_right(egui::Align::Center));
-                    for width in [82.0, 106.0, title, 158.0 + spare] { table = table.column(Column::initial(width).at_least(60.0).clip(true)); }
-                    table.header(28.0, |mut header| {
-                        for name in ["Publiée le", "Mise à jour le", "Titre", "Catégorie"] { header.col(|ui| { theme::header_cell(ui); ui.add(egui::Label::new(theme::bold(ui, t(name))).selectable(false)); }); }
+                ui.style_mut().interaction.selectable_labels = false;
+                ui.spacing_mut().item_spacing.y = 0.0;
+                theme::table(ui);
+                // Largeurs fixes pour les dates, tout le reste au titre. Pas de colonnes réglables :
+                // à la première image de la fenêtre, egui les réduirait à la largeur des en-têtes et les garderait ainsi.
+                TableBuilder::new(ui).max_scroll_height(height).min_scrolled_height(height).striped(true)
+                    .cell_layout(egui::Layout::left_to_right(egui::Align::Center))
+                    .column(Column::exact(88.0)).column(Column::exact(108.0)).column(Column::remainder().clip(true))
+                    .header(28.0, |mut header| {
+                        for name in ["Publiée le", "Mise à jour le", "Titre et catégorie"] { header.col(|ui| { theme::header_cell(ui); ui.add(egui::Label::new(theme::bold(ui, t(name))).selectable(false)); }); }
                     }).body(|body| {
-                        body.rows(25.0, shown.len(), |mut line| {
+                        body.rows(42.0, shown.len(), |mut line| {
                             let (m, path) = &news.list[shown[line.index()]];
                             line.col(|ui| { if m.published.len() >= 10 { ui.label(api::fr_date(&m.published)); } });
                             line.col(|ui| { if let Some(d) = m.updated() { ui.label(api::fr_date(&d)); } });
-                            line.col(|ui| { ui.add(egui::Label::new(&m.title).truncate()); });
-                            line.col(|ui| { ui.add(egui::Label::new(path.join(", ")).truncate()); });
+                            line.col(|ui| {
+                                ui.vertical(|ui| {
+                                    ui.add_space(3.0);
+                                    ui.add(egui::Label::new(&m.title).truncate());
+                                    let category = path.join(", ");
+                                    let grey = egui::RichText::new(category).size(12.5).color(theme::tone(ui, theme::Tone::Muted));
+                                    ui.add(egui::Label::new(grey).truncate());
+                                });
+                            });
                         });
                     });
-                });
             });
         }, |ui| { close = close_button(ui); show = theme::primary(ui, has_shown, Icon::Eye, t("Les afficher dans la liste")).clicked(); });
         (news.days, news.updated_only) = (days, only);
@@ -904,7 +918,18 @@ fn proposals(ui: &mut egui::Ui, report: &mut analyse::Report, only: Option<&'sta
                 let r = &mut report.rows[i];
                 let rect = egui::Rect::from_min_size(inner.min + egui::vec2(0.0, HEAD - 6.0 + k as f32 * ROW), egui::vec2(inner.width(), ROW));
                 if k % 2 == 1 { ui.painter().rect_filled(rect, 4.0, ui.visuals().faint_bg_color); }
-                ui.interact(rect, ui.id().with(("why", i)), egui::Sense::hover()).on_hover_text(&r.why);
+                // Une seule bulle par ligne : la raison, puis les chemins en entier (les textes coupés n'ont pas la leur).
+                ui.interact(rect, ui.id().with(("why", i)), egui::Sense::hover()).on_hover_ui(|ui| {
+                    ui.set_max_width(520.0);
+                    ui.add(egui::Label::new(theme::bold(ui, &r.why)).wrap());
+                    let new = (!r.dest.as_os_str().is_empty() && r.dest != r.src).then_some(&r.dest);
+                    for (name, path) in [("Actuel", Some(&r.src)), ("Nouveau", new)] {
+                        let Some(path) = path else { continue };
+                        ui.add_space(3.0);
+                        hint(ui, t(name));
+                        ui.add(egui::Label::new(short(path)).wrap());
+                    }
+                });
                 ui.allocate_new_ui(egui::UiBuilder::new().id_salt(("row", i)).max_rect(rect.shrink2(egui::vec2(8.0, 0.0))).layout(egui::Layout::left_to_right(egui::Align::Center)), |ui| {
                     ui.add_enabled_ui(r.actionable, |ui| theme::checkbox(ui, &mut r.checked, ""));
                     panel::cell(ui, 148.0, |ui| theme::pill(ui, t(r.kind), kind_look(r.kind).0, false));
@@ -915,10 +940,10 @@ fn proposals(ui: &mut egui::Ui, report: &mut analyse::Report, only: Option<&'sta
                         ui.spacing_mut().item_spacing.y = 0.0;
                         ui.style_mut().interaction.selectable_labels = false;
                         ui.add_space(2.0);
-                        ui.add(egui::Label::new(egui::RichText::new(short(&r.src)).size(12.5).color(theme::tone(ui, Tone::Muted))).truncate());
+                        cut(ui, short(&r.src), 12.5, theme::tone(ui, Tone::Muted));
                         let after = if r.job.as_ref().map_or(false, |j| !j.subs_only) { t("nouvelle version à télécharger").to_string() }
                             else if r.dest.as_os_str().is_empty() || r.dest == r.src { r.why.lines().next().unwrap_or_default().to_string() } else { short(&r.dest) };
-                        ui.add(egui::Label::new(format!("→ {after}")).truncate());
+                        cut(ui, format!("→ {after}"), egui::TextStyle::Body.resolve(ui.style()).size, ui.visuals().text_color());
                     });
                     if r.orphan.is_some() && theme::small_button(ui, true, Icon::Pencil, t("Modifier le titre…")).clicked() { edit = Some(i); }
                 });
@@ -926,6 +951,15 @@ fn proposals(ui: &mut egui::Ui, report: &mut analyse::Report, only: Option<&'sta
         }
     });
     edit
+}
+
+/// Une ligne coupée, sans bulle à elle (un `Label` coupé affiche la sienne, par-dessus celle de la ligne).
+fn cut(ui: &mut egui::Ui, text: String, size: f32, color: egui::Color32) {
+    let mut job = egui::text::LayoutJob::simple_singleline(text, egui::FontId::proportional(size), color);
+    job.wrap = egui::text::TextWrapping::truncate_at_width(ui.available_width());
+    let galley = ui.painter().layout_job(job);
+    let (rect, _) = ui.allocate_exact_size(galley.size(), egui::Sense::hover());
+    ui.painter().galley(rect.min, galley, color);
 }
 
 #[cfg(test)]

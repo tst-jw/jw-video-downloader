@@ -269,6 +269,17 @@ impl App {
     }
 
     /// Cases de la liste d'après la sélection et l'arbre.
+    /// Double-clic sur une sous-catégorie : coche toutes ses vidéos, ou les décoche si elles le sont déjà toutes.
+    pub(crate) fn toggle_whole(&mut self, key: &str) {
+        let mut keys = self.tree.keys(key).cloned().unwrap_or_default();
+        if self.rows_key == key { keys.extend(self.rows.iter().map(|r| r.m.key.clone())); }
+        let Some(n) = find(&mut self.roots, key) else { return };
+        let all = n.checked && !keys.iter().any(|k| self.excluded.contains(k));
+        n.checked = !all;
+        // Les vidéos cochées une à une dans la sous-catégorie sont décochées aussi.
+        if all { for k in &keys { self.chosen.remove(k); } }
+    }
+
     pub(crate) fn sync_rows(&mut self) {
         let whole = self.whole_checked();
         for r in &mut self.rows {
