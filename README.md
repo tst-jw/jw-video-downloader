@@ -52,7 +52,7 @@ Rien n'est renommé ni déplacé sans votre accord.
 | 🗂️ **Rangement et noms propres** | Un dossier par langue, des sous-dossiers par catégorie, des noms de fichiers lisibles. Les règles se règlent avec un aperçu. |
 | 🔍 **Analyse de votre dossier** | L'application reconnaît les vidéos déjà présentes, même renommées, et propose de les renommer, les déplacer ou mettre les doublons de côté. Les vidéos mises à part (remplacées, retirées, doublons, non reconnues, hors catalogue) sont aussi vérifiées et renommées, et celles publiées hors des catégories vont dans « _Hors catalogue ». |
 | 🛡️ **Contrôle de vos fichiers** | Repère les vidéos abîmées, mises à jour (avec la date de mise à jour) ou retirées de jw.org. |
-| 💬 **Sous-titres** | En fichier séparé .srt ou .vtt, avec le même nom que la vidéo. Conversion en document Word ou PDF. |
+| 💬 **Sous-titres** | En fichier séparé .srt ou .vtt, avec le même nom que la vidéo. Clic droit sur une vidéo pour récupérer les siens seulement. Conversion en document Word ou PDF. |
 | 🎙️ **Sous-titres automatiques** | Pour une vidéo sans sous-titres, ou n'importe quel fichier de votre disque (Outils › Transcription d'une vidéo…) : [Whisper](https://github.com/openai/whisper) (OpenAI, via [whisper.cpp](https://github.com/ggml-org/whisper.cpp)) tourne sur votre PC, rien n'est envoyé sur internet. Trois modèles au choix, et une puissance réglable pour les petits PC. |
 | 🆕 **Nouvelles vidéos** | Affiche les vidéos parues ou mises à jour sur le dernier jour, 7, 15 ou 30 jours. |
 | 🔗 **Liens et recherche** | Collez un lien jw.org (vidéo, catégorie, article) ou cherchez dans tout le catalogue. |
@@ -148,19 +148,16 @@ L'application n'est pas signée numériquement (une signature coûte cher pour u
 
 ## 🍎 Premier lancement sous macOS
 
-L'application n'est pas enregistrée chez Apple (environ 99 $ par an). macOS la bloque donc une fois, puis elle s'ouvre normalement.
+macOS affiche des avertissements parce que l'application n'est pas enregistrée chez Apple (environ 99 $ par an). Ce n'est pas un virus : le code est ouvert et chacun peut le lire ici. Il faut l'autoriser une fois, puis elle s'ouvre normalement.
 
-1. Décompressez le fichier, glissez **JW Video Downloader** dans **Applications** et ouvrez-la. macOS refuse : cliquez sur **Terminé**, pas sur « Placer dans la corbeille ».
-2. Ouvrez **Réglages Système › Confidentialité et sécurité**, descendez jusqu'à **Sécurité** et cliquez sur **Ouvrir quand même**.
-3. Cliquez encore sur **Ouvrir quand même**.
-4. Confirmez avec Touch ID ou votre mot de passe.
+Décompressez le fichier, glissez **JW Video Downloader** dans **Applications** et ouvrez-la, puis suivez ces quatre étapes.
 
-<p align="center"><img src="assets/macos-2-reglages.png" width="576" alt="Réglages Système, Sécurité : bouton « Ouvrir quand même »"></p>
-<p align="center">
-<img src="assets/macos-1-bloque.png" width="250" alt="Étape 1 : « Élément non ouvert », cliquer sur Terminé">
-<img src="assets/macos-3-confirmer.png" width="250" alt="Étape 3 : cliquer sur Ouvrir quand même">
-<img src="assets/macos-4-mot-de-passe.png" width="230" alt="Étape 4 : Touch ID ou mot de passe">
-</p>
+| Ce que macOS affiche | Ce qu'il faut faire |
+|---|---|
+| <img src="assets/macos-1-bloque.png" width="260" alt="Élément « JW Video Downloader.app » non ouvert"> | **1.** Cliquez sur **Terminé**, pas sur « Placer dans la corbeille ». |
+| <img src="assets/macos-2-reglages.png" width="460" alt="Réglages Système, Sécurité : « JW Video Downloader.app » a été bloqué pour protéger votre Mac"> | **2.** Ouvrez **Réglages Système › Confidentialité et sécurité**, descendez jusqu'à **Sécurité** et cliquez sur **Ouvrir quand même**. |
+| <img src="assets/macos-3-confirmer.png" width="260" alt="Ouvrir « JW Video Downloader.app » ?"> | **3.** Cliquez encore sur **Ouvrir quand même**. |
+| <img src="assets/macos-4-mot-de-passe.png" width="230" alt="Vous tentez d'ouvrir une app susceptible d'endommager votre Mac"> | **4.** Confirmez avec Touch ID, ou cliquez sur **Utiliser le mot de passe…**. |
 
 ### Si macOS refuse une mise à jour
 

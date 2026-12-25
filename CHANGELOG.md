@@ -7,6 +7,8 @@
 - Nouvelles vidéos : la catégorie est sous le titre, et les colonnes ne se tassent plus au premier affichage.
 - Arbre : un double-clic sur une sous-catégorie coche toutes ses vidéos, un second les décoche.
 - Analyse du dossier : une seule infobulle par ligne, avec les chemins en entier.
+- Guide : nouvel onglet « Sur Mac et Linux », avec les avertissements de macOS et la façon de les résoudre, en images.
+- Sous-titres automatiques : le programme ne dépend plus du processeur de l'ordinateur qui l'a construit.
 - Guide : nouvel onglet « Les vidéos à part » et lien vers les conditions d'utilisation de jw.org.
 
 ## 4.19.0

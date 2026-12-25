@@ -493,6 +493,44 @@ En résumé :
 - **Vous ne devez pas** publier ces fichiers sur un autre site, un réseau social ou une autre application, ni les utiliser à des fins commerciales.
 - Le menu **Aide › Site jw.org** ouvre le site : lisez les conditions complètes pour être sûr.
 
+## 🍎 | Sur Mac et Linux
+
+L'application a les mêmes fonctions sur tous les systèmes. Seul le premier lancement est différent.
+
+### Mac : les avertissements au premier lancement
+
+macOS affiche ces avertissements parce que l'application n'est pas enregistrée chez Apple (environ 99 $ par an). Décompressez le fichier, glissez **JW Video Downloader** dans **Applications**, ouvrez-la, puis suivez ces quatre étapes. Ensuite, elle s'ouvre normalement.
+
+1. **« Élément “JW Video Downloader.app” non ouvert »** : cliquez sur **Terminé**. Ne cliquez pas sur « Placer dans la corbeille ».
+
+![Premier avertissement : cliquer sur Terminé](assets/macos-1-bloque.png)
+
+2. Ouvrez **Réglages Système › Confidentialité et sécurité** et descendez jusqu'à **Sécurité**. À côté de « JW Video Downloader.app a été bloqué pour protéger votre Mac », cliquez sur **Ouvrir quand même**.
+
+![Réglages Système, Sécurité : cliquer sur Ouvrir quand même](assets/macos-2-reglages.png)
+
+3. **« Ouvrir “JW Video Downloader.app” ? »** : cliquez encore sur **Ouvrir quand même**.
+
+![Deuxième avertissement : cliquer sur Ouvrir quand même](assets/macos-3-confirmer.png)
+
+4. **« Vous tentez d'ouvrir une app susceptible d'endommager votre Mac… »** : confirmez avec Touch ID, ou cliquez sur **Utiliser le mot de passe…**.
+
+![Dernier avertissement : Touch ID ou mot de passe](assets/macos-4-mot-de-passe.png)
+
+### Mac : si macOS refuse une mise à jour
+
+Ouvrez **Réglages Système › Confidentialité et sécurité › Gestion des apps**, activez **JW Video Downloader**, puis relancez la mise à jour. macOS peut le redemander après une nouvelle version.
+
+![Gestion des apps : activer JW Video Downloader](assets/macos-gestion-des-apps.png)
+
+### Linux : le premier lancement
+
+Clic droit sur le fichier › **Propriétés**, autorisez son **exécution comme un programme**, puis double-cliquez dessus.
+
+### Créer des PDF
+
+Il faut Chrome, Edge, Brave, Chromium ou LibreOffice. Sans l'un d'eux, l'application crée une page web à la place.
+
 ## ❓ | Aide et dépannage
 
 Le menu **Aide** contient :

@@ -14,6 +14,8 @@ dirs = "5"
 ureq = "2"
 # Sous-titres automatiques : whisper.cpp compilé dans le programme.
 whisper-rs = "0.16"
+# Les captures du Guide (déjà utilisé par eframe).
+image = { version = "0.25", default-features = false, features = ["png"] }
 
 [profile.release]
 opt-level = "z"
