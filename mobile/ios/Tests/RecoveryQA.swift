@@ -2,6 +2,12 @@ import Foundation
 import CryptoKit
 @main struct RecoveryQA {
     static func main() async throws {
+        let reserve = Catalog.storageReserve
+        precondition(Catalog.storageAllows(available: reserve + 10, required: 10))
+        precondition(!Catalog.storageAllows(available: reserve + 9, required: 10))
+        precondition(!Catalog.storageAllows(available: reserve - 1, required: 0))
+        precondition(!Catalog.storageAllows(available: Int64.max, required: Int64.max))
+        print("PASS storage reserve, exact boundary, insufficient capacity and overflow safety")
         let fm=FileManager.default,root=fm.temporaryDirectory.appendingPathComponent("JWVD-RecoveryQA-"+UUID().uuidString)
         try fm.createDirectory(at:root,withIntermediateDirectories:false);defer{try? fm.removeItem(at:root)}
         let source=Data("abcdefghijklmnop".utf8),sum=Insecure.MD5.hash(data:source).map{String(format:"%02x",$0)}.joined()

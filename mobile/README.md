@@ -1,8 +1,9 @@
 # Mobile portability proposal (DEV)
 
-This is a source-only draft based on desktop tag v4.20.0. The mobile prototypes were developed against 4.19.0; their version identifiers intentionally remain DEV/4.19.0. This does not claim desktop feature parity or upstream approval. All desktop source, release workflows and packaging remain unchanged.
+This is a source-only draft based on desktop tag v4.20.0. The mobile prototypes were developed against 4.19.0; this branch identifies them as 4.20.0 DEV for compatibility testing, not as official releases. This does not claim desktop feature parity or upstream approval. All desktop source, release workflows and packaging remain unchanged.
 
 ## Scope
+- Optional mobile experiment, not an upstream commitment. The maintainer's storage concern is acknowledged: no automatic whole-catalog download; use selected media, moderate quality and capacity checks. iOS reserves 256 MiB and preflights known file sizes before transfer or local duplication. Unknown-size downloads do not have a guaranteed byte cap.
 - iOS Swift/Xcode prototype: catalog, download/library tools, recovery and local Whisper integration.
 - Android Java prototype: catalog, library, metadata, native Rust helper and local Whisper integration.
 - Native core and build patch are isolated to the mobile directory. The Android patch targets whisper-rs-sys 0.15.0 only.
@@ -31,3 +32,9 @@ The previous mobile DEV builds passed physical-device checks on one iPhone and A
 
 ## Follow-up
 Review feature overlap with v4.20.0, decide whether to reuse the current desktop core instead of keeping the prototype core, document reproducible native builds and signing, add isolated mobile CI only after maintainer review, and verify feature parity and platform distribution.
+
+### 4.20.0 DEV validation checkpoint
+- Desktop `md5.rs`, `meta.rs`, and `subs.rs` are byte-identical to the copied core at v4.20.0.
+- iOS arm64 Release build succeeded using the previously built Whisper static libraries; unsigned. Four Swift host QA suites passed, including storage, partial transfer, checksum, local vault, catalog metadata, DOCX and PDF. For `LocalToolsQA`, pass an existing writable output directory as its first argument.
+- Android preview14 APK built and debug-signature verified; Rust core rebuilt for arm64 and x86_64. Eight Rust tests and Java policy checks passed. Previously built Whisper JNI libraries were reused, with the bridge sources unchanged except whitespace.
+- No physical-device test of these new 4.20.0 artifacts yet. Full desktop parity, signed iOS distribution and reproducible fresh native dependency builds remain open.

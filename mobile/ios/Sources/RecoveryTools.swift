@@ -34,6 +34,8 @@ enum PersistentDownload {
         if offset>size {try fm.removeItem(at:part);throw Catalog.Failure(message:"Taille partielle invalide")}
         while offset<size {
             try Task.checkCancellation()
+            // A server can ignore Range and send the entire file.
+            try Catalog.requireStorage(at: root, required: size)
             let end=offset+min(chunkSize,size-offset)-1
             var request=URLRequest(url:url)
             request.setValue("bytes=\(offset)-\(end)",forHTTPHeaderField:"Range")
@@ -91,6 +93,7 @@ enum LocalVault {
     static func store(_ file:URL,root:URL)throws {
         let fm=FileManager.default;let active=try folder(root,false)
         let (n,d)=try PortableTools.fingerprint(file)
+        try Catalog.requireStorage(at: active, required: n)
         let item=Item(id:UUID(),name:file.lastPathComponent,sha:d.map{String(format:"%02x",$0)}.joined(),bytes:n)
         let stage=active.appendingPathComponent(".stage-"+item.id.uuidString)
         let final=active.appendingPathComponent(item.id.uuidString)

@@ -151,8 +151,22 @@ struct Catalog {
         return try PortableTools.subtitle(data)
     }
 
+    // Mobile downloads must leave room for the device and other apps.
+    static let storageReserve: Int64 = 256 * 1024 * 1024
+    static func storageAllows(available: Int64, required: Int64) -> Bool {
+        available >= storageReserve && required >= 0 && required <= available - storageReserve
+    }
+    static func requireStorage(at directory: URL, required: Int64) throws {
+        let attributes = try FileManager.default.attributesOfFileSystem(forPath: directory.path)
+        guard let free = attributes[.systemFreeSize] as? NSNumber,
+              storageAllows(available: free.int64Value, required: required) else {
+            throw Failure(message: "Espace disque insuffisant (réserve de 256 Mio).")
+        }
+    }
+
     static func download(_ file: VideoFile) async throws -> URL {
         guard let url = trusted(file.progressiveDownloadURL) else { throw Failure(message:"URL non autorisée") }
+        try requireStorage(at: FileManager.default.temporaryDirectory, required: max(0, file.filesize ?? 0))
         if let size=file.filesize,size>0,let md5=file.checksum,md5.range(of:"^[a-fA-F0-9]{32}$",options:.regularExpression) != nil {
             return try await PersistentDownload.fetch(url,size:size,md5:md5,root:PersistentDownload.root()){ request in
                 let (temp,response)=try await session.download(for:request)

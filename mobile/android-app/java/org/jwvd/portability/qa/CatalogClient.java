@@ -28,7 +28,7 @@ final class CatalogClient {
             if(!MediaPolicy.trusted(url))throw new IOException("Adresse hors domaine JW autorisé");
             HttpURLConnection c=(HttpURLConnection)new URL(url).openConnection();
             c.setInstanceFollowRedirects(false);c.setConnectTimeout(15000);c.setReadTimeout(30000);
-            c.setRequestProperty("User-Agent","JW-Video-Downloader/4.19.0-DEV");
+            c.setRequestProperty("User-Agent","JW-Video-Downloader/4.20.0-DEV");
             if(offset>0)c.setRequestProperty("Range","bytes="+offset+"-");
             c.setRequestProperty("Accept-Encoding","identity");
             int status=c.getResponseCode();

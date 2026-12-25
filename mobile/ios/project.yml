@@ -16,9 +16,9 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: org.jwvd.portability.dev.ios
         PRODUCT_NAME: JW Video Downloader
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: JW Video Downloader
-        MARKETING_VERSION: 4.19.0
-        CURRENT_PROJECT_VERSION: 3
+        INFOPLIST_KEY_CFBundleDisplayName: JW Video Downloader DEV
+        MARKETING_VERSION: 4.20.0
+        CURRENT_PROJECT_VERSION: 4
         SWIFT_VERSION: 5.0
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_OBJC_BRIDGING_HEADER: Sources/WhisperNative.h
@@ -37,9 +37,9 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: org.jwvd.portability.dev.mac
         PRODUCT_NAME: JW Video Downloader
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: JW Video Downloader
-        MARKETING_VERSION: 4.19.0
-        CURRENT_PROJECT_VERSION: 3
+        INFOPLIST_KEY_CFBundleDisplayName: JW Video Downloader DEV
+        MARKETING_VERSION: 4.20.0
+        CURRENT_PROJECT_VERSION: 4
         SWIFT_VERSION: 5.0
   JWVideoDownloader-iOSUITests:
     type: bundle.ui-testing
