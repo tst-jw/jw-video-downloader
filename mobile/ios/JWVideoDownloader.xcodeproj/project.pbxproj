@@ -1,0 +1,561 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		040FF5D70ECF59C3E56D5CD3 /* RecoveryTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9790C40B7B2DF14EADEF2B3 /* RecoveryTools.swift */; };
+		062AAB8D9D59AADD764E820E /* Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC65025BAD3CD324178CDF /* Catalog.swift */; };
+		1A72BC4FD8A2C679791545B6 /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = D91C063AC438088A54D4D374 /* LICENSE */; };
+		1C35D838403D73FD936EC822 /* WhisperLocal.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8B436F618B6E7D435AAACAF /* WhisperLocal.swift */; };
+		1D0AD4D5D593FBE59DA9E002 /* WhisperLocal.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8B436F618B6E7D435AAACAF /* WhisperLocal.swift */; };
+		211457CB556BC36E6EB7DF04 /* JWVideoDownloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77F74A96231E06012264614C /* JWVideoDownloader.swift */; };
+		3D92C0A51E1E77D3905E625C /* WhisperNative.mm in Sources */ = {isa = PBXBuildFile; fileRef = 458FFF2882A28151839EDCEF /* WhisperNative.mm */; };
+		4E528774C60F5E251562E172 /* LocalTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = E06C62755355E201F81F3F4F /* LocalTools.swift */; };
+		4EFF648B399242C6DC0BFEC3 /* WhisperNative.mm in Sources */ = {isa = PBXBuildFile; fileRef = 458FFF2882A28151839EDCEF /* WhisperNative.mm */; };
+		88FC30300AA49BEB160661C2 /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = D91C063AC438088A54D4D374 /* LICENSE */; };
+		8D919A30D09A8A499719CAE2 /* PortableTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 652AE4DC5D0898EE835E9B3E /* PortableTools.swift */; };
+		A26C5540F1FC3B8DD4BF7524 /* PortableTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 652AE4DC5D0898EE835E9B3E /* PortableTools.swift */; };
+		A4D12EB0675863CB3DBCCCF5 /* RecoveryTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9790C40B7B2DF14EADEF2B3 /* RecoveryTools.swift */; };
+		AAC4D7EF8058FFD1B6343DB3 /* LocalTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = E06C62755355E201F81F3F4F /* LocalTools.swift */; };
+		BD1A45A217BD116EB7B737BC /* JWVideoDownloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77F74A96231E06012264614C /* JWVideoDownloader.swift */; };
+		CDB165B3FE29B9129D496AB1 /* JWVDSmokeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF1288BADFA939925D37730D /* JWVDSmokeTests.swift */; };
+		FEB5D8D12E8A0CF19ECF1200 /* Catalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10FC65025BAD3CD324178CDF /* Catalog.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		411F0A026804C2BD5038327E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E690A428B5AA4BB5C4624A25 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AB8374454EFC4DF57C1B6BF5;
+			remoteInfo = "JWVideoDownloader-iOS";
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0205CFF3B1AE365E0A117407 /* JWVideoDownloader-iOSUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = "JWVideoDownloader-iOSUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		10A8373F1629228AD8A00F0A /* WhisperNative.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WhisperNative.h; sourceTree = "<group>"; };
+		10FC65025BAD3CD324178CDF /* Catalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Catalog.swift; sourceTree = "<group>"; };
+		458FFF2882A28151839EDCEF /* WhisperNative.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = WhisperNative.mm; sourceTree = "<group>"; };
+		4ADDC1B9816ACF7ABD2B9DAF /* JWVideoDownloader-macOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; name = "JWVideoDownloader-macOS.app"; path = "JW Video Downloader.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		652AE4DC5D0898EE835E9B3E /* PortableTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortableTools.swift; sourceTree = "<group>"; };
+		77F74A96231E06012264614C /* JWVideoDownloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JWVideoDownloader.swift; sourceTree = "<group>"; };
+		A5D3AE8C3F8B938F7CF9D77C /* JW Video Downloader.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "JW Video Downloader.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A8B436F618B6E7D435AAACAF /* WhisperLocal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhisperLocal.swift; sourceTree = "<group>"; };
+		CF1288BADFA939925D37730D /* JWVDSmokeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JWVDSmokeTests.swift; sourceTree = "<group>"; };
+		D91C063AC438088A54D4D374 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
+		E06C62755355E201F81F3F4F /* LocalTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalTools.swift; sourceTree = "<group>"; };
+		E9790C40B7B2DF14EADEF2B3 /* RecoveryTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecoveryTools.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		0181AFD1A215EA9274B704F7 = {
+			isa = PBXGroup;
+			children = (
+				D91C063AC438088A54D4D374 /* LICENSE */,
+				981D687F15AD0BC15E788192 /* Sources */,
+				0F8DE8C575AD37CBA79A47A9 /* UIQA */,
+				71D12A188B3A34B377A2B67C /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		0F8DE8C575AD37CBA79A47A9 /* UIQA */ = {
+			isa = PBXGroup;
+			children = (
+				CF1288BADFA939925D37730D /* JWVDSmokeTests.swift */,
+			);
+			path = UIQA;
+			sourceTree = "<group>";
+		};
+		71D12A188B3A34B377A2B67C /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A5D3AE8C3F8B938F7CF9D77C /* JW Video Downloader.app */,
+				0205CFF3B1AE365E0A117407 /* JWVideoDownloader-iOSUITests.xctest */,
+				4ADDC1B9816ACF7ABD2B9DAF /* JWVideoDownloader-macOS.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		981D687F15AD0BC15E788192 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				10FC65025BAD3CD324178CDF /* Catalog.swift */,
+				77F74A96231E06012264614C /* JWVideoDownloader.swift */,
+				E06C62755355E201F81F3F4F /* LocalTools.swift */,
+				652AE4DC5D0898EE835E9B3E /* PortableTools.swift */,
+				E9790C40B7B2DF14EADEF2B3 /* RecoveryTools.swift */,
+				A8B436F618B6E7D435AAACAF /* WhisperLocal.swift */,
+				10A8373F1629228AD8A00F0A /* WhisperNative.h */,
+				458FFF2882A28151839EDCEF /* WhisperNative.mm */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		41C0EFF254328B0213E961C8 /* JWVideoDownloader-macOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D9ABD7D2FF6120B94EE83074 /* Build configuration list for PBXNativeTarget "JWVideoDownloader-macOS" */;
+			buildPhases = (
+				593A3E838D2838CAE38EC600 /* Sources */,
+				23F833894FE66F4A4ABC4034 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "JWVideoDownloader-macOS";
+			packageProductDependencies = (
+			);
+			productName = "JWVideoDownloader-macOS";
+			productReference = 4ADDC1B9816ACF7ABD2B9DAF /* JWVideoDownloader-macOS.app */;
+			productType = "com.apple.product-type.application";
+		};
+		6BE2853EBF47999B86DFF449 /* JWVideoDownloader-iOSUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 58135C7F60F2F4C8E729BAAC /* Build configuration list for PBXNativeTarget "JWVideoDownloader-iOSUITests" */;
+			buildPhases = (
+				CB1E5AC1D359174F70E983E0 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				09B22CBA7604212980EBE628 /* PBXTargetDependency */,
+			);
+			name = "JWVideoDownloader-iOSUITests";
+			packageProductDependencies = (
+			);
+			productName = "JWVideoDownloader-iOSUITests";
+			productReference = 0205CFF3B1AE365E0A117407 /* JWVideoDownloader-iOSUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		AB8374454EFC4DF57C1B6BF5 /* JWVideoDownloader-iOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 49B06268E89DEA8DBE7EA82F /* Build configuration list for PBXNativeTarget "JWVideoDownloader-iOS" */;
+			buildPhases = (
+				626F2E3219D3058572F93036 /* Sources */,
+				5DBBD1A96FBF58CE7F631F98 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "JWVideoDownloader-iOS";
+			packageProductDependencies = (
+			);
+			productName = "JWVideoDownloader-iOS";
+			productReference = A5D3AE8C3F8B938F7CF9D77C /* JW Video Downloader.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		E690A428B5AA4BB5C4624A25 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					6BE2853EBF47999B86DFF449 = {
+						TestTargetID = AB8374454EFC4DF57C1B6BF5;
+					};
+				};
+			};
+			buildConfigurationList = 19A5454E031A2A3457C16ABC /* Build configuration list for PBXProject "JWVideoDownloader" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 0181AFD1A215EA9274B704F7;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 71D12A188B3A34B377A2B67C /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AB8374454EFC4DF57C1B6BF5 /* JWVideoDownloader-iOS */,
+				41C0EFF254328B0213E961C8 /* JWVideoDownloader-macOS */,
+				6BE2853EBF47999B86DFF449 /* JWVideoDownloader-iOSUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		23F833894FE66F4A4ABC4034 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1A72BC4FD8A2C679791545B6 /* LICENSE in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5DBBD1A96FBF58CE7F631F98 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				88FC30300AA49BEB160661C2 /* LICENSE in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		593A3E838D2838CAE38EC600 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FEB5D8D12E8A0CF19ECF1200 /* Catalog.swift in Sources */,
+				BD1A45A217BD116EB7B737BC /* JWVideoDownloader.swift in Sources */,
+				4E528774C60F5E251562E172 /* LocalTools.swift in Sources */,
+				A26C5540F1FC3B8DD4BF7524 /* PortableTools.swift in Sources */,
+				A4D12EB0675863CB3DBCCCF5 /* RecoveryTools.swift in Sources */,
+				1C35D838403D73FD936EC822 /* WhisperLocal.swift in Sources */,
+				4EFF648B399242C6DC0BFEC3 /* WhisperNative.mm in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		626F2E3219D3058572F93036 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				062AAB8D9D59AADD764E820E /* Catalog.swift in Sources */,
+				211457CB556BC36E6EB7DF04 /* JWVideoDownloader.swift in Sources */,
+				AAC4D7EF8058FFD1B6343DB3 /* LocalTools.swift in Sources */,
+				8D919A30D09A8A499719CAE2 /* PortableTools.swift in Sources */,
+				040FF5D70ECF59C3E56D5CD3 /* RecoveryTools.swift in Sources */,
+				1D0AD4D5D593FBE59DA9E002 /* WhisperLocal.swift in Sources */,
+				3D92C0A51E1E77D3905E625C /* WhisperNative.mm in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CB1E5AC1D359174F70E983E0 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CDB165B3FE29B9129D496AB1 /* JWVDSmokeTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		09B22CBA7604212980EBE628 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AB8374454EFC4DF57C1B6BF5 /* JWVideoDownloader-iOS */;
+			targetProxy = 411F0A026804C2BD5038327E /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		29B7BF346428EFF93328E6A7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 3;
+
+				GENERATE_INFOPLIST_FILE = YES;
+				"HEADER_SEARCH_PATHS[sdk=iphoneos*]" = "$(SRCROOT)/ThirdParty/Whisper/include";
+				INFOPLIST_KEY_CFBundleDisplayName = "JW Video Downloader";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 4.19.0;
+				"OTHER_LDFLAGS[sdk=iphoneos*]" = (
+					"$(inherited)",
+					"-l",
+					"c++",
+					"$(SRCROOT)/ThirdParty/Whisper/lib/libwhisper.a",
+					"$(SRCROOT)/ThirdParty/Whisper/lib/libggml.a",
+					"$(SRCROOT)/ThirdParty/Whisper/lib/libggml-cpu.a",
+					"$(SRCROOT)/ThirdParty/Whisper/lib/libggml-base.a",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.jwvd.portability.dev.ios;
+				PRODUCT_NAME = "JW Video Downloader";
+				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = Sources/WhisperNative.h;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		61112B69CAAA8B5F318D4D6F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.jwvd.portability.dev.ios.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = "JWVideoDownloader-iOS";
+			};
+			name = Debug;
+		};
+		61FCFD3C5069CDB85C177C8D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.jwvd.portability.dev.ios.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = "JWVideoDownloader-iOS";
+			};
+			name = Release;
+		};
+		65BDFE12CA9D71FB0ED4DE88 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 3;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "JW Video Downloader";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 4.19.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.jwvd.portability.dev.mac;
+				PRODUCT_NAME = "JW Video Downloader";
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		6882BF463CC531C807C123CB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 3;
+
+				GENERATE_INFOPLIST_FILE = YES;
+				"HEADER_SEARCH_PATHS[sdk=iphoneos*]" = "$(SRCROOT)/ThirdParty/Whisper/include";
+				INFOPLIST_KEY_CFBundleDisplayName = "JW Video Downloader";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 4.19.0;
+				"OTHER_LDFLAGS[sdk=iphoneos*]" = (
+					"$(inherited)",
+					"-l",
+					"c++",
+					"$(SRCROOT)/ThirdParty/Whisper/lib/libwhisper.a",
+					"$(SRCROOT)/ThirdParty/Whisper/lib/libggml.a",
+					"$(SRCROOT)/ThirdParty/Whisper/lib/libggml-cpu.a",
+					"$(SRCROOT)/ThirdParty/Whisper/lib/libggml-base.a",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = org.jwvd.portability.dev.ios;
+				PRODUCT_NAME = "JW Video Downloader";
+				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = Sources/WhisperNative.h;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B513620BAEE41DBF30E534D6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		ED538E8DD178DCCC33C5E336 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 3;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "JW Video Downloader";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 4.19.0;
+				PRODUCT_BUNDLE_IDENTIFIER = org.jwvd.portability.dev.mac;
+				PRODUCT_NAME = "JW Video Downloader";
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		F756D18F2A24DFC5C4F13208 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		19A5454E031A2A3457C16ABC /* Build configuration list for PBXProject "JWVideoDownloader" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B513620BAEE41DBF30E534D6 /* Debug */,
+				F756D18F2A24DFC5C4F13208 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		49B06268E89DEA8DBE7EA82F /* Build configuration list for PBXNativeTarget "JWVideoDownloader-iOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6882BF463CC531C807C123CB /* Debug */,
+				29B7BF346428EFF93328E6A7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		58135C7F60F2F4C8E729BAAC /* Build configuration list for PBXNativeTarget "JWVideoDownloader-iOSUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				61112B69CAAA8B5F318D4D6F /* Debug */,
+				61FCFD3C5069CDB85C177C8D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		D9ABD7D2FF6120B94EE83074 /* Build configuration list for PBXNativeTarget "JWVideoDownloader-macOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				ED538E8DD178DCCC33C5E336 /* Debug */,
+				65BDFE12CA9D71FB0ED4DE88 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = E690A428B5AA4BB5C4624A25 /* Project object */;
+}

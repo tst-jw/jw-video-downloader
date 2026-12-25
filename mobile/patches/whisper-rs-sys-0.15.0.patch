@@ -1,0 +1,7 @@
+--- a/build.rs
++++ b/build.rs
+@@ -277,0 +278 @@
++    if target.contains("android") { config.define("ANDROID_ABI", if target.starts_with("aarch64") { "arm64-v8a" } else { "x86_64" }); config.define("ANDROID_PLATFORM", "android-24"); config.define("ANDROID_STL", "c++_shared"); }
+@@ -317 +318 @@
+-    if cfg!(target_os = "macos") || cfg!(feature = "openblas") {
++    if target.contains("apple") || cfg!(feature = "openblas") {
