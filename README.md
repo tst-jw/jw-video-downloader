@@ -7,6 +7,8 @@
 [![Télécharger](https://img.shields.io/badge/T%C3%A9l%C3%A9charger-derni%C3%A8re%20version-2e7d32?style=for-the-badge)](https://github.com/tst-jw/jw-video-downloader/releases/latest)
 &nbsp;
 ![Windows 10 et 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-x86__64-FCC624?style=for-the-badge&logo=linux&logoColor=black)
+![macOS](https://img.shields.io/badge/macOS-Apple%20Silicon-000000?style=for-the-badge&logo=apple&logoColor=white)
 &nbsp;
 ![Gratuit](https://img.shields.io/badge/gratuit-sans%20installation-555?style=for-the-badge)
 &nbsp;
@@ -64,7 +66,10 @@ Rien n'est renommé ni déplacé sans votre accord.
 
 ## 🚀 Démarrer en 3 étapes
 
-1. **Téléchargez** `jw-video-downloader.exe` depuis la [dernière version](https://github.com/tst-jw/jw-video-downloader/releases/latest). Pas d'installation : il suffit de le lancer.
+1. **Téléchargez** le fichier de votre système depuis la [dernière version](https://github.com/tst-jw/jw-video-downloader/releases/latest). Pas d'installation : il suffit de le lancer.
+   - Windows : `jw-video-downloader.exe`
+   - Linux : `jw-video-downloader-linux-x86_64.AppImage` ([à rendre exécutable](#-premier-lancement-sous-linux))
+   - macOS : `jw-video-downloader-macos-arm64.zip` ([à autoriser la première fois](#-premier-lancement-sous-macos))
 2. **Répondez à trois questions** au premier lancement : le dossier de vos vidéos, leur rangement et la qualité. Vos choix sont gardés aux versions suivantes et se changent dans les Paramètres.
 3. **Cochez et téléchargez** : cliquez sur une catégorie à gauche, cochez les vidéos, puis « Télécharger la sélection ».
 
@@ -76,8 +81,8 @@ Le Guide complet s'ouvre avec la touche **F1** ou **Aide › Guide** (texte dans
 | Appareil | État |
 |---|---|
 | **Windows 10 et 11** | ✅ Disponible |
-| **Linux** | ⏳ Prévu, pas encore développé |
-| **macOS** | ⏳ En attente d'une solution pour réduire les coûts d'une publication officielle (environ 99 $ par an chez Apple) |
+| **Linux** (PC 64 bits, Ubuntu 22.04 ou plus récent, et équivalents) | ✅ Disponible |
+| **macOS 12 et plus récent** (Mac avec puce Apple, M1 ou plus récent) | ✅ Disponible, à autoriser au premier lancement |
 | **Android, iPhone, iPad** | ❌ Jamais : les vidéos sont trop volumineuses pour ces appareils |
 
 ## 📘 Vous utilisez JW Library ?
@@ -104,7 +109,7 @@ Vidéos en français, mesuré le 23 décembre 2026 : 3 297 vidéos sans audiodes
 
 ## 🎨 Confort
 
-- Apparence claire, sombre ou comme Windows.
+- Apparence claire, sombre ou comme votre système.
 - Interface en français, anglais, espagnol, portugais, allemand, italien et néerlandais.
 - Vidéos dans toutes les langues proposées par jw.org.
 - Une petite icône sur chaque bouton, menus compacts.
@@ -140,6 +145,36 @@ L'application n'est pas signée numériquement (une signature coûte cher pour u
 - **SmartScreen** : cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**.
 - **Defender** : ouvrez **Sécurité Windows › Protection contre les virus et menaces › Historique de protection**, puis autorisez l'application.
 - Téléchargez toujours l'exécutable depuis la page [Releases](https://github.com/tst-jw/jw-video-downloader/releases/latest) de ce dépôt, et nulle part ailleurs.
+
+## 🍎 Premier lancement sous macOS
+
+L'application n'est pas enregistrée chez Apple (environ 99 $ par an). macOS la bloque donc une fois, puis elle s'ouvre normalement.
+
+1. Décompressez le fichier, glissez **JW Video Downloader** dans **Applications** et ouvrez-la. macOS refuse : cliquez sur **Terminé**, pas sur « Placer dans la corbeille ».
+2. Ouvrez **Réglages Système › Confidentialité et sécurité**, descendez jusqu'à **Sécurité** et cliquez sur **Ouvrir quand même**.
+3. Cliquez encore sur **Ouvrir quand même**.
+4. Confirmez avec Touch ID ou votre mot de passe.
+
+<p align="center"><img src="assets/macos-2-reglages.png" width="576" alt="Réglages Système, Sécurité : bouton « Ouvrir quand même »"></p>
+<p align="center">
+<img src="assets/macos-1-bloque.png" width="250" alt="Étape 1 : « Élément non ouvert », cliquer sur Terminé">
+<img src="assets/macos-3-confirmer.png" width="250" alt="Étape 3 : cliquer sur Ouvrir quand même">
+<img src="assets/macos-4-mot-de-passe.png" width="230" alt="Étape 4 : Touch ID ou mot de passe">
+</p>
+
+### Si macOS refuse une mise à jour
+
+L'application se met à jour toute seule, mais macOS peut demander une autorisation. Ouvrez **Réglages Système › Confidentialité et sécurité › Gestion des apps**, activez **JW Video Downloader**, puis relancez la mise à jour. macOS peut le redemander après une nouvelle version.
+
+<p align="center"><img src="assets/macos-gestion-des-apps.png" width="584" alt="Gestion des apps : interrupteur de JW Video Downloader"></p>
+
+## 🐧 Premier lancement sous Linux
+
+Clic droit sur le fichier › **Propriétés** › autorisez son exécution comme un programme, puis double-cliquez dessus.
+
+## 📄 PDF sous Linux et macOS
+
+Les PDF sont créés avec Chrome, Edge, Brave, Chromium ou LibreOffice. Sans l'un d'eux, l'application crée une page web à la place.
 
 ## ⚖️ Conditions d'utilisation de jw.org
 

@@ -1,5 +1,13 @@
 # Historique
 
+## 4.20.0
+- Versions Linux et macOS : mêmes fonctions que sous Windows. Linux : un fichier AppImage, sans installation. macOS : Mac avec puce Apple (M1 ou plus récent), à autoriser au premier lancement.
+- À propos : licence MIT avec son lien, nom du projet, mention jw.org et conditions d'utilisation.
+- Nouvelles vidéos : la catégorie est sous le titre, et les colonnes ne se tassent plus au premier affichage.
+- Arbre : un double-clic sur une sous-catégorie coche toutes ses vidéos, un second les décoche.
+- Analyse du dossier : une seule infobulle par ligne, avec les chemins en entier.
+- Guide : nouvel onglet « Les vidéos à part » et lien vers les conditions d'utilisation de jw.org.
+
 ## 4.19.0
 - Toutes les fenêtres : un panneau bleu à gauche dit où vous êtes (titre, résumé, onglets), et le contenu est dans des cartes blanches à droite.
 - Paramètres : sept onglets en trois groupes (Vidéos, Sous-titres, Application), une explication sous chaque réglage et des interrupteurs à la place des cases à cocher. Whisper a son propre onglet ; le cache est dans « Journal et ménage ».

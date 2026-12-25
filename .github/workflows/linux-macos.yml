@@ -1,9 +1,7 @@
-# Fichiers d'essai pour Linux et macOS : gardés dans l'onglet Actions, jamais publiés (lecture seule).
-name: Essai Linux et macOS
+# Construit les fichiers Linux et macOS. Rien n'est publié ici (lecture seule) : c'est build.yml qui s'en charge.
+name: Linux et macOS
 on:
-  push:
-    branches: [version-suivante-linux-macos, claude/project-thread-mp57eq]
-  workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 env:

@@ -121,10 +121,12 @@ pub fn words(text: &'static str) -> &'static str {
 /// Une ligne du Guide pour ce système ; None : elle ne concerne que Windows.
 pub fn guide_line(line: &str) -> Option<String> {
     if line.contains("SmartScreen") {
-        return Some(if MAC { "- **macOS refuse d'ouvrir l'application** : elle n'est pas enregistrée chez Apple. Après ce premier essai, ouvrez **Réglages Système › Confidentialité et sécurité**, descendez jusqu'au message sur l'application, puis cliquez sur **Ouvrir quand même**." }
+        return Some(if MAC { "- **macOS refuse d'ouvrir l'application** : elle n'est pas enregistrée chez Apple. Après ce premier essai, ouvrez **Réglages Système › Confidentialité et sécurité**, descendez jusqu'au message sur l'application, puis cliquez sur **Ouvrir quand même**, encore **Ouvrir quand même**, et confirmez avec Touch ID ou votre mot de passe." }
             else { "- **L'application ne s'ouvre pas ?** Clic droit sur le fichier › **Propriétés**, puis autorisez son **exécution comme un programme**." }.into());
     }
-    if line.contains("Windows Defender") { return None; }
+    if line.contains("Windows Defender") {
+        return MAC.then(|| "- **macOS refuse la mise à jour ?** Dans **Réglages Système › Confidentialité et sécurité › Gestion des apps**, activez **JW Video Downloader**, puis relancez la mise à jour. macOS peut le redemander après une nouvelle version.".into());
+    }
     if line.contains("jw-video-downloader.exe") {
         return Some(format!("- **Nom du programme** : l'application garde le nom de son fichier, « {} » au départ. La version est affichée dans la barre de titre.", if MAC { "JW Video Downloader" } else { "jw-video-downloader-linux-x86_64.AppImage" }));
     }

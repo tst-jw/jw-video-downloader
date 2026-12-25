@@ -139,6 +139,10 @@ pub fn install(r: &Release) -> Result<(), String> {
     replace_file(&exe, &new, &old, &data)
 }
 
+/// Ce qu'il faut faire quand macOS refuse la mise à jour.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub const BLOCKED: &str = "macOS a refusé la mise à jour. Ouvrez Réglages Système › Confidentialité et sécurité › Gestion des apps, activez JW Video Downloader, puis relancez la mise à jour.";
+
 /// Premiers octets attendus, selon le système.
 const MAGIC: &[u8] = if cfg!(windows) { b"MZ" } else if cfg!(target_os = "macos") { b"PK" } else { b"\x7fELF" };
 
@@ -159,7 +163,8 @@ fn replace_app(app: &Path, new: &Path, old: &Path, zip: &[u8]) -> Result<(), Str
         let fresh = fs::read_dir(new).ok().into_iter().flatten().flatten().map(|e| e.path()).find(|p| p.extension().is_some_and(|x| x == "app"));
         let fresh = fresh.filter(|_| done).ok_or_else(|| t("Cette version ne contient pas de programme.").to_string())?;
         let _ = fs::remove_dir_all(old);
-        fs::rename(app, old).map_err(|e| e.to_string())?;
+        // macOS peut réserver le remplacement d'une application à celles de « Gestion des apps ».
+        fs::rename(app, old).map_err(|e| if e.kind() == std::io::ErrorKind::PermissionDenied { t(BLOCKED).to_string() } else { e.to_string() })?;
         if let Err(e) = fs::rename(&fresh, app) { let _ = fs::rename(old, app); return Err(e.to_string()); }
         Ok(())
     })();

@@ -329,7 +329,12 @@ impl App {
                 },
                 Msg::Updated(r) => match r {
                     Ok(()) => self.ctx.send_viewport_cmd(egui::ViewportCommand::Close),
-                    Err(e) => self.status = tf("Mise à jour impossible : {0}", &[&e]),
+                    Err(e) => {
+                        // Des étapes à suivre : dans une fenêtre, la barre d'état les couperait.
+                        #[cfg(target_os = "macos")]
+                        if e == t(update::BLOCKED) { self.ui.notice(icons::Icon::Restart, t("Mise à jour"), t("Autorisation nécessaire"), e.clone()); }
+                        self.status = tf("Mise à jour impossible : {0}", &[&e]);
+                    }
                 },
                 Msg::Languages(r) => match r {
                     Ok(l) => {
