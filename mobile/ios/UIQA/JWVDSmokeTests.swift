@@ -10,7 +10,7 @@ final class JWVDSmokeTests: XCTestCase {
     }
     private func reveal(_ element: XCUIElement) {
         for _ in 0..<12 {
-            if element.isHittable { return }
+            if element.exists && element.isHittable { return }
             app.swipeUp()
         }
         XCTAssertTrue(element.isHittable, "Élément introuvable : \(element)")
@@ -42,7 +42,13 @@ final class JWVDSmokeTests: XCTestCase {
         let selected = app.staticTexts["0 vidéo(s) sélectionnée(s)"]
         reveal(selected)
         let download = app.buttons["Télécharger la sélection"]
-        reveal(download)
+        for _ in 0..<8 {
+            if download.exists { break }
+            let from = list.coordinate(withNormalizedOffset:CGVector(dx:0.5,dy:0.76))
+            let to = list.coordinate(withNormalizedOffset:CGVector(dx:0.5,dy:0.48))
+            from.press(forDuration:0.1,thenDragTo:to)
+        }
+        XCTAssertTrue(download.waitForExistence(timeout:10))
         XCTAssertFalse(download.isEnabled)
         let subtitles = app.buttons["Sous-titres de la sélection"]
         // SwiftUI List lazily creates off-screen rows; materialize without tapping a disabled control.

@@ -22,6 +22,7 @@ targets:
         SWIFT_VERSION: 5.0
         TARGETED_DEVICE_FAMILY: "1,2"
         SWIFT_OBJC_BRIDGING_HEADER: Sources/WhisperNative.h
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
         "HEADER_SEARCH_PATHS[sdk=iphoneos*]": "$(SRCROOT)/ThirdParty/Whisper/include"
         "OTHER_LDFLAGS[sdk=iphoneos*]": "$(inherited) -l c++ $(SRCROOT)/ThirdParty/Whisper/lib/libwhisper.a $(SRCROOT)/ThirdParty/Whisper/lib/libggml.a $(SRCROOT)/ThirdParty/Whisper/lib/libggml-cpu.a $(SRCROOT)/ThirdParty/Whisper/lib/libggml-base.a"
 

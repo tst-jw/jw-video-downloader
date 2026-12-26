@@ -263,6 +263,7 @@
 				CURRENT_PROJECT_VERSION = 4;
 
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				"HEADER_SEARCH_PATHS[sdk=iphoneos*]" = "$(SRCROOT)/ThirdParty/Whisper/include";
 				INFOPLIST_KEY_CFBundleDisplayName = "JW Video Downloader DEV";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -352,6 +353,7 @@
 				CURRENT_PROJECT_VERSION = 4;
 
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				"HEADER_SEARCH_PATHS[sdk=iphoneos*]" = "$(SRCROOT)/ThirdParty/Whisper/include";
 				INFOPLIST_KEY_CFBundleDisplayName = "JW Video Downloader DEV";
 				LD_RUNPATH_SEARCH_PATHS = (
