@@ -55,6 +55,19 @@ pub fn jobs(s: &Settings, videos: Vec<(Media, Vec<String>)>) -> Vec<Job> {
     jobs
 }
 
+/// Vidéo présente, sans fichier de sous-titres à côté, alors que jw.org en propose.
+pub(crate) fn lacks_subs(r: &crate::Row) -> bool { r.found.is_some() && r.subs == "Disponibles" }
+
+/// Le fichier de sous-titres d'une vidéo déjà sur le disque (à `video`), sans retélécharger la vidéo.
+pub fn subs_job(m: &Media, path: &[String], video: &Path) -> Option<Job> {
+    let stem = video.file_stem()?.to_string_lossy().to_lowercase();
+    let with_subs = || m.files.iter().filter(|f| f.subtitles.as_ref().is_some_and(|x| !x.url.is_empty()));
+    // La version du fichier présent ; à défaut (renommé), une autre version de la même vidéo.
+    let f = with_subs().find(|f| stem.contains(&catalog::orig_code(&f.url))).or_else(|| with_subs().next())?;
+    Some(Job { title: m.title.clone(), category: path.join(", "), url: f.url.clone(), size: f.filesize, target: video.into(),
+        sub_url: f.subtitles.as_ref().map(|x| x.url.clone()), subs_only: true, replace: false, old: None })
+}
+
 /// Les vidéos du dossier racine sans sous-titres à côté, alors que jw.org en propose.
 pub fn missing_subs(s: &Settings, c: &Catalog) -> Subs {
     let by_code: HashMap<String, _> = c.media.values().flat_map(|m| m.files.iter().map(move |f| (catalog::orig_code(&f.url), (m, f)))).collect();
@@ -77,6 +90,17 @@ pub fn missing_subs(s: &Settings, c: &Catalog) -> Subs {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn one_video() {
+        let m: Media = serde_json::from_str(r#"{"title": "A", "languageAgnosticNaturalKey": "a", "files": [
+            {"progressiveDownloadURL": "https://x/a_r360P.mp4", "subtitles": {"url": "https://x/360.vtt"}},
+            {"progressiveDownloadURL": "https://x/a_r720P.mp4", "subtitles": {"url": "https://x/720.vtt"}}]}"#).unwrap();
+        let j = subs_job(&m, &[], Path::new("d/A (a_r720P).mp4")).unwrap();
+        assert!(j.subs_only && j.sub_url.as_deref() == Some("https://x/720.vtt") && j.target == Path::new("d/A (a_r720P).mp4"));
+        assert_eq!(subs_job(&m, &[], Path::new("d/renommée.mp4")).unwrap().sub_url.as_deref(), Some("https://x/360.vtt"));
+        let none: Media = serde_json::from_str(r#"{"title": "B", "languageAgnosticNaturalKey": "b", "files": []}"#).unwrap();
+        assert!(subs_job(&none, &[], Path::new("d/B.mp4")).is_none());
+    }
     #[test]
     fn subtitles() {
         let dir = std::env::temp_dir().join(format!("jw-subs-{}", std::process::id()));

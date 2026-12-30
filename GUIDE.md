@@ -67,7 +67,7 @@ Cocher une vidéo, c'est dire : « je veux la télécharger ». Les cases coché
 
 - **Cliquez sur une catégorie** pour l'ouvrir ou la refermer.
 - **Cliquez sur une sous-catégorie** pour afficher ses vidéos à droite.
-- **Double-cliquez sur une sous-catégorie** pour cocher toutes ses vidéos (celles de cette sous-catégorie seulement). Le double-clic ne fait rien sur une catégorie.
+- **Double-cliquez sur une sous-catégorie** pour cocher toutes ses vidéos (celles de cette sous-catégorie seulement). **Double-cliquez à nouveau** pour les décocher toutes. Le double-clic ne fait rien sur une catégorie.
 - **Tout cocher**, **Tout décocher**, **Tout déplier** et **Tout replier** sont côte à côte, à gauche, **juste au-dessus de l'arbre des catégories**.
 
 ### Dans la liste de droite
@@ -113,7 +113,7 @@ Ces actions sont grisées si plusieurs lignes sont sélectionnées. Une bulle in
 
 **Faites un clic droit sur une ligne** pour ouvrir le menu. Si la ligne n'était pas sélectionnée, elle est d'abord sélectionnée seule. Le menu propose : **Ouvrir dans JW Library**, **Copier le lien JW Library**, **Ouvrir sur jw.org**, **Copier le(s) lien(s) jw.org**, **Envoyer le(s) lien(s) par e-mail**, **Télécharger**.
 
-Si la vidéo est présente sur votre ordinateur, il ajoute : **Générer les sous-titres** (grisé si la vidéo a déjà des sous-titres, sur jw.org ou sur le PC), **Ouvrir la vidéo**, **Ouvrir les sous-titres**, **Convertir les sous-titres…**, **Copier le fichier** (pour l'envoyer), **Afficher le fichier dans le dossier** et **Supprimer du dossier racine…**.
+Si la vidéo est présente sur votre ordinateur, il ajoute : **Télécharger les sous-titres** (grisé si le fichier est déjà là ou si jw.org n'en propose pas), **Générer les sous-titres** (grisé si la vidéo a déjà des sous-titres, sur jw.org ou sur le PC), **Ouvrir la vidéo**, **Ouvrir les sous-titres**, **Convertir les sous-titres…**, **Copier le fichier** (pour l'envoyer), **Afficher le fichier dans le dossier** et **Supprimer du dossier racine…**.
 
 ## 🎨 | Couleurs et colonnes
 
@@ -231,7 +231,7 @@ Pour une vidéo non reconnue, **cliquez sur Modifier le titre…** et indiquez s
 
 **Rien n'est jamais supprimé** par l'analyse : les fichiers sont seulement déplacés. À la fin, l'application peut proposer de supprimer les dossiers devenus vides.
 
-## ✔ | Contrôler mes fichiers et Vidéos à part
+## ✔ | Contrôler mes fichiers
 
 **Cliquez sur Contrôler mes fichiers** (**Ctrl+K**) pour vérifier vos vidéos. L'application les compare à jw.org et affiche un bilan.
 
@@ -244,14 +244,28 @@ Pour une vidéo non reconnue, **cliquez sur Modifier le titre…** et indiquez s
 
 Quand vous acceptez une mise à jour, l'ancienne version va dans « _Remplacées ». Elle est renommée avec le titre lu dans les propriétés de la vidéo, et sa date est ajoutée entre parenthèses.
 
-### Vidéos à part
+## 🗂 | Les vidéos à part
 
-Sous l'arbre des catégories, la partie **Vidéos à part** regroupe les fichiers particuliers.
+La partie **Vidéos à part**, sous les catégories, n'apparaît que s'il y a quelque chose à signaler. Un clic sur un groupe affiche ses fichiers à droite.
 
-- **Retirées de jw.org**, **Anciennes versions (remplacées)**, **Hors catalogue**, **Doublons** et **Non reconnues**.
-- Après un contrôle : **Mises à jour sur jw.org**, **Abîmées** et **Incomplètes**.
+### Rangées dans un dossier à part
 
-**Cliquez sur une ligne** pour afficher la liste de ces fichiers à droite. Pour chaque vidéo, les colonnes **Durée**, **Qualité**, **Taille**, **Modifiée le**, **Créée le** et **Album** sont lues dans les propriétés du fichier, comme dans « Détails » de Windows. Les deux dates sont celles du fichier sur votre disque : la date de création est celle où il est arrivé sur votre ordinateur, la date de modification est souvent bien plus ancienne. Cliquez sur le titre d'une colonne pour trier. **Cliquez sur Retour à la liste des vidéos** pour revenir. Le bord de cette partie se fait glisser pour l'agrandir.
+- **Retirées de jw.org** : la vidéo n'est plus sur jw.org.
+- **Anciennes versions (remplacées)** : votre ancien fichier, gardé après le téléchargement d'une version plus récente.
+- **Hors catalogue** : publiée sur jw.org, mais dans aucune catégorie.
+- **Doublons** : la même vidéo, dans la même qualité, en plus d'un exemplaire.
+- **Non reconnues** : aucune vidéo de jw.org ne correspond à ce fichier.
+
+### Signalées après une analyse ou un contrôle
+
+- **Mises à jour sur jw.org** : une version plus récente existe.
+- **Retirées, pas encore rangées** : la vidéo n'est plus sur jw.org, et le fichier n'a pas encore été déplacé.
+- **Abîmées** : le contenu du fichier diffère de celui de jw.org.
+- **Incomplètes** : la taille diffère : téléchargement interrompu ou vidéo mise à jour.
+
+### La liste et ses colonnes
+
+Pour chaque vidéo, les colonnes **Durée**, **Qualité**, **Taille**, **Modifiée le**, **Créée le** et **Album** sont lues dans les propriétés du fichier, comme dans « Détails » de Windows. Les deux dates sont celles du fichier sur votre disque : la date de création est celle où il est arrivé sur votre ordinateur, la date de modification est souvent bien plus ancienne. Cliquez sur le titre d'une colonne pour trier. **Cliquez sur Retour à la liste des vidéos** pour revenir. Le bord de cette partie se fait glisser pour l'agrandir.
 
 ## 📘 | Avec JW Library
 
@@ -294,6 +308,12 @@ Les sous-titres peuvent être téléchargés dans un fichier séparé.
 - La colonne **Sous-titres** indique : Téléchargés, Disponibles ou Aucun.
 - **Cliquez sur « Téléchargés »** pour ouvrir le fichier.
 - **Analyser le dossier racine** propose de rattraper les sous-titres manquants.
+
+### Pour une seule vidéo
+
+- Vidéo déjà téléchargée, marquée « Disponibles » : **clic droit › Télécharger les sous-titres**. Le fichier est placé à côté d'elle, avec le même nom ; la vidéo n'est pas retéléchargée.
+- Cela marche même si **Sous-titres dans un fichier séparé** est désactivé, et ce réglage ne change pas.
+- Vous pouvez sélectionner plusieurs vidéos à la fois.
 
 ### Ouvrir et convertir
 
@@ -464,7 +484,7 @@ Voici la liste complète.
 
 ## ⚖ | Conditions d'utilisation de jw.org
 
-Ce type de logiciel est permis par jw.org. Ses **conditions d'utilisation** (https://www.jw.org/fr/conditions-d-utilisation/) autorisent de regarder et de télécharger les vidéos et les publications pour un **usage personnel et non commercial**. Elles précisent que cela « n'interdit pas la diffusion d'applications gratuites et non commerciales conçues pour télécharger des fichiers électroniques depuis la partie publique du site, par exemple des fichiers EPUB, PDF, MP3 et MP4 ».
+Ce type de logiciel est permis par jw.org. Ses [conditions d'utilisation](https://www.jw.org/fr/conditions-d-utilisation/#link2) autorisent de regarder et de télécharger les vidéos et les publications pour un **usage personnel et non commercial**. Elles précisent que cela « n'interdit pas la diffusion d'applications gratuites et non commerciales conçues pour télécharger des fichiers électroniques depuis la partie publique du site, par exemple des fichiers EPUB, PDF, MP3 et MP4 ».
 
 En résumé :
 
@@ -472,6 +492,44 @@ En résumé :
 - **Vous pouvez** télécharger pour votre usage personnel et partager des liens vers jw.org.
 - **Vous ne devez pas** publier ces fichiers sur un autre site, un réseau social ou une autre application, ni les utiliser à des fins commerciales.
 - Le menu **Aide › Site jw.org** ouvre le site : lisez les conditions complètes pour être sûr.
+
+## 🍎 | Sur Mac et Linux
+
+L'application a les mêmes fonctions sur tous les systèmes. Seul le premier lancement est différent.
+
+### Mac : les avertissements au premier lancement
+
+macOS affiche ces avertissements parce que l'application n'est pas enregistrée chez Apple (environ 99 $ par an). Décompressez le fichier, glissez **JW Video Downloader** dans **Applications**, ouvrez-la, puis suivez ces quatre étapes. Ensuite, elle s'ouvre normalement.
+
+1. **« Élément “JW Video Downloader.app” non ouvert »** : cliquez sur **Terminé**. Ne cliquez pas sur « Placer dans la corbeille ».
+
+![Premier avertissement : cliquer sur Terminé](assets/macos-1-bloque.png)
+
+2. Ouvrez **Réglages Système › Confidentialité et sécurité** et descendez jusqu'à **Sécurité**. À côté de « JW Video Downloader.app a été bloqué pour protéger votre Mac », cliquez sur **Ouvrir quand même**.
+
+![Réglages Système, Sécurité : cliquer sur Ouvrir quand même](assets/macos-2-reglages.png)
+
+3. **« Ouvrir “JW Video Downloader.app” ? »** : cliquez encore sur **Ouvrir quand même**.
+
+![Deuxième avertissement : cliquer sur Ouvrir quand même](assets/macos-3-confirmer.png)
+
+4. **« Vous tentez d'ouvrir une app susceptible d'endommager votre Mac… »** : confirmez avec Touch ID, ou cliquez sur **Utiliser le mot de passe…**.
+
+![Dernier avertissement : Touch ID ou mot de passe](assets/macos-4-mot-de-passe.png)
+
+### Mac : si macOS refuse une mise à jour
+
+Ouvrez **Réglages Système › Confidentialité et sécurité › Gestion des apps**, activez **JW Video Downloader**, puis relancez la mise à jour. macOS peut le redemander après une nouvelle version.
+
+![Gestion des apps : activer JW Video Downloader](assets/macos-gestion-des-apps.png)
+
+### Linux : le premier lancement
+
+Clic droit sur le fichier › **Propriétés**, autorisez son **exécution comme un programme**, puis double-cliquez dessus.
+
+### Créer des PDF
+
+Il faut Chrome, Edge, Brave, Chromium ou LibreOffice. Sans l'un d'eux, l'application crée une page web à la place.
 
 ## ❓ | Aide et dépannage
 

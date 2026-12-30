@@ -22,10 +22,14 @@ fn table() -> &'static HashMap<&'static str, Vec<&'static str>> {
 
 /// Texte dans la langue choisie ; en français s'il n'est pas traduit.
 pub fn t(fr: &'static str) -> &'static str {
-    match CURRENT.load(Ordering::Relaxed) {
+    let text = match CURRENT.load(Ordering::Relaxed) {
         0 => fr,
         n => table().get(fr).and_then(|x| x.get(n - 1)).copied().unwrap_or(fr),
-    }
+    };
+    // « Comme Windows » devient « Comme Linux » ou « Comme macOS ».
+    #[cfg(not(windows))]
+    let text = crate::unix::words(text);
+    text
 }
 
 /// Comme `t`, avec {0}, {1}… remplacés par les valeurs.
@@ -46,7 +50,7 @@ fn windows_language() -> &'static str {
     }
 }
 #[cfg(not(windows))]
-fn windows_language() -> &'static str { "fr" }
+fn windows_language() -> &'static str { crate::unix::language() }
 
 /// `code` : « auto » (comme Windows) ou un code de LANGUAGES.
 pub fn set(code: &str) {

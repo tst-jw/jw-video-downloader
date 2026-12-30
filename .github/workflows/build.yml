@@ -1,4 +1,4 @@
-name: Build Windows
+name: Build
 on:
   push:
     branches: [main]
@@ -9,6 +9,9 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    env:
+      # Whisper : instructions fixes (AVX2), et non celles de la machine de GitHub qui compile.
+      GGML_NATIVE: "OFF"
     steps:
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
@@ -33,3 +36,42 @@ jobs:
             gh release create $v target/release/jw-video-downloader.exe --title $v --notes "Voir CHANGELOG.md." --target $env:GITHUB_SHA
           }
           exit $LASTEXITCODE
+
+  linux-macos:
+    uses: ./.github/workflows/linux-macos.yml
+    permissions:
+      contents: read
+
+  # Ajoute les fichiers Linux et macOS à la version que Windows vient de publier. Windows ne les attend pas.
+  # Si un Mac manque chez GitHub, Linux est ajouté quand même ; « Re-run failed jobs » ajoute macOS plus tard.
+  publier-linux-macos:
+    needs: [windows, linux-macos]
+    if: ${{ !cancelled() && needs.windows.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v8
+        with:
+          path: fichiers
+          pattern: "*-{linux-x86_64.AppImage,macos-arm64.zip}"
+          merge-multiple: true
+          skip-decompress: true
+      - name: Contrôler les fichiers
+        run: |
+          find fichiers -type f -exec ls -l {} +
+          test -n "$(find fichiers -type f)"
+          app=fichiers/jw-video-downloader-linux-x86_64.AppImage
+          mac=fichiers/jw-video-downloader-macos-arm64.zip
+          if [ -e "$app" ]; then head -c 4 "$app" | grep -q ELF; fi
+          if [ -e "$mac" ]; then unzip -l "$mac" | grep -q "JW Video Downloader.app/Contents/MacOS/jw-video-downloader"; fi
+      - name: Ajouter à la version
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          # Une version déjà complète n'est jamais modifiée.
+          present=$(gh release view "$v" --json assets --jq '.assets[].name')
+          for f in fichiers/*; do
+            grep -qxF "$(basename "$f")" <<<"$present" || gh release upload "$v" "$f"
+          done

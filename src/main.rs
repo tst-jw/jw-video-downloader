@@ -32,6 +32,8 @@ mod subs;
 mod subgen;
 mod theme;
 mod treestate;
+#[cfg(not(windows))]
+mod unix;
 mod verify;
 mod view;
 mod whisper;
@@ -269,6 +271,17 @@ impl App {
     }
 
     /// Cases de la liste d'après la sélection et l'arbre.
+    /// Double-clic sur une sous-catégorie : coche toutes ses vidéos, ou les décoche si elles le sont déjà toutes.
+    pub(crate) fn toggle_whole(&mut self, key: &str) {
+        let mut keys = self.tree.keys(key).cloned().unwrap_or_default();
+        if self.rows_key == key { keys.extend(self.rows.iter().map(|r| r.m.key.clone())); }
+        let Some(n) = find(&mut self.roots, key) else { return };
+        let all = n.checked && !keys.iter().any(|k| self.excluded.contains(k));
+        n.checked = !all;
+        // Les vidéos cochées une à une dans la sous-catégorie sont décochées aussi.
+        if all { for k in &keys { self.chosen.remove(k); } }
+    }
+
     pub(crate) fn sync_rows(&mut self) {
         let whole = self.whole_checked();
         for r in &mut self.rows {
@@ -318,7 +331,12 @@ impl App {
                 },
                 Msg::Updated(r) => match r {
                     Ok(()) => self.ctx.send_viewport_cmd(egui::ViewportCommand::Close),
-                    Err(e) => self.status = tf("Mise à jour impossible : {0}", &[&e]),
+                    Err(e) => {
+                        // Des étapes à suivre : dans une fenêtre, la barre d'état les couperait.
+                        #[cfg(target_os = "macos")]
+                        if e == t(update::BLOCKED) { self.ui.notice(icons::Icon::Restart, t("Mise à jour"), t("Autorisation nécessaire"), e.clone()); }
+                        self.status = tf("Mise à jour impossible : {0}", &[&e]);
+                    }
                 },
                 Msg::Languages(r) => match r {
                     Ok(l) => {
@@ -403,8 +421,12 @@ impl App {
 
 fn main() -> eframe::Result {
     update::settle_name();
+    let viewport = egui::ViewportBuilder::default();
+    // Relie la fenêtre à son icône dans la barre des applications (nom du fichier .desktop).
+    #[cfg(target_os = "linux")]
+    let viewport = viewport.with_app_id("jw-video-downloader");
     let opts = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
+        viewport: viewport
             .with_inner_size([1250.0, 750.0])
             .with_title(format!("{APP_NAME} {VERSION}"))
             .with_icon(egui::IconData { rgba: include_bytes!("../assets/icon.rgba").to_vec(), width: 256, height: 256 }),

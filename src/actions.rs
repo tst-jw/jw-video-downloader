@@ -32,7 +32,7 @@ pub fn show_file(p: &Path) {
     #[cfg(windows)]
     { use std::os::windows::process::CommandExt; let _ = std::process::Command::new("explorer").raw_arg(format!("/select,\"{}\"", p.display())).spawn(); }
     #[cfg(not(windows))]
-    let _ = p;
+    crate::unix::show(p);
 }
 
 /// Entrée de menu : petite pastille, texte.
@@ -73,7 +73,7 @@ pub fn convert_id() -> egui::Id { egui::Id::new("convert_request") }
 /// Le dossier est synchronisé ou en réseau : Windows n'y garde rien dans sa corbeille.
 fn synced(p: &Path) -> bool {
     let p = p.to_string_lossy().to_lowercase();
-    p.starts_with("\\\\") || ["\\box\\", "onedrive", "dropbox", "google drive", "mon drive"].iter().any(|x| p.contains(x))
+    p.starts_with("\\\\") || ["\\box\\", "/box/", "/cloudstorage/", "onedrive", "dropbox", "google drive", "mon drive"].iter().any(|x| p.contains(x))
 }
 
 /// Les fichiers d'un dossier synchronisé ne vont pas dans la corbeille de Windows : ils passent par

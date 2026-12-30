@@ -29,7 +29,7 @@ pub(crate) struct Notice { pub icon: Icon, pub title: &'static str, pub head: &'
 /// Téléchargement à confirmer : les fichiers, leur taille, et (place libre, taille du disque) si elles sont connues.
 pub(crate) struct Confirm { pub jobs: Vec<download::Job>, pub size: u64, pub space: Option<(u64, u64)> }
 
-/// Date et heure locales (jour, mois, année, heures, minutes, secondes). Sans Windows : en UTC.
+/// Date et heure locales (jour, mois, année, heures, minutes, secondes).
 fn local_now() -> (u32, u32, u32, u32, u32, u32) {
     #[cfg(windows)]
     {
@@ -42,11 +42,8 @@ fn local_now() -> (u32, u32, u32, u32, u32, u32) {
     }
     #[cfg(not(windows))]
     {
-        let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
-        let d = ymd(secs / 86400);
-        let n = |a: usize, b: usize| d[a..b].parse::<u32>().unwrap_or(0);
-        let day_secs = (secs % 86400) as u32;
-        (n(8, 10), n(5, 7), n(0, 4), day_secs / 3600, day_secs % 3600 / 60, day_secs % 60)
+        let n = crate::unix::now();
+        (n.2, n.1, n.0, n.3, n.4, n.5)
     }
 }
 
@@ -300,7 +297,7 @@ pub(crate) fn free_space(dir: &Path) -> Option<(u64, u64)> {
     (unsafe { GetDiskFreeSpaceExW(path.as_ptr(), &mut free, &mut total, &mut all) } != 0).then_some((free, total))
 }
 #[cfg(not(windows))]
-pub(crate) fn free_space(_: &Path) -> Option<(u64, u64)> { None }
+pub(crate) fn free_space(dir: &Path) -> Option<(u64, u64)> { crate::unix::free_space(dir) }
 
 const SAMPLE: &str = "Jésus : « Que ton Royaume vienne ! » Pourquoi prier ? Ce que dit la Bible";
 
@@ -321,8 +318,8 @@ pub(crate) fn journal_place(ui: &mut egui::Ui, custom: &mut String, current: Pat
     });
 }
 
-/// Un chemin que l'on peut couper après chaque « \\ » : dans le panneau étroit, il passe à la ligne aux bons endroits.
-pub(crate) fn fold(path: &str) -> String { path.replace('\\', "\\\u{200b}").replace('_', "_\u{200b}") }
+/// Un chemin que l'on peut couper après chaque « \\ » ou « / » : dans le panneau étroit, il passe à la ligne aux bons endroits.
+pub(crate) fn fold(path: &str) -> String { path.replace('\\', "\\\u{200b}").replace('/', "/\u{200b}").replace('_', "_\u{200b}") }
 
 /// Texte discret en bas à gauche, à ajouter après les boutons.
 pub(crate) fn foot(ui: &mut egui::Ui, text: &str) {

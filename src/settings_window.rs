@@ -179,6 +179,12 @@ fn file_names(ui: &mut egui::Ui, s: &mut Settings, sample: &mut String) {
     });
 }
 
+/// Choix d'un éditeur : un .exe, une application macOS ou n'importe quel programme Linux.
+fn editor_dialog() -> rfd::FileDialog {
+    let d = rfd::FileDialog::new();
+    if cfg!(windows) { d.add_filter("exe", &["exe"]) } else if cfg!(target_os = "macos") { d.add_filter("app", &["app"]).set_directory("/Applications") } else { d }
+}
+
 fn subtitles(ui: &mut egui::Ui, s: &mut Settings) {
     card(ui, t("Sous-titres de jw.org"), |ui| {
         toggle_with(ui, &mut s.sous_titres_fichier, t("Sous-titres dans un fichier séparé"), t("Téléchargés avec la vidéo, sous le même nom."), 80.0, |ui| {
@@ -191,7 +197,7 @@ fn subtitles(ui: &mut egui::Ui, s: &mut Settings) {
         let found = convert::editors();
         wide(ui, t("Éditeur de sous-titres"), "", |ui| theme::right_row(ui, |ui| {
             if big(ui, true, Icon::Folder, t("Parcourir…")) {
-                if let Some(p) = rfd::FileDialog::new().add_filter("exe", &["exe"]).pick_file() { s.editeur = p.display().to_string(); }
+                if let Some(p) = editor_dialog().pick_file() { s.editeur = p.display().to_string(); }
             }
             let current = if s.editeur.is_empty() { found.first().map_or(String::new(), |e| e.0.to_string()) }
                 else { found.iter().find(|e| e.1 == Path::new(&s.editeur)).map_or(s.editeur.clone(), |e| e.0.to_string()) };
@@ -200,7 +206,7 @@ fn subtitles(ui: &mut egui::Ui, s: &mut Settings) {
             });
         }));
         if !convert::no_editor(&s.editeur, &found) { return; }
-        hint(ui, t("Ni Subtitle Edit ni Notepad++ n'a été trouvé sur ce PC."));
+        hint(ui, if cfg!(windows) { t("Ni Subtitle Edit ni Notepad++ n'a été trouvé sur ce PC.") } else { t("Subtitle Edit n'a pas été trouvé sur ce PC.") });
         ui.horizontal_wrapped(|ui| for (name, url) in convert::EDITOR_SITES {
             let tip = tf("Ouvre le site officiel dans votre navigateur : {0}", &[&url]);
             if theme::small_button(ui, true, Icon::Ext, &tf("Télécharger {0}", &[&name])).on_hover_text(tip).clicked() { crate::win::open_url(url); }

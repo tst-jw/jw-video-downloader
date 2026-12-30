@@ -254,13 +254,21 @@ pub fn logo_size(ui: &mut egui::Ui, size: f32) {
 }
 
 /// Police de Windows (Segoe UI), avec sa variante grasse : de vrais textes en gras.
-/// Sans elle (autre système), les polices d'egui restent et le gras est simulé par la couleur.
+/// Sans elle, les polices d'egui restent et le gras est simulé par la couleur.
+/// Sous Linux et macOS : Selawik, la police libre de Microsoft aux mêmes dimensions, incluse dans le programme.
 pub fn fonts(ctx: &egui::Context) {
+    #[cfg(not(windows))]
+    let (regular, bold) = (include_bytes!("../assets/polices/selawk.ttf").to_vec(), include_bytes!("../assets/polices/selawkb.ttf").to_vec());
+    #[cfg(windows)]
     let dir = std::path::Path::new(&std::env::var_os("WINDIR").unwrap_or_else(|| "C:\\Windows".into())).join("Fonts");
+    #[cfg(windows)]
     let (Ok(regular), Ok(bold)) = (std::fs::read(dir.join("segoeui.ttf")), std::fs::read(dir.join("segoeuib.ttf"))) else { return };
     let mut f = egui::FontDefinitions::default();
     f.font_data.insert("segoe".into(), egui::FontData::from_owned(regular));
     f.font_data.insert("segoe_bold".into(), egui::FontData::from_owned(bold));
+    // Selawik n'a ni flèches ni espaces fines : la police à chasse fixe d'egui les fournit.
+    #[cfg(not(windows))]
+    f.families.entry(egui::FontFamily::Proportional).or_default().push("Hack".into());
     let fallbacks = f.families.get(&egui::FontFamily::Proportional).cloned().unwrap_or_default();
     f.families.entry(egui::FontFamily::Proportional).or_default().insert(0, "segoe".into());
     let mut b = vec!["segoe_bold".to_string()];

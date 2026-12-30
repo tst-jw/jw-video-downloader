@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=JW Video Downloader
+Comment=Téléchargeur de vidéos jw.org, projet personnel non officiel
+Exec=jw-video-downloader
+Icon=jw-video-downloader
+Terminal=false
+Categories=AudioVideo;Network;
+StartupWMClass=jw-video-downloader

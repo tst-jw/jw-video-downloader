@@ -89,7 +89,7 @@ fn clock(secs: f64) -> String {
     if s == 0 { String::new() } else if s >= 3600 { format!("{}:{:02}:{:02}", s / 3600, s % 3600 / 60, s % 60) } else { format!("{}:{:02}", s / 60, s % 60) }
 }
 
-enum Act { Open(String), Media(String), Checked }
+enum Act { Open(String), Media(String), Checked, Toggle(String) }
 
 /// « Tout déplier ».
 pub(crate) fn expand_all(nodes: &mut [Node]) { set_expand(nodes, true); }
@@ -203,9 +203,9 @@ fn draw(ui: &mut egui::Ui, n: &mut Node, depth: usize, acts: &mut Vec<Act>, sele
         n.expand = false;
         let (row, changed) = tree_row(ui, depth, None, &mut n.checked, &n.name, "Cocher toute la sous-catégorie", state, selected == n.key);
         if changed { acts.push(Act::Checked); }
-        let row = row.on_hover_text(format!("{}\n{help}\n{}", n.name, t("Clic : afficher ses vidéos. Double-clic : cocher toutes les vidéos de cette sous-catégorie.")));
+        let row = row.on_hover_text(format!("{}\n{help}\n{}", n.name, t("Clic : afficher ses vidéos. Double-clic : tout cocher dans cette sous-catégorie, ou tout décocher.")));
         if row.clicked() { acts.push(Act::Media(n.key.clone())); }
-        if row.double_clicked() { n.checked = true; acts.push(Act::Checked); }
+        if row.double_clicked() { acts.push(Act::Toggle(n.key.clone())); }
     }
 }
 
@@ -503,7 +503,7 @@ impl App {
                                 let tip = if generated { t("Sous-titres générés automatiquement par Whisper, sur ce PC. Cliquer pour les ouvrir.") } else { t("Ouvrir les sous-titres") };
                                 if theme::pill(ui, t(r.subs), if generated { Tone::Violet } else { Tone::Link }, true).on_hover_text(tip).clicked() { convert::edit(s, &f); }
                             }
-                            None if r.subs == "Disponibles" => { theme::pill(ui, t(r.subs), Tone::Muted, false).on_hover_text(t("jw.org propose des sous-titres, pas encore téléchargés")); }
+                            None if r.subs == "Disponibles" => { theme::pill(ui, t(r.subs), Tone::Muted, false).on_hover_text(t("jw.org propose des sous-titres, pas encore téléchargés. Une fois la vidéo téléchargée : clic droit › Télécharger les sous-titres.")); }
                             None => { ui.label(RichText::new(t(r.subs)).color(theme::tone(ui, Tone::Muted)))
                                 .on_hover_text(t("Pas de sous-titres sur jw.org pour cette vidéo. Une fois téléchargée : clic droit › Générer les sous-titres (Whisper).")); }
                         }
@@ -659,7 +659,8 @@ impl eframe::App for App {
             });
         });
         // La case de l'arbre qui vient de changer doit valoir avant de relire la liste.
-        if acts.iter().any(|a| matches!(a, Act::Checked)) { self.excluded.clear(); }
+        for a in &acts { if let Act::Toggle(key) = a { self.toggle_whole(key); } }
+        if acts.iter().any(|a| matches!(a, Act::Checked | Act::Toggle(_))) { self.excluded.clear(); }
         self.sync_rows();
         egui::CentralPanel::default().frame(theme::center(ctx)).show(ctx, |ui| {
             if let Some(name) = self.aside_view { self.aside_table(ui, name); return; }
@@ -680,7 +681,7 @@ impl eframe::App for App {
             match a {
                 Act::Open(k) => self.load_children(&k),
                 Act::Media(k) => { self.aside_view = None; self.load_media(&k); }
-                Act::Checked => {}
+                Act::Checked | Act::Toggle(_) => {}
             }
         }
         self.run_cmds(ctx);
