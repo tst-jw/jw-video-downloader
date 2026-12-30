@@ -135,7 +135,7 @@ Passez la souris sur une catégorie : une bulle donne les chiffres, par exemple 
 ### Les colonnes de la liste
 
 - **Titre** : en bleu et en gras si la vidéo est présente. **Cliquez dessus** pour l'ouvrir.
-- **Lien** : un globe qui ouvre la page de la vidéo ou de l'audio sur jw.org. Passez la souris dessus pour voir l'adresse. La case reste vide pour les publications lues (Bible, livres, revues), qui n'ont pas de page à leur nom.
+- **Lien** : un globe qui ouvre la page de la vidéo ou de l'audio sur jw.org. Passez la souris dessus pour voir l'adresse. Pour les publications lues, la page est celle du chapitre de la Bible, du chapitre du livre ou de l'article.
 - **Vidéo** : une pastille verte « Présente » ou rouge « À télécharger ». Dans une liste d'audios, la colonne s'appelle **Audio** ; dans une liste qui mélange les deux, **Fichier**.
 - **Son** : « **Téléchargé** » en vert (le MP3 publié par jw.org) ou « **Généré** » en violet (tiré de la vidéo par l'application). Vide s'il n'y a pas de son à part.
 - **Sous-titres** : une pastille « Téléchargés » en bleu (un lien qui ouvre le fichier), « **Générés** » en **violet** (créés par Whisper sur votre PC, un lien qui ouvre le fichier), « Disponibles » ou « Aucun ».
