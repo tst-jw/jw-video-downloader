@@ -177,7 +177,7 @@ Choisissez le **format du son** : **MP3** (lu partout) ou **M4A** (le son d'orig
 - Le son est rangé **à côté de la vidéo**, dans le dossier **Vidéo**, avec le même nom. Il suit la vidéo quand elle est renommée, déplacée ou supprimée.
 - Quand jw.org publie un MP3 officiel (cantiques, émissions mensuelles), c'est lui qui est pris, tel quel.
 - Les MP3 créés par l'application portent le **titre**, la **catégorie** et l'**image** de la vidéo : ils s'affichent correctement dans la voiture ou sur le téléphone.
-- La colonne **Son** indique « Téléchargé » ou « Généré ».
+- La colonne **Son** indique « Téléchargé » ou « Généré ». **Cliquez dessus** pour écouter le son.
 
 ### Son seul, puis la vidéo
 

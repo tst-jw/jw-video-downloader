@@ -1,5 +1,8 @@
 # Historique
 
+## 4.21.1
+- Colonne « Son » : un clic sur « Généré » ou « Téléchargé » ouvre le fichier son.
+
 ## 4.21.0
 - Son des vidéos : garder la vidéo, la vidéo et son son, ou le son seul, en MP3 (trois qualités) ou en M4A. Clic droit : « Télécharger le son seul ». Les MP3 créés portent le titre et l'image de la vidéo.
 - Audios de jw.org : nouvelle branche « Audio » dans l'arbre (musique, émissions, assemblées, drames), et colonne « Son » dans la liste.

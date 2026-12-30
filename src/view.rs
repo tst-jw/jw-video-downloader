@@ -514,10 +514,14 @@ impl App {
                         else { theme::pill(ui, t("À télécharger"), Tone::Red, false).on_hover_text(t("Pas encore dans votre dossier")); }
                     }));
                     if !audio { line.col(|ui| cell(ui, false, |ui| {
-                        match sound_state(r) {
-                            1 => { theme::pill(ui, t("Téléchargé"), Tone::Green, false).on_hover_text(t("Le MP3 publié par jw.org, pris tel quel.")); }
-                            2 => { theme::pill(ui, t("Généré"), Tone::Violet, false).on_hover_text(t("Tiré de la vidéo par l'application.")); }
-                            _ => {}
+                        // Un clic ouvre le fichier son, pas la vidéo.
+                        let (label, tone, tip) = match sound_state(r) {
+                            1 => (t("Téléchargé"), Tone::Green, t("Le MP3 publié par jw.org, pris tel quel. Cliquer pour l'écouter.")),
+                            2 => (t("Généré"), Tone::Violet, t("Tiré de la vidéo par l'application. Cliquer pour l'écouter.")),
+                            _ => return,
+                        };
+                        if theme::pill(ui, label, tone, true).on_hover_text(tip).clicked() {
+                            if let Some(p) = &r.sound { extras::open(p); }
                         }
                     })); }
                     if !audio { line.col(|ui| cell(ui, false, |ui| {
