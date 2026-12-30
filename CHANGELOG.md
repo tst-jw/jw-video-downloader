@@ -2,6 +2,7 @@
 
 ## 4.21.1
 - Colonne « Son » : un clic sur « Généré » ou « Téléchargé » ouvre le fichier son.
+- Paramètres : les réglages grisés restent lisibles (ils devenaient invisibles en thème clair).
 
 ## 4.21.0
 - Son des vidéos : garder la vidéo, la vidéo et son son, ou le son seul, en MP3 (trois qualités) ou en M4A. Clic droit : « Télécharger le son seul ». Les MP3 créés portent le titre et l'image de la vidéo.

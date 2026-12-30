@@ -323,10 +323,10 @@ pub(crate) fn segments<T: PartialEq + Clone>(ui: &mut Ui, value: &mut T, list: &
         let round = |side: bool| if side { 7.0 } else { 0.0 };
         let corners = Rounding { nw: round(i == 0), sw: round(i == 0), ne: round(i == last), se: round(i == last) };
         let fill = if on { theme::main_fill(ui) } else if hit.hovered() || hit.has_focus() { ui.visuals().selection.bg_fill } else { ui.visuals().panel_fill };
-        ui.painter().rect_filled(r, corners, fill.gamma_multiply(if ui.is_enabled() { 1.0 } else { 0.5 }));
+        ui.painter().rect_filled(r, corners, fill);
         if i > 0 { ui.painter().vline(r.left(), r.y_range(), line); }
         let color = if on { Color32::WHITE } else { ui.visuals().text_color() };
-        ui.painter().galley(r.center() - g.size() / 2.0 - egui::vec2(0.0, theme::lift(ui.ctx()) / 2.0), g, color.gamma_multiply(if ui.is_enabled() { 1.0 } else { 0.5 }));
+        ui.painter().galley(r.center() - g.size() / 2.0 - egui::vec2(0.0, theme::lift(ui.ctx()) / 2.0), g, color);
         if hit.clicked() && !on { *value = v.clone(); changed = true; }
         x = r.right();
         if changed { break; }
@@ -348,11 +348,11 @@ pub(crate) fn setting<R>(ui: &mut Ui, label: &str, help: &str, width: f32, contr
     let text = (!help.is_empty()).then(|| ui.painter().layout(help.to_string(), FontId::proportional(13.0), theme::tone(ui, Tone::Muted), room));
     let height = name.size().y + text.as_ref().map_or(0.0, |g| g.size().y + 1.0);
     let (rect, _) = ui.allocate_exact_size(egui::vec2(full, height.max(28.0) + 4.0), Sense::hover());
-    let fade = if ui.is_enabled() { 1.0 } else { 0.5 };
+    // Partie grisée : egui pâlit déjà tout ; pâlir une seconde fois rendait le texte invisible.
     let top = rect.center().y - height / 2.0;
     let below = name.size().y + 1.0;
-    ui.painter().galley_with_override_text_color(egui::pos2(rect.left(), top), name, color.gamma_multiply(fade));
-    if let Some(g) = text { ui.painter().galley_with_override_text_color(egui::pos2(rect.left(), top + below), g, theme::tone(ui, Tone::Muted).gamma_multiply(fade)); }
+    ui.painter().galley_with_override_text_color(egui::pos2(rect.left(), top), name, color);
+    if let Some(g) = text { ui.painter().galley_with_override_text_color(egui::pos2(rect.left(), top + below), g, theme::tone(ui, Tone::Muted)); }
     let right = Rect::from_min_max(egui::pos2(rect.right() - width, rect.top()), rect.max);
     let inner = ui.allocate_new_ui(egui::UiBuilder::new().max_rect(right).layout(Layout::right_to_left(Align::Center)), control).inner;
     (inner, rect)
@@ -381,12 +381,11 @@ pub(crate) fn switch(ui: &mut Ui, on: &mut bool, label: &str) -> Response {
     if r.clicked() { *on = !*on; r.mark_changed(); }
     r.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::Checkbox, ui.is_enabled(), *on, label));
     let how = ui.ctx().animate_bool(r.id, *on);
-    let fade = |c: Color32| if ui.is_enabled() { c } else { c.gamma_multiply(0.5) };
     let track = rect.shrink(0.75);
     let line = if r.hovered() || r.has_focus() { Stroke::new(1.5_f32, SKY) } else if *on { Stroke::new(1.5_f32, theme::main_fill(ui)) } else { Stroke::new(1.5_f32, ui.visuals().widgets.inactive.bg_stroke.color) };
-    ui.painter().rect(track, track.height() / 2.0, fade(if *on { theme::main_fill(ui) } else { ui.visuals().extreme_bg_color }), Stroke::new(line.width, fade(line.color)));
+    ui.painter().rect(track, track.height() / 2.0, if *on { theme::main_fill(ui) } else { ui.visuals().extreme_bg_color }, line);
     let x = egui::lerp(track.left() + 10.0..=track.right() - 10.0, how);
-    ui.painter().circle_filled(egui::pos2(x, track.center().y), 6.0, fade(if *on { Color32::WHITE } else { theme::tone(ui, Tone::Muted) }));
+    ui.painter().circle_filled(egui::pos2(x, track.center().y), 6.0, if *on { Color32::WHITE } else { theme::tone(ui, Tone::Muted) });
     r.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 

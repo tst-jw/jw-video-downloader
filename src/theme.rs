@@ -311,10 +311,9 @@ pub fn checkbox(ui: &mut egui::Ui, on: &mut bool, text: impl Into<egui::WidgetTe
         let (_, big) = ui.spacing().icon_rectangles(r.rect);
         let dark = ui.visuals().dark_mode;
         let (fill, mark) = if dark { (SKY, rgb(0x10253f)) } else { (NAVY, Color32::WHITE) };
-        let fade = |c: Color32| if r.enabled() { c } else { c.gamma_multiply(0.5) };
-        ui.painter().rect_filled(big.expand(0.5), 4.0, fade(fill));
+        ui.painter().rect_filled(big.expand(0.5), 4.0, fill);
         let c = big.center();
-        ui.painter().add(egui::Shape::line(vec![c + egui::vec2(-3.5, 0.0), c + egui::vec2(-1.0, 3.0), c + egui::vec2(4.0, -3.0)], Stroke::new(2.0_f32, fade(mark))));
+        ui.painter().add(egui::Shape::line(vec![c + egui::vec2(-3.5, 0.0), c + egui::vec2(-1.0, 3.0), c + egui::vec2(4.0, -3.0)], Stroke::new(2.0_f32, mark)));
     }
     r
 }
