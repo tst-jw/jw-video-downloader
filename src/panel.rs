@@ -191,6 +191,18 @@ fn card_frame(ui: &Ui) -> egui::Frame {
         .shadow(egui::Shadow { offset: egui::vec2(0.0, 1.0), blur: 4.0, spread: 0.0, color: if dark { Color32::from_black_alpha(70) } else { Color32::from_rgba_unmultiplied(31, 58, 95, 34) } })
 }
 
+/// L'image d'un aperçu, chargée une seule fois.
+pub(crate) fn texture(ctx: &egui::Context, key: &str, png: &'static [u8]) -> Option<egui::TextureHandle> {
+    let id = egui::Id::new(("thumbnail", key));
+    ctx.data(|d| d.get_temp::<egui::TextureHandle>(id)).or_else(|| {
+        let i = image::load_from_memory(png).ok()?.into_rgba8();
+        let size = [i.width() as usize, i.height() as usize];
+        let t = ctx.load_texture(key, egui::ColorImage::from_rgba_unmultiplied(size, &i), egui::TextureOptions::LINEAR);
+        ctx.data_mut(|d| d.insert_temp(id, t.clone()));
+        Some(t)
+    })
+}
+
 /// Vignette à choisir : aperçu d'une page (ou dossier), nom et précision.
 pub(crate) fn thumbnail(ui: &mut Ui, key: &str, png: Option<&'static [u8]>, name: &str, under: &str, on: bool) -> bool {
     let width = ui.available_width();
@@ -203,14 +215,7 @@ pub(crate) fn thumbnail(ui: &mut Ui, key: &str, png: Option<&'static [u8]>, name
     let (ink, soft) = (v.text_color(), v.weak_text_color());
     ui.painter().rect(rect.shrink(1.0), 8.0, fill, border);
     let area = Rect::from_min_size(rect.min + egui::vec2(6.0, 6.0), egui::vec2(width - 12.0, height - 6.0));
-    let id = egui::Id::new(("thumbnail", key));
-    let texture = ui.ctx().data(|d| d.get_temp::<egui::TextureHandle>(id)).or_else(|| {
-        let i = image::load_from_memory(png?).ok()?.into_rgba8();
-        let size = [i.width() as usize, i.height() as usize];
-        let t = ui.ctx().load_texture(key, egui::ColorImage::from_rgba_unmultiplied(size, &i), egui::TextureOptions::LINEAR);
-        ui.ctx().data_mut(|d| d.insert_temp(id, t.clone()));
-        Some(t)
-    });
+    let texture = png.and_then(|p| texture(ui.ctx(), key, p));
     match texture {
         Some(texture) => {
             let size = texture.size_vec2();

@@ -1,7 +1,7 @@
 //! Parcours des catégories et préparation de la liste des téléchargements.
 use crate::i18n::{t, tf};
-use crate::{after::Subs, analyse, api::{self, Media}, catalog::{self, Catalog}, convert, download::{Job, SoundJob}, names, present, publications, settings::Settings, sound::{Format, Tags}};
-use std::{collections::{HashMap, HashSet}, path::{Path, PathBuf}, sync::atomic::{AtomicBool, Ordering}};
+use crate::{actions, after::Subs, analyse, api::{self, Media}, catalog::{self, Catalog}, convert, download::{Have, Job, SoundJob}, names, present, publications, settings::Settings, sound::{Format, Tags}};
+use std::{collections::{HashMap, HashSet}, path::PathBuf, sync::atomic::{AtomicBool, Ordering}};
 
 /// Une branche cochée (ou partiellement cochée) de l'arbre.
 pub struct Pick { pub key: String, pub path: Vec<String>, pub container: bool }
@@ -76,13 +76,17 @@ pub struct Want {
     pub sound: bool,
     /// Demandé ligne par ligne (clic droit) : la vidéo d'un son seul est alors téléchargée aussi.
     pub explicit: bool,
+    /// Les sous-titres seuls, sans la vidéo ni le son.
+    pub subs: bool,
 }
 
 impl Want {
     /// D'après le réglage « Son ».
-    pub fn settings(s: &Settings) -> Self { Want { video: s.son != "son", sound: s.son != "video", explicit: false } }
+    pub fn settings(s: &Settings) -> Self { let subs = s.subs_only(); Want { video: !subs && s.son != "son", sound: !subs && s.son != "video", explicit: false, subs } }
     /// « Télécharger le son seul ».
-    pub const SOUND: Want = Want { video: false, sound: true, explicit: true };
+    pub const SOUND: Want = Want { video: false, sound: true, explicit: true, subs: false };
+    /// « Télécharger les sous-titres ».
+    pub const SUBS: Want = Want { video: false, sound: false, explicit: true, subs: true };
 
     /// Ce qui manque : (la vidéo, le son).
     pub fn missing(self, video: bool, sound: bool, audio: bool) -> (bool, bool) {
@@ -105,6 +109,10 @@ pub fn jobs_for(s: &Settings, videos: Vec<(Media, Vec<String>)>, want: Want) -> 
         let path = home(&s.langue, &m, path);
         let audio = m.is_audio();
         let (video, sound) = present::locate(&index, &m, f);
+        if want.subs {
+            if !audio { jobs.extend(script_job(s, &index, &m, f, &path, video)); }
+            continue;
+        }
         let (need_video, need_sound) = want.missing(video.is_some(), sound.is_some(), audio);
         let sound_job = |keep_video: bool| SoundJob {
             format: s.sound_format(), keep_video, lang: s.langue.clone(), duration: m.duration,
@@ -112,7 +120,7 @@ pub fn jobs_for(s: &Settings, videos: Vec<(Media, Vec<String>)>, want: Want) -> 
         };
         let sub_url = f.subtitles.as_ref().map(|x| x.url.clone()).filter(|u| s.sous_titres_fichier && !u.is_empty() && want.video);
         let mut job = Job { title: m.title.clone(), category: path.join(", "), url: f.url.clone(), size: f.filesize, target: PathBuf::new(),
-            sub_url, subs_only: false, replace: false, old: None, sound: None };
+            sub_url, subs_only: false, replace: false, old: None, sound: None, script: None };
         if need_video {
             job.target = names::target(&m, f, &path, s);
             job.sound = need_sound.then(|| sound_job(true));
@@ -137,17 +145,18 @@ pub fn jobs_for(s: &Settings, videos: Vec<(Media, Vec<String>)>, want: Want) -> 
     jobs
 }
 
-/// Vidéo présente, sans fichier de sous-titres à côté, alors que jw.org en propose.
-pub(crate) fn lacks_subs(r: &crate::Row) -> bool { !r.m.is_audio() && r.file().is_some() && r.subs == "Disponibles" }
-
-/// Le fichier de sous-titres d'une vidéo déjà sur le disque (à `video`), sans retélécharger la vidéo.
-pub fn subs_job(m: &Media, path: &[String], video: &Path) -> Option<Job> {
-    let stem = video.file_stem()?.to_string_lossy().to_lowercase();
-    let with_subs = || m.files.iter().filter(|f| f.subtitles.as_ref().is_some_and(|x| !x.url.is_empty()));
-    // La version du fichier présent ; à défaut (renommé), une autre version de la même vidéo.
-    let f = with_subs().find(|f| stem.contains(&catalog::orig_code(&f.url))).or_else(|| with_subs().next())?;
-    Some(Job { title: m.title.clone(), category: path.join(", "), url: f.url.clone(), size: f.filesize, target: video.into(),
-        sub_url: f.subtitles.as_ref().map(|x| x.url.clone()), subs_only: true, replace: false, old: None, sound: None })
+/// Les sous-titres seuls d'une vidéo, au nom qu'aurait celle-ci. Sans adresse (`sub_url`) : jw.org n'en propose pas.
+fn script_job(s: &Settings, index: &present::Index, m: &Media, f: &api::VFile, path: &[String], video: Option<PathBuf>) -> Option<Job> {
+    let offered = |f: &&api::VFile| f.subtitles.as_ref().is_some_and(|x| !x.url.is_empty());
+    let source = Some(f).filter(offered).or_else(|| m.files.iter().find(offered));
+    let target = video.unwrap_or_else(|| names::target(m, f, path, s));
+    // Des sous-titres déjà là, peut-être sous un autre dossier : ils servent, rien n'est retéléchargé.
+    let target = match index.subtitle(&f.url, &target) { Some(found) => found.with_extension("mp4"), None => target };
+    let have = Have { sub: convert::subtitle_of(&target).is_some(), word: actions::documents(&target).iter().any(|d| d.extension().is_some_and(|x| x.eq_ignore_ascii_case("docx"))) };
+    if have.sub && have.word { return None; }
+    let sub_url = source.and_then(|x| x.subtitles.as_ref()).map(|x| x.url.clone()).filter(|_| !have.sub);
+    Some(Job { title: m.title.clone(), category: path.join(", "), url: source.unwrap_or(f).url.clone(), size: f.filesize, target,
+        sub_url, subs_only: true, replace: false, old: None, sound: None, script: Some(have) })
 }
 
 /// Les vidéos du dossier racine sans sous-titres à côté, alors que jw.org en propose.
@@ -162,7 +171,7 @@ pub fn missing_subs(s: &Settings, c: &Catalog) -> Subs {
             if convert::subtitle_of(&target).is_some() { out.have += 1; continue; }
             let Some(url) = f.subtitles.as_ref().map(|x| x.url.clone()).filter(|u| !u.is_empty()) else { out.none += 1; continue };
             let category = c.home(&m.key).map_or(String::new(), |p| p.join(", "));
-            out.jobs.push(Job { title: m.title.clone(), category, url: f.url.clone(), size: f.filesize, target, sub_url: Some(url), subs_only: true, replace: false, old: None, sound: None });
+            out.jobs.push(Job { title: m.title.clone(), category, url: f.url.clone(), size: f.filesize, target, sub_url: Some(url), subs_only: true, replace: false, old: None, sound: None, script: None });
         }
     }
     out.jobs.sort_by(|a, b| a.target.cmp(&b.target));
@@ -173,15 +182,24 @@ pub fn missing_subs(s: &Settings, c: &Catalog) -> Subs {
 mod tests {
     use super::*;
     #[test]
-    fn one_video() {
+    fn subtitles_alone() {
+        let dir = std::env::temp_dir().join(format!("jw-alone-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
         let m: Media = serde_json::from_str(r#"{"title": "A", "languageAgnosticNaturalKey": "a", "files": [
-            {"progressiveDownloadURL": "https://x/a_r360P.mp4", "subtitles": {"url": "https://x/360.vtt"}},
-            {"progressiveDownloadURL": "https://x/a_r720P.mp4", "subtitles": {"url": "https://x/720.vtt"}}]}"#).unwrap();
-        let j = subs_job(&m, &[], Path::new("d/A (a_r720P).mp4")).unwrap();
-        assert!(j.subs_only && j.sub_url.as_deref() == Some("https://x/720.vtt") && j.target == Path::new("d/A (a_r720P).mp4"));
-        assert_eq!(subs_job(&m, &[], Path::new("d/renommée.mp4")).unwrap().sub_url.as_deref(), Some("https://x/360.vtt"));
-        let none: Media = serde_json::from_str(r#"{"title": "B", "languageAgnosticNaturalKey": "b", "files": []}"#).unwrap();
-        assert!(subs_job(&none, &[], Path::new("d/B.mp4")).is_none());
+            {"progressiveDownloadURL": "https://x/bhtv_F_09_r720P.mp4", "mimetype": "video/mp4", "filesize": 3, "subtitles": {"url": "https://x/720.vtt"}}]}"#).unwrap();
+        let s = Settings { dossier: dir.to_string_lossy().into_owned(), son: "soustitres".into(), ..Default::default() };
+        let one = || jobs(&s, vec![(m.clone(), vec!["Films".to_string()])]);
+        // Vidéo absente : le travail vise le nom qu'elle aurait.
+        let first = one().remove(0);
+        assert!(first.subs_only && first.sub_url.as_deref() == Some("https://x/720.vtt") && first.script.is_some_and(|h| !h.sub && !h.word));
+        // Sous-titres déjà là : plus rien à télécharger, reste le document Word.
+        std::fs::create_dir_all(first.target.parent().unwrap()).unwrap();
+        std::fs::write(first.target.with_extension("srt"), "x").unwrap();
+        let second = one().remove(0);
+        assert!(second.sub_url.is_none() && second.script.is_some_and(|h| h.sub && !h.word));
+        std::fs::write(first.target.with_extension("docx"), "x").unwrap();
+        assert!(one().is_empty());
+        std::fs::remove_dir_all(dir).unwrap();
     }
     #[test]
     fn subtitles() {

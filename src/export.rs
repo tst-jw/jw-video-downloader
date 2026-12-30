@@ -1,6 +1,6 @@
 //! Exports PDF (via Microsoft Edge) et Excel (.xlsx écrit directement), comme dans la v3.
 use crate::i18n::{t, tf};
-use crate::{analyse, api::Media, catalog::{self, Catalog}, md5, names, present, settings::Settings};
+use crate::{actions, analyse, api::Media, catalog::{self, Catalog}, md5, names, present, settings::Settings};
 use std::{collections::{HashMap, HashSet}, fs, path::{Path, PathBuf}, sync::atomic::{AtomicBool, Ordering}};
 
 #[derive(Clone, Copy, PartialEq)]
@@ -21,6 +21,33 @@ pub struct Entry {
     pub status: &'static str,
     pub subs: &'static str,
     pub url: String,
+    /// Lu au début du titre ; vide en cas de doute.
+    pub speaker: String,
+    /// jw.org propose des sous-titres.
+    pub script: Option<bool>,
+    /// Page de la vidéo sur jw.org.
+    pub page: String,
+}
+
+/// La page jw.org ; les publications lues en MP3 n'en ont pas à leur nom.
+fn page(lang: &str, key: &str) -> String {
+    if crate::publications::is_publication(key) { String::new() } else { actions::link(lang, key) }
+}
+
+/// « Prénom Nom : Titre » -> « Prénom Nom ». Seulement quand tout ressemble à un nom de personne.
+pub fn speaker(title: &str) -> &str {
+    let Some((name, rest)) = title.split_once(':') else { return "" };
+    let name = name.trim();
+    // Premiers mots qui ne commencent pas un nom, dans les langues de l'application.
+    const NOT: [&str; 40] = ["Le", "La", "Les", "Un", "Une", "Des", "Notre", "Nos", "The", "A", "An", "Our", "El", "Los", "Las", "Nuestro", "O", "Os", "As", "Nosso",
+        "Der", "Die", "Das", "Ein", "Eine", "Unser", "Il", "Lo", "Gli", "Nostro", "De", "Het", "Een", "Onze", "Rapport", "Assemblée", "Nouvelles", "Bible", "Jéhovah", "Jésus"];
+    let words: Vec<&str> = name.split_whitespace().collect();
+    let letters = |w: &str| w.chars().all(|c| c.is_alphabetic() || "-'’.".contains(c));
+    let capital = |w: &str| w.chars().next().is_some_and(char::is_uppercase);
+    let ok = !rest.trim().is_empty() && (2..=4).contains(&words.len()) && !NOT.contains(&words[0])
+        && words.iter().all(|w| letters(w) && (capital(w) || ["de", "van", "von", "der", "den", "da", "di", "le", "la"].contains(w)))
+        && capital(words[0]) && capital(words[words.len() - 1]);
+    if ok { name } else { "" }
 }
 
 fn date(iso: &str) -> String {
@@ -41,14 +68,17 @@ pub fn from_media(s: &Settings, videos: &[(Media, Vec<String>)], filter: Filter)
         let f = m.pick(&s.qualite, s.sous_titres)?;
         let (video, sound) = present::locate(&index, m, f);
         let found = video.or(sound);
+        // Des sous-titres téléchargés sans la vidéo.
+        let alone = found.is_none().then(|| index.subtitle(&f.url, Path::new(&names::target_name(m, f, &s.regles)))).flatten().is_some();
         let found = found.as_deref();
         if (filter == Filter::Present && found.is_none()) || (filter == Filter::Todo && found.is_some()) { return None; }
-        let available = f.subtitles.as_ref().map_or(false, |x| !x.url.is_empty());
+        let available = m.files.iter().any(|f| f.subtitles.as_ref().map_or(false, |x| !x.url.is_empty()));
         Some(Entry {
             title: m.title.clone(), group: path.join(", "), duration: clock(m.duration), published: date(&m.published),
             file: names::target_name(m, f, &s.regles), size: f.filesize,
             status: if found.is_some() { "Présente" } else { "À télécharger" },
-            subs: subs_state(found, available), url: f.url.clone(),
+            subs: if alone && !m.is_audio() { t("Téléchargés") } else { subs_state(found, available) }, url: f.url.clone(),
+            speaker: speaker(&m.title).into(), script: (!m.is_audio()).then_some(available), page: page(&s.langue, &m.key),
         })
     }).collect()
 }
@@ -98,6 +128,8 @@ pub fn from_folder(s: &Settings, c: &Catalog, cancel: &AtomicBool, status: &dyn 
                 title: m.title.clone(), group, duration: clock(m.duration), published: date(&m.published), file: name, size,
                 status: if f.filesize > 0 && f.filesize != size { "Différente" } else { "Présente" },
                 subs: subs_state(Some(&file), f.subtitles.as_ref().map_or(false, |x| !x.url.is_empty())), url: f.url.clone(),
+                speaker: speaker(&m.title).into(), script: (!m.is_audio()).then(|| m.files.iter().any(|f| f.subtitles.as_ref().is_some_and(|x| !x.url.is_empty()))),
+                page: page(&s.langue, &m.key),
             },
             None => {
                 let seen = codes.iter().find_map(|x| memory.get(&x.to_lowercase()));
@@ -105,6 +137,7 @@ pub fn from_folder(s: &Settings, c: &Catalog, cancel: &AtomicBool, status: &dyn 
                     title: seen.map_or(stem.clone(), |x| x.title.clone()), group, duration: String::new(), published: String::new(),
                     file: name, size, status: if codes.is_empty() { "Non reconnue" } else { "Retirée de jw.org" },
                     subs: subs_state(Some(&file), false), url: String::new(),
+                    speaker: String::new(), script: None, page: String::new(),
                 }
             }
         };
@@ -257,32 +290,44 @@ pub(crate) fn zip_bytes(files: &[(&str, Vec<u8>)]) -> Vec<u8> {
 fn xlsx(entries: &[Entry], s: &Settings) -> Vec<u8> {
     const HEAD: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>";
     let cell = |r: String, v: &str, style: u8| format!("<c r=\"{r}\" t=\"inlineStr\" s=\"{style}\"><is><t xml:space=\"preserve\">{}</t></is></c>", esc(v));
-    let cols = [t("Titre"), t("Durée"), t("Taille (Mo)"), t("Publiée le"), t(presence(entries)), t("Sous-titres"), t("Catégorie"), t("Nom de fichier"), t("Lien de téléchargement")];
+    let cols = [t("Titre"), t("Orateur"), t("Script"), t("Lien jw.org"), t("Durée"), t("Taille (Mo)"), t("Publiée le"), t(presence(entries)), t("Sous-titres"), t("Catégorie"), t("Nom de fichier"), t("Lien de téléchargement")];
     let letter = |i: usize| (b'A' + i as u8) as char;
     let mut rows = String::from("<row r=\"1\">");
     for (i, c) in cols.iter().enumerate() { rows.push_str(&cell(format!("{}1", letter(i)), c, 1)); }
     rows.push_str("</row>");
     let mut r = 1;
+    // (cellule, adresse) des liens cliquables.
+    let mut links: Vec<(String, &str)> = Vec::new();
     for (_, items) in groups(entries, s.export_groupe) {
         for e in items {
             r += 1;
             rows.push_str(&format!("<row r=\"{r}\">"));
-            for (i, v) in [&e.title, &e.duration].iter().enumerate() { rows.push_str(&cell(format!("{}{r}", letter(i)), v, 0)); }
-            rows.push_str(&format!("<c r=\"C{r}\" s=\"2\"><v>{:.1}</v></c>", mb(e.size)));
-            for (i, v) in [e.published.as_str(), t(shown_status(e)), t(e.subs), e.group.as_str(), e.file.as_str(), e.url.as_str()].iter().enumerate() { rows.push_str(&cell(format!("{}{r}", letter(i + 3)), v, 0)); }
+            let script = e.script.map_or("", |x| if x { t("Oui") } else { t("Non") });
+            for (i, v) in [e.title.as_str(), e.speaker.as_str(), script].iter().enumerate() { rows.push_str(&cell(format!("{}{r}", letter(i)), v, 0)); }
+            if !e.page.is_empty() {
+                rows.push_str(&cell(format!("D{r}"), t("Ouvrir"), 3));
+                links.push((format!("D{r}"), e.page.as_str()));
+            }
+            rows.push_str(&cell(format!("E{r}"), &e.duration, 0));
+            rows.push_str(&format!("<c r=\"F{r}\" s=\"2\"><v>{:.1}</v></c>", mb(e.size)));
+            for (i, v) in [e.published.as_str(), t(shown_status(e)), t(e.subs), e.group.as_str(), e.file.as_str(), e.url.as_str()].iter().enumerate() { rows.push_str(&cell(format!("{}{r}", letter(i + 6)), v, 0)); }
             rows.push_str("</row>");
         }
     }
-    let widths: String = [60, 12, 12, 12, 16, 14, 38, 70, 80].iter().enumerate()
+    let widths: String = [60, 24, 9, 14, 12, 12, 12, 16, 14, 38, 70, 80].iter().enumerate()
         .map(|(i, w)| format!("<col min=\"{n}\" max=\"{n}\" width=\"{w}\" customWidth=\"1\"/>", n = i + 1)).collect();
-    let sheet = format!("{HEAD}<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetViews><sheetView workbookViewId=\"0\">\
-<pane ySplit=\"1\" topLeftCell=\"A2\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews><cols>{widths}</cols><sheetData>{rows}</sheetData><autoFilter ref=\"A1:I{r}\"/></worksheet>");
+    const REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    let hyperlinks: String = links.iter().enumerate().map(|(i, l)| format!("<hyperlink ref=\"{}\" r:id=\"rId{}\"/>", l.0, i + 1)).collect();
+    let hyperlinks = if hyperlinks.is_empty() { hyperlinks } else { format!("<hyperlinks>{hyperlinks}</hyperlinks>") };
+    let sheet = format!("{HEAD}<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"{REL}\"><sheetViews><sheetView workbookViewId=\"0\">\
+<pane ySplit=\"1\" topLeftCell=\"A2\" activePane=\"bottomLeft\" state=\"frozen\"/></sheetView></sheetViews><cols>{widths}</cols><sheetData>{rows}</sheetData><autoFilter ref=\"A1:L{r}\"/>{hyperlinks}</worksheet>");
+    let sheet_rels: String = links.iter().enumerate()
+        .map(|(i, l)| format!("<Relationship Id=\"rId{}\" Type=\"{REL}/hyperlink\" Target=\"{}\" TargetMode=\"External\"/>", i + 1, esc(l.1))).collect();
     let styles = format!("{HEAD}<styleSheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">\
-<fonts count=\"2\"><font><sz val=\"10\"/><name val=\"Segoe UI\"/></font><font><b/><sz val=\"10\"/><name val=\"Segoe UI\"/></font></fonts>\
+<fonts count=\"3\"><font><sz val=\"10\"/><name val=\"Segoe UI\"/></font><font><b/><sz val=\"10\"/><name val=\"Segoe UI\"/></font><font><u/><sz val=\"10\"/><color rgb=\"FF0563C1\"/><name val=\"Segoe UI\"/></font></fonts>\
 <fills count=\"2\"><fill><patternFill patternType=\"none\"/></fill><fill><patternFill patternType=\"gray125\"/></fill></fills>\
 <borders count=\"1\"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count=\"1\"><xf/></cellStyleXfs>\
-<cellXfs count=\"3\"><xf xfId=\"0\"/><xf fontId=\"1\" xfId=\"0\" applyFont=\"1\"/><xf numFmtId=\"4\" xfId=\"0\" applyNumberFormat=\"1\"/></cellXfs></styleSheet>");
-    const REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+<cellXfs count=\"4\"><xf xfId=\"0\"/><xf fontId=\"1\" xfId=\"0\" applyFont=\"1\"/><xf numFmtId=\"4\" xfId=\"0\" applyNumberFormat=\"1\"/><xf fontId=\"2\" xfId=\"0\" applyFont=\"1\"/></cellXfs></styleSheet>");
     let types = format!("{HEAD}<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/>\
 <Override PartName=\"/xl/workbook.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml\"/>\
 <Override PartName=\"/xl/worksheets/sheet1.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml\"/>\
@@ -294,6 +339,7 @@ fn xlsx(entries: &[Entry], s: &Settings) -> Vec<u8> {
         ("xl/workbook.xml", format!("{HEAD}<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"{REL}\"><sheets><sheet name=\"Fichiers\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>")),
         ("xl/_rels/workbook.xml.rels", rels(format!("<Relationship Id=\"rId1\" Type=\"{REL}/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"{REL}/styles\" Target=\"styles.xml\"/>"))),
         ("xl/worksheets/sheet1.xml", sheet),
+        ("xl/worksheets/_rels/sheet1.xml.rels", rels(sheet_rels)),
         ("xl/styles.xml", styles),
     ])
 }
@@ -350,4 +396,13 @@ pub fn in_jw_order(c: &Catalog, videos: Vec<(Media, Vec<String>)>) -> Vec<(Media
 mod tests {
     #[test]
     fn crc() { assert_eq!(super::crc32(b"123456789"), 0xCBF4_3926); }
+
+    #[test]
+    fn speakers() {
+        assert_eq!(super::speaker("Geoffrey Jackson : Le vrai pardon (Ps. 130:3)"), "Geoffrey Jackson");
+        assert_eq!(super::speaker("David H. Splane: Be Loyal"), "David H. Splane");
+        for title in ["Rapport de filiale : Nigéria", "Le vrai pardon : un exemple", "Introduction", "Partie 2 : La foi", "Assemblée régionale : samedi", "The Flood: A Warning", "Der Glaube: stark bleiben"] {
+            assert_eq!(super::speaker(title), "", "{title}");
+        }
+    }
 }

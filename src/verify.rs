@@ -91,7 +91,7 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
             keep_video: true, lang: s.langue.clone(), duration: m.duration,
             tags: Tags { title: m.title.clone(), album: c.home(&m.key).and_then(|p| p.last().cloned()).unwrap_or_default(), image: m.image() },
         });
-        let job = Job { title: m.title.clone(), category: String::new(), url: f.url.clone(), size: f.filesize,
+        let job = Job { script: None, title: m.title.clone(), category: String::new(), url: f.url.clone(), size: f.filesize,
             target: target.clone(), sub_url, subs_only: false, replace: true, old: Some(file.clone()), sound };
         rows.push(Proposal { kind, src: file, dest: target, actionable: true, checked: true,
             why: why + t(" Cocher pour la retélécharger ; l'ancien fichier sera gardé dans « _Remplacées »."), job: Some(job), orphan: None });

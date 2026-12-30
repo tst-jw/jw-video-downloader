@@ -106,6 +106,8 @@ pub struct Panels {
     /// Question du premier lancement : nombre de vidéos à déplacer dans le dossier « Vidéo ».
     pub(crate) move_videos: Option<usize>,
     pub(crate) subs: Option<crate::after::Subs>,
+    /// « Sous-titres seuls » : vidéos sans sous-titres sur jw.org, pour la confirmation.
+    pub(crate) without_subs: usize,
     /// Montrer les propositions dès la fin de l'analyse (demandée depuis la question ci-dessus).
     pub(crate) show_report: bool,
     pub(crate) sample: String,
@@ -367,7 +369,15 @@ impl App {
 
     /// Demande confirmation, avec la taille et la place libre.
     pub(crate) fn planned(&mut self, jobs: Vec<download::Job>) {
-        if jobs.is_empty() { self.status = t("Rien à télécharger : tout ce qui est coché est déjà là.").into(); return; }
+        // « Sous-titres seuls » : les vidéos pour lesquelles jw.org n'en propose pas sont notées, puis laissées.
+        let (without, jobs): (Vec<_>, Vec<_>) = jobs.into_iter().partition(|j| j.script.is_some_and(|h| !h.sub) && j.sub_url.is_none());
+        for j in &without { self.note(tf("Pas de sous-titres sur jw.org : « {0} ».", &[&j.title])); }
+        self.ui.without_subs = without.len();
+        if jobs.is_empty() {
+            self.status = if without.is_empty() { t("Rien à télécharger : tout ce qui est coché est déjà là.").into() }
+                else { tf("Rien à télécharger : {0} vidéo(s) sans sous-titres sur jw.org.", &[&without.len()]) };
+            return;
+        }
         let size: u64 = jobs.iter().filter(|j| !j.subs_only).map(|j| j.size).sum();
         self.status = t("En attente de confirmation.").into();
         self.ui.confirm = Some(Confirm { space: free_space(Path::new(self.s.dossier.trim())), jobs, size });
@@ -378,6 +388,7 @@ impl App {
         if let Err(e) = std::fs::create_dir_all(&root) { self.status = tf("Dossier inaccessible : {0}", &[&e]); return; }
         let o = download::Options {
             root, lang: self.s.langue.clone(), sub_format: self.s.format_sous_titres.clone(),
+            settings: self.s.clone(),
             limit: if self.s.limite_vitesse { (self.s.vitesse_max.max(0.1) * 1048576.0) as u64 } else { 0 },
             parallel: self.s.simultanes as usize, rules: self.s.regles.clone(),
         };
@@ -580,6 +591,21 @@ impl App {
             if bad > 0 { msg.push_str(&tf(" {0} lien(s) introuvable(s) dans cette langue.", &[&bad])); }
             if list.is_empty() { send(Msg::Failed(tf("Liens : rien trouvé dans la langue {0}. {1} lien(s) introuvable(s).", &[&s.langue, &bad]))); return; }
             send(Msg::Found(list, msg, true));
+        });
+    }
+
+    /// « Exporter la sélection en Excel » : dans le dossier des exports, puis le fichier s'ouvre.
+    pub(crate) fn export_selection(&mut self, videos: Videos) {
+        self.ui.doing("Export", t("Exporter une liste"));
+        self.task(move |mut s, _, send| {
+            s.export_format = "xlsx".into();
+            let entries = export::from_media(&s, &videos, Filter::All);
+            let result = if entries.is_empty() { Err(t("rien à exporter avec ces choix").into()) }
+                else { export::write(&entries, &s, t("fichiers sélectionnés"), &download::now()) };
+            match result {
+                Ok(path) => { open(&path); send(Msg::Exported(tf("Export terminé : {0} fichier(s). {1}", &[&entries.len(), &path.display()]))); }
+                Err(e) => send(Msg::Failed(tf("Export impossible : {0}", &[&e]))),
+            }
         });
     }
 

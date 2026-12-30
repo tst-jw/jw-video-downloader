@@ -68,6 +68,33 @@ const MODELS: [(&str, Option<&[u8]>, &str, &str); 4] = [
     ("perso", None, "Personnalisée", "un fichier Word"),
 ];
 
+/// La mise en page en liste déroulante, avec son aperçu au survol, et « Choisir… » pour un fichier Word.
+pub(crate) fn layout_picker(ui: &mut egui::Ui, s: &mut crate::settings::Settings) {
+    let current = MODELS.iter().position(|m| m.0 == s.modele).unwrap_or(0);
+    ui.horizontal(|ui| {
+        ui.label(t("Mise en page :"));
+        egui::ComboBox::from_id_salt("layout").width(150.0).selected_text(t(MODELS[current].2)).show_ui(ui, |ui| {
+            for (key, picture, name, under) in MODELS {
+                let item = ui.selectable_label(MODELS[current].0 == key, t(name));
+                if item.clicked() { s.modele = key.into(); }
+                item.on_hover_ui(|ui| {
+                    if let Some(texture) = picture.and_then(|p| panel::texture(ui.ctx(), key, p)) { ui.add(egui::Image::new(&texture).max_width(200.0)); }
+                    ui.label(t(under));
+                });
+            }
+        });
+        if s.modele == "perso" {
+            if ui.button(t("Choisir…")).clicked() {
+                let mut d = rfd::FileDialog::new().add_filter("Word", &["docx", "dotx"]);
+                if let Some(parent) = Path::new(&s.modele_perso).parent().filter(|p| p.is_dir()) { d = d.set_directory(parent); }
+                if let Some(p) = d.pick_file() { s.modele_perso = p.display().to_string(); }
+            }
+            let name = Path::new(&s.modele_perso).file_name().map_or(t("Aucun fichier choisi").to_string(), |n| n.to_string_lossy().into_owned());
+            hint(ui, name);
+        }
+    });
+}
+
 /// Choix de la mise en page, enregistré aussitôt. Vrai si quelque chose a changé.
 fn models(ui: &mut egui::Ui, s: &mut crate::settings::Settings) -> bool {
     let mut changed = false;
@@ -560,6 +587,7 @@ impl App {
 
     fn confirm_window(&mut self, ctx: &egui::Context) {
         let Some(c) = &self.ui.confirm else { return };
+        if c.jobs.iter().all(|j| j.script.is_some()) { return self.script_window(ctx); }
         let (mut yes, mut no) = (false, false);
         let mut open = true;
         let idle = self.busy.is_none();
@@ -579,6 +607,30 @@ impl App {
                 hint(ui, tf("Il restera {0} sur le disque après le téléchargement.", &[&size_text(free - c.size)]));
             });
         }, |ui| { no = cancel_button(ui); yes = theme::primary(ui, idle, Icon::Download, t("Télécharger")).clicked(); });
+        no |= !open;
+        if yes { if let Some(c) = self.ui.confirm.take() { self.run_jobs(c.jobs); } }
+        if no { self.ui.confirm = None; self.status = t("Téléchargement non lancé.").into(); }
+    }
+
+    /// La confirmation de « Sous-titres seuls » : ce qui sera créé, et sa mise en page.
+    fn script_window(&mut self, ctx: &egui::Context) {
+        let Some(c) = &self.ui.confirm else { return };
+        let (mut yes, mut no, mut open) = (false, false, true);
+        let without = self.ui.without_subs;
+        let s = &mut self.s;
+        let before = (s.st_fichier, s.st_word, s.modele.clone(), s.modele_perso.clone());
+        // Les vidéos pour lesquelles les cases cochées créent quelque chose.
+        let count = |s: &crate::settings::Settings| c.jobs.iter().filter(|j| j.script.is_some_and(|h| (s.st_fichier && !h.sub) || (s.st_word && !h.word))).count();
+        let ready = self.busy.is_none() && count(s) > 0 && !(s.st_word && s.modele == "perso" && !Path::new(&s.modele_perso).is_file());
+        let look = Look { id: "confirm", icon: Icon::Download, title: t("Télécharger les sous-titres ?"), head: "", size: [660.0, 410.0], scroll: true };
+        panel::window(ctx, look, &mut open, |_| {}, |ui| {
+            let mut tiles = vec![(count(s).to_string(), t("vidéo(s) à traiter"))];
+            if without > 0 { tiles.push((without.to_string(), t("vidéo(s) sans sous-titres"))); }
+            panel::tiles(ui, &tiles);
+            card(ui, t("Fichiers créés"), |ui| crate::settings_window::script_choices(ui, s));
+            if without > 0 { hint(ui, t("Les vidéos sans sous-titres sur jw.org sont laissées et notées dans « Activité ».")); }
+        }, |ui| { no = cancel_button(ui); yes = theme::primary(ui, ready, Icon::Download, t("Télécharger")).clicked(); });
+        if before != (s.st_fichier, s.st_word, s.modele.clone(), s.modele_perso.clone()) { let _ = s.save(); }
         no |= !open;
         if yes { if let Some(c) = self.ui.confirm.take() { self.run_jobs(c.jobs); } }
         if no { self.ui.confirm = None; self.status = t("Téléchargement non lancé.").into(); }

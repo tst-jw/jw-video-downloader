@@ -109,15 +109,32 @@ impl App {
     }
 }
 
+/// Ce que « Sous-titres seuls » crée : le fichier de sous-titres, le document Word, et sa mise en page.
+pub(crate) fn script_choices(ui: &mut egui::Ui, s: &mut Settings) {
+    theme::checkbox(ui, &mut s.st_fichier, t("Fichier de sous-titres"));
+    ui.indent("st_fichier", |ui| hint(ui, t("Au format choisi dans l'onglet « Sous-titres » (.srt ou .vtt).")));
+    theme::checkbox(ui, &mut s.st_word, t("Document Word"));
+    ui.indent("st_word", |ui| {
+        hint(ui, t("Sans les minutages."));
+        ui.add_enabled_ui(s.st_word, |ui| crate::windows::layout_picker(ui, s));
+    });
+    if !s.st_fichier && !s.st_word { theme::danger_box(ui, |ui| { ui.add(egui::Label::new(theme::warning(ui, t("Cochez au moins une des deux cases."))).wrap()); }); }
+}
+
 fn downloads(ui: &mut egui::Ui, s: &mut Settings) {
-    card(ui, t("Son"), |ui| {
+    card(ui, t("Son et sous-titres"), |ui| {
         let help = match s.son.as_str() {
+            "soustitres" => t("Ni vidéo ni son : seulement le texte des vidéos cochées."),
             "son" => t("Seul le son est gardé. La vidéo qui sert à le préparer est effacée ensuite."),
             "les_deux" => t("La vidéo, et son son dans un fichier à côté."),
             _ => t("La vidéo seule. Le son seul reste possible par clic droit."),
         };
-        setting(ui, t("Ce que je garde"), help, 280.0, |ui| panel::segments(ui, &mut s.son,
-            &[("video".to_string(), t("Vidéo")), ("les_deux".to_string(), t("Vidéo + son")), ("son".to_string(), t("Son seul"))]));
+        setting(ui, t("Ce que je garde"), help, 440.0, |ui| panel::segments(ui, &mut s.son,
+            &[("video".to_string(), t("Vidéo")), ("les_deux".to_string(), t("Vidéo + son")), ("son".to_string(), t("Son seul")), ("soustitres".to_string(), t("Sous-titres seuls"))]));
+        if s.son == "soustitres" {
+            script_choices(ui, s);
+            return;
+        }
         setting(ui, t("Format du son"), t("MP3 : lu partout. M4A : son d'origine copié tel quel, sans perte."), 130.0, |ui| panel::segments(ui, &mut s.format_son,
             &[("mp3".to_string(), "MP3"), ("m4a".to_string(), "M4A")]));
         let help = match s.qualite_mp3 {
@@ -130,13 +147,17 @@ fn downloads(ui: &mut egui::Ui, s: &mut Settings) {
     });
     card(ui, t("Vidéo"), |ui| {
         let only = s.son == "son";
+        let subs = s.subs_only();
         let unused = if only { t("Ne sert pas avec « Son seul ».") } else { "" };
-        ui.add_enabled_ui(!only, |ui| setting(ui, t("Qualité"), unused, 160.0, |ui| {
-            egui::ComboBox::from_id_salt("s_quality").width(150.0).selected_text(if s.qualite == "Meilleure dispo" { t("Meilleure dispo").to_string() } else { s.qualite.clone() }).show_ui(ui, |ui| {
-                for q in crate::QUALITIES { ui.selectable_value(&mut s.qualite, q.to_string(), t(q)); }
-            });
-        }));
-        ui.add_enabled_ui(!only, |ui| toggle(ui, &mut s.sous_titres, t("Sous-titres incrustés"), t("Si jw.org les propose.")));
+        // Sous-titres seuls : ni qualité ni incrustation à choisir.
+        if !subs {
+            ui.add_enabled_ui(!only, |ui| setting(ui, t("Qualité"), unused, 160.0, |ui| {
+                egui::ComboBox::from_id_salt("s_quality").width(150.0).selected_text(if s.qualite == "Meilleure dispo" { t("Meilleure dispo").to_string() } else { s.qualite.clone() }).show_ui(ui, |ui| {
+                    for q in crate::QUALITIES { ui.selectable_value(&mut s.qualite, q.to_string(), t(q)); }
+                });
+            }));
+            ui.add_enabled_ui(!only, |ui| toggle(ui, &mut s.sous_titres, t("Sous-titres incrustés"), t("Si jw.org les propose.")));
+        }
         toggle(ui, &mut s.audiodescription, t("Inclure la catégorie « Audiodescription »"), t("Dans la colonne Catégories, « Tout cocher » et les téléchargements."));
     });
     card(ui, t("Audio"), |ui| {
