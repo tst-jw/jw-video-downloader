@@ -904,3 +904,16 @@ jw.org propose des sous-titres, pas encore téléchargés. Clic droit › Télé
 vidéo(s) sans sous-titres¦video(s) without subtitles¦video(s) sin subtítulos¦vídeo(s) sem legendas¦Video(s) ohne Untertitel¦video senza sottotitoli¦video('s) zonder ondertitels
 vidéo(s) à traiter¦video(s) to process¦video(s) por procesar¦vídeo(s) a processar¦zu bearbeitende(s) Video(s)¦video da elaborare¦video('s) te verwerken
 Terminé : sous-titres de {0} vidéo(s)¦Done: subtitles for {0} video(s)¦Terminado: subtítulos de {0} video(s)¦Concluído: legendas de {0} vídeo(s)¦Fertig: Untertitel für {0} Video(s)¦Fatto: sottotitoli di {0} video¦Klaar: ondertitels van {0} video('s)
+1 vidéo¦1 video¦1 video¦1 vídeo¦1 Video¦1 video¦1 video
+{0} vidéos¦{0} videos¦{0} videos¦{0} vídeos¦{0} Videos¦{0} video¦{0} video's
+1 audio¦1 audio¦1 audio¦1 áudio¦1 Audio¦1 audio¦1 audio
+{0} audios¦{0} audios¦{0} audios¦{0} áudios¦{0} Audios¦{0} audio¦{0} audio's
+Son non reconnu comme venant de jw.org : il reste à sa place.¦Audio not recognised as coming from jw.org: it stays where it is.¦Audio no reconocido como de jw.org: se queda donde está.¦Áudio não reconhecido como do jw.org: fica onde está.¦Audio nicht als von jw.org erkannt: Es bleibt, wo es ist.¦Audio non riconosciuto come di jw.org: resta dov’è.¦Audio niet herkend als van jw.org: het blijft waar het staat.
+Le Bureau est introuvable.¦The Desktop could not be found.¦No se encuentra el Escritorio.¦A Área de trabalho não foi encontrada.¦Der Desktop wurde nicht gefunden.¦Il Desktop non è stato trovato.¦Het bureaublad is niet gevonden.
+Le raccourci n'a pas pu être créé.¦The shortcut could not be created.¦No se pudo crear el acceso directo.¦Não foi possível criar o atalho.¦Die Verknüpfung konnte nicht erstellt werden.¦Impossibile creare il collegamento.¦De snelkoppeling kon niet worden gemaakt.
+Le programme¦The program¦El programa¦O programa¦Das Programm¦Il programma¦Het programma
+Où il est rangé¦Where it is stored¦Dónde está guardado¦Onde ele está¦Wo es liegt¦Dove si trova¦Waar het staat
+Créer un raccourci sur le Bureau¦Create a Desktop shortcut¦Crear un acceso directo en el Escritorio¦Criar um atalho na Área de trabalho¦Desktop-Verknüpfung erstellen¦Crea un collegamento sul Desktop¦Snelkoppeling op het bureaublad maken
+Pour lancer l'application d'un double-clic, sans chercher où elle est rangée.¦To start the app with a double-click, without looking for where it is.¦Para abrir la aplicación con doble clic, sin buscar dónde está.¦Para abrir o aplicativo com um clique duplo, sem procurar onde ele está.¦Um die App per Doppelklick zu starten, ohne sie zu suchen.¦Per avviare l'applicazione con un doppio clic, senza cercare dove si trova.¦Om de app met een dubbelklik te starten, zonder te zoeken waar ze staat.
+Raccourci¦Shortcut¦Acceso directo¦Atalho¦Verknüpfung¦Collegamento¦Snelkoppeling
+Raccourci créé sur le Bureau¦Shortcut created on the Desktop¦Acceso directo creado en el Escritorio¦Atalho criado na Área de trabalho¦Verknüpfung auf dem Desktop erstellt¦Collegamento creato sul Desktop¦Snelkoppeling op het bureaublad gemaakt

@@ -301,6 +301,18 @@ impl App {
         if !asc { self.rows.reverse(); }
     }
 
+    /// « 12 vidéos, 3 audios ».
+    fn kinds(files: &[std::path::PathBuf]) -> String {
+        let audios = files.iter().filter(|p| crate::sound::is_sound(p)).count();
+        let videos = files.len() - audios;
+        let mut parts = Vec::new();
+        if videos == 1 { parts.push(t("1 vidéo").to_string()); }
+        if videos > 1 { parts.push(tf("{0} vidéos", &[&videos])); }
+        if audios == 1 { parts.push(t("1 audio").to_string()); }
+        if audios > 1 { parts.push(tf("{0} audios", &[&audios])); }
+        parts.join(", ")
+    }
+
     /// Dossiers « _ » et vidéos signalées : (nom en français, fichiers).
     fn aside_groups(&self) -> Vec<(&'static str, Vec<std::path::PathBuf>)> {
         let mut groups = self.aside.clone();
@@ -308,6 +320,14 @@ impl App {
                              ("Abîmée", "Abîmées"), ("Incomplète", "Incomplètes")] {
             let files: Vec<_> = self.flagged.iter().filter(|x| x.0 == kind).map(|x| x.1.clone()).collect();
             if !files.is_empty() { groups.push((name, files)); }
+        }
+        // Les sons non reconnus restent à leur place : ils sont seulement montrés avec les « Non reconnues ».
+        let left: Vec<_> = self.flagged.iter().filter(|x| x.0 == "Non reconnue").map(|x| x.1.clone()).collect();
+        if !left.is_empty() {
+            match groups.iter_mut().find(|g| g.0 == "Non reconnues") {
+                Some(g) => g.1.extend(left.into_iter().filter(|p| !g.1.contains(p)).collect::<Vec<_>>()),
+                None => groups.push(("Non reconnues", left)),
+            }
         }
         groups
     }
@@ -347,8 +367,8 @@ impl App {
                 for (name, files) in groups {
                     let chosen = self.aside_view == Some(name);
                     let (rect, row) = theme::full_row(ui, chosen);
-                    theme::row_text(ui, t(name), rect.left() + 8.0, rect.width() - 80.0, rect.center().y, chosen, false);
-                    theme::row_text(ui, &files.len().to_string(), rect.right() - 74.0, 66.0, rect.center().y, chosen, true);
+                    theme::row_text(ui, t(name), rect.left() + 8.0, rect.width() - 160.0, rect.center().y, chosen, false);
+                    theme::row_text(ui, &Self::kinds(&files), rect.right() - 144.0, 140.0, rect.center().y, chosen, true);
                     if row.on_hover_text(t("Afficher ces fichiers dans la liste de droite")).clicked() {
                         self.aside_view = if chosen { None } else { Some(name) };
                     }
@@ -361,7 +381,7 @@ impl App {
         let mut files = self.aside_groups().into_iter().find(|g| g.0 == name).map(|g| g.1).unwrap_or_default();
         ui.horizontal(|ui| {
             ui.set_min_height(36.0);
-            ui.label(theme::bold(ui, format!("{} ({})", t(name), files.len())).size(16.0));
+            ui.label(theme::bold(ui, format!("{} ({})", t(name), Self::kinds(&files))).size(16.0));
             if theme::button(ui, true, Icon::Back, t("Retour à la liste"), Kind::Normal).clicked() { self.aside_view = None; }
         });
         ui.separator();
@@ -378,13 +398,14 @@ impl App {
         if let Some((column, asc)) = self.aside_sort {
             match column {
                 0 => files.sort_by_cached_key(|p| api::natural_key(&title_of(p))),
-                1 => files.sort_by_cached_key(|p| api::natural_key(&folder_of(p))),
-                2 => files.sort_by(|a, b| known(cache, a).props.duration.total_cmp(&known(cache, b).props.duration)),
-                3 => files.sort_by_key(|p| known(cache, p).props.height),
-                4 => files.sort_by_key(|p| known(cache, p).size),
-                5 => files.sort_by_key(|p| known(cache, p).modified),
-                6 => files.sort_by_key(|p| known(cache, p).created),
-                7 => files.sort_by_cached_key(|p| api::natural_key(&known(cache, p).props.album)),
+                1 => files.sort_by_key(|p| crate::sound::is_sound(p)),
+                2 => files.sort_by_cached_key(|p| api::natural_key(&folder_of(p))),
+                3 => files.sort_by(|a, b| known(cache, a).props.duration.total_cmp(&known(cache, b).props.duration)),
+                4 => files.sort_by_key(|p| known(cache, p).props.height),
+                5 => files.sort_by_key(|p| known(cache, p).size),
+                6 => files.sort_by_key(|p| known(cache, p).modified),
+                7 => files.sort_by_key(|p| known(cache, p).created),
+                8 => files.sort_by_cached_key(|p| api::natural_key(&known(cache, p).props.album)),
                 _ => files.sort_by_cached_key(|p| api::natural_key(&p.file_name().unwrap_or_default().to_string_lossy())),
             }
             if !asc { files.reverse(); }
@@ -395,11 +416,11 @@ impl App {
             theme::table(ui);
             let mut table = TableBuilder::new(ui).max_scroll_height(f32::INFINITY).striped(true).resizable(true).sense(egui::Sense::click())
                 .cell_layout(egui::Layout::left_to_right(egui::Align::Center));
-            for width in [320.0, 240.0, 70.0, 80.0, 90.0, 110.0, 110.0, 180.0, 360.0] { table = table.column(Column::initial(width).at_least(60.0).clip(true)); }
+            for width in [320.0, 80.0, 250.0, 70.0, 80.0, 90.0, 110.0, 110.0, 180.0, 360.0] { table = table.column(Column::initial(width).at_least(60.0).clip(true)); }
             table.header(30.0, |mut header| {
-                for (i, column) in ["Titre", "Dossier", "Durée", "Qualité", "Taille", "Modifiée le", "Créée le", "Album", "Nom de fichier"].into_iter().enumerate() {
+                for (i, column) in ["Titre", "Type", "Dossier", "Durée", "Qualité", "Taille", "Modifiée le", "Créée le", "Album", "Nom de fichier"].into_iter().enumerate() {
                     let sorted = sort.and_then(|(c, asc)| (c == i).then_some(asc));
-                    if header_cell(&mut header, column, (2..=4).contains(&i), sorted) { *sort = Some((i, sorted != Some(true))); }
+                    if header_cell(&mut header, column, (3..=5).contains(&i), sorted) { *sort = Some((i, sorted != Some(true))); }
                 }
             })
             .body(|body| {
@@ -412,6 +433,7 @@ impl App {
                         if response.clicked() { extras::open(p); }
                         response.context_menu(|ui| actions::file_menu(ui, p));
                     });
+                    line.col(|ui| cell(ui, false, |ui| { ui.label(t(if crate::sound::is_sound(p) { "Audio" } else { "Vidéo" })); }));
                     line.col(|ui| cell(ui, false, |ui| { ui.label(folder_of(p)); }));
                     let info = known(cache, p);
                     line.col(|ui| cell(ui, true, |ui| { ui.label(clock(info.props.duration)); }));

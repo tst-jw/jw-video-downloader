@@ -96,7 +96,7 @@ pub fn restored(root: &str) -> usize {
         for file in std::fs::read_dir(lang.path()).into_iter().flatten().flatten() {
             let mut base = root.clone();
             if lang.file_name() != "_" { base.push(lang.file_name()); }
-            let dir = base.join(analyse::RESTORED);
+            let dir = base.join(analyse::kind_in(&base, &file.path())).join(analyse::RESTORED);
             if std::fs::create_dir_all(&dir).is_err() { continue; }
             let name = file.file_name().to_string_lossy().into_owned();
             let (mut dest, mut n) = (dir.join(&name), 2);
@@ -179,11 +179,8 @@ pub fn delete(videos: &[std::path::PathBuf], video: bool, audio: bool, subtitles
 pub fn aside(s: &Settings) -> Vec<(&'static str, Vec<PathBuf>)> {
     let root = PathBuf::from(s.dossier.trim());
     if s.dossier.trim().is_empty() { return Vec::new(); }
-    [("Retirées de jw.org", analyse::RETIRED), ("Anciennes versions (remplacées)", analyse::REPLACED), ("Hors catalogue", analyse::OFF_CATALOG), ("Doublons", "_Doublons"), ("Non reconnues", "_Non reconnues")]
-        .into_iter().map(|(name, dir)| {
-            let dirs = if [analyse::RETIRED, analyse::REPLACED, analyse::OFF_CATALOG].contains(&dir) { analyse::lang_dirs(&root, dir) } else { vec![root.join(dir)] };
-            (name, dirs.iter().flat_map(|d| analyse::videos(d).0).map(|x| x.0).collect::<Vec<_>>())
-        })
+    [("Retirées de jw.org", analyse::RETIRED), ("Anciennes versions (remplacées)", analyse::REPLACED), ("Hors catalogue", analyse::OFF_CATALOG), ("Doublons", analyse::DUPLICATES), ("Non reconnues", analyse::UNKNOWN)]
+        .into_iter().map(|(name, dir)| (name, analyse::lang_dirs(&root, dir).iter().flat_map(|d| analyse::aside_files(d)).collect::<Vec<_>>()))
         .filter(|x| !x.1.is_empty()).collect()
 }
 

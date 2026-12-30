@@ -57,7 +57,8 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
             if !full { unknown += 1; unknown_names.push(name()); continue; }
             let Some((lang, key)) = codes.iter().find_map(|x| analyse::key_from_code(x)) else { unknown += 1; unknown_names.push(name()); continue; };
             if lang == s.langue.to_uppercase() && api::media_item(&s.langue, &key)?.is_none() {
-                let dest = s.lang_root().join(analyse::RETIRED).join(file.strip_prefix(s.lang_root()).or_else(|_| file.strip_prefix(&root)).unwrap_or(&file));
+                let rel = file.strip_prefix(s.lang_root()).or_else(|_| file.strip_prefix(&root)).unwrap_or(&file);
+                let dest = s.lang_root().join(analyse::kind_in(&s.lang_root(), &file)).join(analyse::RETIRED).join(analyse::without_kind(rel));
                 let code = codes.first().map(|x| x.to_string()).unwrap_or_default();
                 rows.push(Proposal { kind: "Retirée de jw.org", src: file, dest, actionable: true, checked: true,
                     why: t("Elle n'est plus sur jw.org : à ranger dans « _Retirées de jw.org ».").into(), job: None, orphan: Some((analyse::RETIRED, code)) });
@@ -115,7 +116,7 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
         for f in names { summary.push_str(&format!("\n      – {f}")); }
     }
     // Déjà rangées à part (hors du total ci-dessus) : retirées de jw.org et anciennes versions.
-    let filed = |dir: &str| analyse::lang_dirs(&root, dir).iter().map(|d| analyse::videos(d).0.len()).sum::<usize>();
+    let filed = |dir: &str| analyse::lang_dirs(&root, dir).iter().map(|d| analyse::aside_files(d).len()).sum::<usize>();
     let (filed_retired, filed_replaced) = (filed(analyse::RETIRED), filed(analyse::REPLACED));
     if filed_retired + filed_replaced > 0 {
         summary.push_str(t("\nDéjà rangées à part (en plus) :"));

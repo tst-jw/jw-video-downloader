@@ -211,6 +211,14 @@ Non. L'application se connecte à jw.org pour le catalogue et les fichiers, à G
 </details>
 
 <details>
+<summary><b>Où est le programme et comment créer un raccourci ?</b></summary>
+<br>
+
+Il n'y a pas d'installation : le programme reste là où vous l'avez mis, souvent dans Téléchargements. Dans l'application, **Paramètres › Général** montre son emplacement, et le bouton **Créer un raccourci sur le Bureau** pose une icône à double-cliquer.
+
+</details>
+
+<details>
 <summary><b>Existe-t-il une version pour téléphone ?</b></summary>
 <br>
 

@@ -18,7 +18,7 @@ const NAMES: u8 = 2;
 
 /// Ce qu'un clic dans un onglet demande de faire une fois la fenêtre dessinée.
 #[derive(Default)]
-struct Asked { cache: bool, journals: Option<bool> }
+struct Asked { cache: bool, journals: Option<bool>, shortcut: bool }
 
 impl App {
     pub(crate) fn settings_window(&mut self, ctx: &egui::Context) {
@@ -52,7 +52,7 @@ impl App {
             2 => file_names(ui, s, sample),
             3 => subtitles(ui, s),
             4 => crate::subgen::settings_ui(ui, s),
-            5 => general(ui, s),
+            5 => general(ui, s, &mut asked),
             _ => journal(ui, s, &mut asked),
         }, |ui| {
             cancel = cancel_button(ui);
@@ -69,6 +69,12 @@ impl App {
         self.ui.page = page;
         if defaults { self.s.regles.clear(); }
         if asked.cache { self.open_cache_window(); }
+        if asked.shortcut {
+            match crate::shortcut::create() {
+                Ok(link) => self.ui.notice(Icon::Ext, t("Raccourci"), t("Raccourci créé sur le Bureau"), link.display().to_string()),
+                Err(e) => self.ui.notice(Icon::Info, t("Raccourci"), t("Le raccourci n'a pas pu être créé."), e),
+            }
+        }
         if let Some(all) = asked.journals {
             let files = if all { crate::journals::found(&self.s) } else { crate::journals::current(&self.s) };
             if files.is_empty() { self.ui.notice(Icon::Info, t("Journal"), t("Rien à supprimer"), t("Aucun journal à supprimer.")); } else { self.ui.journal_delete = Some((files, all)); }
@@ -258,7 +264,7 @@ fn subtitles(ui: &mut egui::Ui, s: &mut Settings) {
     });
 }
 
-fn general(ui: &mut egui::Ui, s: &mut Settings) {
+fn general(ui: &mut egui::Ui, s: &mut Settings, asked: &mut Asked) {
     card(ui, t("Apparence"), |ui| {
         setting(ui, t("Thème"), "", 330.0, |ui| {
             let list = [("systeme".to_string(), t("Comme Windows")), ("clair".to_string(), t("Clair")), ("sombre".to_string(), t("Sombre"))];
@@ -282,6 +288,13 @@ fn general(ui: &mut egui::Ui, s: &mut Settings) {
             egui::ComboBox::from_id_salt("s_scan").width(190.0).selected_text(current).show_ui(ui, |ui| {
                 for (k, n) in choices { ui.selectable_value(&mut s.scan_demarrage, k.to_string(), n); }
             });
+        });
+    });
+    card(ui, t("Le programme"), |ui| {
+        let place = crate::update::exe().map(|p| p.display().to_string()).unwrap_or_default();
+        wide(ui, t("Où il est rangé"), &place, |ui| {
+            asked.shortcut |= theme::button(ui, true, Icon::Ext, t("Créer un raccourci sur le Bureau"), Kind::Normal)
+                .on_hover_text(t("Pour lancer l'application d'un double-clic, sans chercher où elle est rangée.")).clicked();
         });
     });
 }

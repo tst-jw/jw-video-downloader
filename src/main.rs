@@ -28,6 +28,7 @@ mod present;
 mod root;
 mod settings;
 mod settings_window;
+mod shortcut;
 mod sound;
 mod subs;
 mod subgen;
@@ -342,7 +343,7 @@ impl App {
 
     /// Retient les vidéos retirées, mises à jour ou abîmées pour le panneau de gauche.
     fn flag(&mut self, r: &analyse::Report) {
-        self.flagged = r.rows.iter().filter(|p| ["Retirée de jw.org", "Mise à jour", "Abîmée", "Incomplète"].contains(&p.kind))
+        self.flagged = r.rows.iter().filter(|p| (p.kind == "Non reconnue" && !p.actionable && sound::is_sound(&p.src)) || ["Retirée de jw.org", "Mise à jour", "Abîmée", "Incomplète"].contains(&p.kind))
             .map(|p| (p.kind, p.src.clone())).collect();
     }
 
