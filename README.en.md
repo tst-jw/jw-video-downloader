@@ -31,7 +31,7 @@ Do you have a folder full of videos with unreadable names? The app recognises, r
 - ⬇️ **Download**: all of jw.org or just your selection, in the language and quality you choose.
 - 🔄 **Stay up to date**: flags new videos and those that changed on jw.org.
 - 💬 **Subtitle**: gets the subtitles and transcribes videos that have none, right on your computer.
-- 🎵 **Listen**: keeps the sound of videos as MP3 or M4A, and downloads jw.org audio, including music.
+- 🎵 **Listen**: keeps the audio of videos as MP3 or M4A, and downloads jw.org audio, including music.
 - 🔎 **Find**: searches a video by a word of its title.
 - 🔗 **Export**: creates the list of videos with their links.
 
@@ -39,7 +39,7 @@ Nothing is renamed or moved without your approval.
 
 <div align="center">
 
-[🚀 Get started](#-get-started-in-3-steps) · [💻 Install](#-install-and-open-the-app) · [✨ Features](#-what-the-app-does) · [🎵 Audio](#-sound-and-music) · [🎨 Comfort](#-comfort) · [❓ Questions](#-frequently-asked-questions) · [📬 Contact](#-contact)
+[🚀 Get started](#-get-started-in-3-steps) · [💻 Install](#-install-and-open-the-app) · [✨ Features](#-what-the-app-does) · [🎵 Audio](#-audio-and-music) · [🎨 Comfort](#-comfort) · [❓ Questions](#-frequently-asked-questions) · [📬 Contact](#-contact)
 
 </div>
 
@@ -65,7 +65,7 @@ Nothing is renamed or moved without your approval.
 | 🛡️ **File check** | Spots damaged videos, updated ones (with the update date) and those removed from jw.org. |
 | 💬 **Subtitles** | As a separate .srt or .vtt file with the same name as the video. Right-click a video to get only its subtitles, or choose “Subtitles only” to skip the video. Conversion to Word or PDF. |
 | 🎙️ **Automatic subtitles** | For a video without subtitles, or any file on your disk (Tools › Transcribe a video…): [Whisper](https://github.com/openai/whisper) (OpenAI, through [whisper.cpp](https://github.com/ggml-org/whisper.cpp)) runs on your computer, nothing is sent over the internet. Three models to choose from, and an adjustable load for small computers. |
-| 🎵 **Sound of videos** | Keep the video, the video and its sound, or the sound only, as MP3 or M4A. |
+| 🎵 **Audio of videos** | Keep the video, the video and its audio, or the audio only, as MP3 or M4A. |
 | 🎶 **jw.org audio** | Music, other recordings and recorded publications (Bible, books, magazines), in an “Audio” branch of the tree. |
 | 📝 **Transcript layouts** | Your Word scripts with a ready-made layout or your own. |
 | 🆕 **What's new** | Shows the videos and audio released or updated in the last day, 7, 15 or 30 days. |
@@ -145,10 +145,10 @@ Unzip the file, drag **JW Video Downloader** into **Applications** and open it, 
 
 </details>
 
-## 🎵 Sound and music
+## 🎵 Audio and music
 
-- **Sound of a video**: in **Settings › Download**, keep the video, the video and its sound, or the sound only. A right-click on a video can also download its sound only. It is saved next to the video, with the same name.
-- **MP3 or M4A**: MP3 plays everywhere, in three qualities and with the title and picture of the video; M4A copies the original sound without conversion.
+- **Audio of a video**: in **Settings › Download**, keep the video, the video and its audio, or the audio only. A right-click on a video can also download its audio only. It is saved next to the video, with the same name.
+- **MP3 or M4A**: MP3 plays everywhere, in three qualities and with the title and picture of the video; M4A copies the original audio without conversion.
 - **jw.org audio**: the “Audio” branch of the tree offers music and other recordings. Your “Video” and “Audio” folders stay separate.
 - **Recorded Bible, books and magazines**: under “Audio”, the publications recorded as MP3, by book or by year.
 
@@ -264,7 +264,7 @@ Choose MP3, then copy the files to your phone or a USB stick.
 <summary><b>MP3 or M4A?</b></summary>
 <br>
 
-MP3 plays everywhere. M4A copies the original sound without conversion, so nothing is lost.
+MP3 plays everywhere. M4A copies the original audio without conversion, so nothing is lost.
 
 </details>
 

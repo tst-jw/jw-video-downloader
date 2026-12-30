@@ -98,10 +98,10 @@ impl App {
             panel::rule(ui);
             panel::note(ui, t(BUSY));
         }, |ui| {
-            card(ui, t("Vidéo ou fichier son"), |ui| {
+            card(ui, t("Vidéo ou fichier audio"), |ui| {
                 theme::right_row(ui, |ui| {
                     if theme::button(ui, true, Icon::Folder, t("Parcourir…"), Kind::Normal).clicked() {
-                        let mut d = rfd::FileDialog::new().add_filter("vidéo, son", &["mp4", "m4v", "mov", "mp3", "m4a", "wav", "wma"]);
+                        let mut d = rfd::FileDialog::new().add_filter("vidéo, audio", &["mp4", "m4v", "mov", "mp3", "m4a", "wav", "wma"]);
                         if let Some(parent) = std::path::Path::new(file.as_str()).parent().filter(|p| p.is_dir()) { d = d.set_directory(parent); }
                         if let Some(p) = d.pick_file() { *file = p.display().to_string(); message.clear(); }
                     }

@@ -223,7 +223,7 @@ fn sound_rows(rows: &mut Vec<Proposal>, s: &Settings, c: &Catalog, root: &Path, 
         let same = low == file.to_string_lossy().to_lowercase();
         let conflict = (dest.exists() && !same) || !targets.insert(low);
         let kind = if conflict { "Conflit" } else if name == original { "Déplacer" } else if dir != current { "Renommer et déplacer" } else { "Renommer" };
-        let mut why = tf("Son « {0} » : à ranger avec les autres.", &[&m.title]);
+        let mut why = tf("Audio « {0} » : à ranger avec les autres.", &[&m.title]);
         if conflict { why.push_str(t(" Un autre fichier porte déjà ce nom : rien n'est fait.")); }
         rows.push(Proposal { kind, src: file, dest, actionable: !conflict, checked: !conflict, why, job: None, orphan: None });
     }

@@ -57,7 +57,7 @@ impl Cmd {
             DownloadSel => if s.n == 0 { Err("Sélectionnez un ou plusieurs fichiers dans la liste") }
                 else if s.all_present { Err("Déjà téléchargée : rien à télécharger") } else { Ok(()) },
             DownloadSound => if s.n == 0 { Err("Sélectionnez un ou plusieurs fichiers dans la liste") }
-                else if s.no_sound == 0 { Err("Le son est déjà sur le disque") } else { Ok(()) },
+                else if s.no_sound == 0 { Err("L'audio est déjà sur le disque") } else { Ok(()) },
             ToggleSel | CopyLinks | CopyLibraryLinks | EmailLinks | ExportSel =>
                 if s.n == 0 { Err("Sélectionnez un ou plusieurs fichiers dans la liste") } else { Ok(()) },
             DeleteSel => if s.n == 0 { Err("Sélectionnez un ou plusieurs fichiers dans la liste") }
@@ -102,7 +102,7 @@ impl Cmd {
             Reread => "Relire le dossier", Stop => "Arrêter", Activity => "Activité", Settings => "Paramètres…", Guide => "Guide",
             FocusFilter => "Filtrer la liste", SearchAll => "Chercher partout",
             ToggleSel => "Cocher ou décocher",
-            DownloadSel => "Télécharger", DownloadSound => "Télécharger le son seul", CopyLinks => "Copier les liens jw.org", CopyLibraryLinks => "Copier les liens JW Library",
+            DownloadSel => "Télécharger", DownloadSound => "Télécharger l'audio seul", CopyLinks => "Copier les liens jw.org", CopyLibraryLinks => "Copier les liens JW Library",
             EmailLinks => "Envoyer les liens par e-mail", DeleteSel => "Supprimer…",
             OpenVideo => "Ouvrir la vidéo", OpenJw => "Ouvrir sur jw.org", OpenLibrary => "Ouvrir dans JW Library",
             ShowInFolder => "Afficher dans le dossier", CopyFile => "Copier le fichier (pour l'envoyer)",

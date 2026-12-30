@@ -31,7 +31,7 @@ Vous avez un dossier rempli de vidéos aux noms incompréhensibles ? L'applicati
 - ⬇️ **Télécharger** : tout jw.org ou seulement votre sélection, dans la langue et la qualité de votre choix.
 - 🔄 **Rester à jour** : signale les nouvelles vidéos et celles qui ont changé sur jw.org.
 - 💬 **Sous-titrer** : récupère les sous-titres et transcrit les vidéos qui n'en ont pas, directement sur votre ordinateur.
-- 🎵 **Écouter** : garde le son des vidéos en MP3 ou M4A, et télécharge les audios de jw.org, dont la musique.
+- 🎵 **Écouter** : garde l'audio des vidéos en MP3 ou M4A, et télécharge les audios de jw.org, dont la musique.
 - 🔎 **Retrouver** : cherche une vidéo par un mot de son titre.
 - 🔗 **Exporter** : crée la liste des vidéos avec leurs liens.
 
@@ -40,7 +40,7 @@ Rien n'est renommé ni déplacé sans votre accord.
 
 <div align="center">
 
-[🚀 Démarrer](#-démarrer-en-3-étapes) · [💻 Installer](#-installer-et-ouvrir-lapplication) · [✨ Fonctions](#-ce-que-fait-lapplication) · [🎵 Audio](#-le-son-et-la-musique) · [🎨 Confort](#-confort) · [❓ Questions](#-questions-fréquentes) · [📬 Contact](#-contact)
+[🚀 Démarrer](#-démarrer-en-3-étapes) · [💻 Installer](#-installer-et-ouvrir-lapplication) · [✨ Fonctions](#-ce-que-fait-lapplication) · [🎵 Audio](#-laudio-et-la-musique) · [🎨 Confort](#-confort) · [❓ Questions](#-questions-fréquentes) · [📬 Contact](#-contact)
 
 </div>
 
@@ -66,7 +66,7 @@ Rien n'est renommé ni déplacé sans votre accord.
 | 🛡️ **Contrôle de vos fichiers** | Repère les vidéos abîmées, mises à jour (avec la date de mise à jour) ou retirées de jw.org. |
 | 💬 **Sous-titres** | En fichier séparé .srt ou .vtt, avec le même nom que la vidéo. Clic droit sur une vidéo pour récupérer les siens seulement, ou réglage « Sous-titres seuls » pour ne pas télécharger la vidéo. Conversion en document Word ou PDF. |
 | 🎙️ **Sous-titres automatiques** | Pour une vidéo sans sous-titres, ou n'importe quel fichier de votre disque (Outils › Transcription d'une vidéo…) : [Whisper](https://github.com/openai/whisper) (OpenAI, via [whisper.cpp](https://github.com/ggml-org/whisper.cpp)) tourne sur votre PC, rien n'est envoyé sur internet. Trois modèles au choix, et une puissance réglable pour les petits PC. |
-| 🎵 **Son des vidéos** | Gardez la vidéo, la vidéo et le son, ou le son seul, en MP3 ou M4A. |
+| 🎵 **Audio des vidéos** | Gardez la vidéo, la vidéo et l'audio, ou l'audio seul, en MP3 ou M4A. |
 | 🎶 **Audios de jw.org** | La musique, les autres audios et les publications lues (Bible, livres, revues), dans une branche « Audio » de l'arbre. |
 | 📝 **Mise en page des transcriptions** | Vos scripts Word avec une mise en page prête ou la vôtre. |
 | 🆕 **Nouveautés** | Affiche les vidéos et les audios parus ou mis à jour sur le dernier jour, 7, 15 ou 30 jours. |
@@ -148,10 +148,10 @@ L'application se met à jour toute seule, mais macOS peut demander une autorisat
 
 </details>
 
-## 🎵 Le son et la musique
+## 🎵 L'audio et la musique
 
-- **Le son d'une vidéo** : dans **Paramètres › Téléchargement**, gardez la vidéo, la vidéo et le son, ou le son seul. Un clic droit sur une vidéo permet aussi de télécharger son son seul. Il est rangé à côté de la vidéo, sous le même nom.
-- **MP3 ou M4A** : le MP3 est lu partout, avec trois qualités et le titre et l'image de la vidéo ; le M4A reprend le son d'origine sans conversion.
+- **L'audio d'une vidéo** : dans **Paramètres › Téléchargement**, gardez la vidéo, la vidéo et l'audio, ou l'audio seul. Un clic droit sur une vidéo permet aussi de télécharger son audio seul. Il est rangé à côté de la vidéo, sous le même nom.
+- **MP3 ou M4A** : le MP3 est lu partout, avec trois qualités et le titre et l'image de la vidéo ; le M4A reprend l'audio d'origine sans conversion.
 - **Les audios de jw.org** : la branche « Audio » de l'arbre propose la musique et les autres audios. Vos dossiers « Vidéo » et « Audio » restent séparés.
 - **La Bible, les livres et les revues lus** : sous « Audio », les publications enregistrées en MP3, par livre ou par année.
 
@@ -267,7 +267,7 @@ Choisissez le MP3, puis copiez les fichiers sur votre téléphone ou sur une cl�
 <summary><b>MP3 ou M4A ?</b></summary>
 <br>
 
-Le MP3 est lu partout. Le M4A reprend le son d'origine sans conversion, donc sans perte.
+Le MP3 est lu partout. Le M4A reprend l'audio d'origine sans conversion, donc sans perte.
 
 </details>
 

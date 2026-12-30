@@ -54,7 +54,7 @@ Le panneau de **gauche** :
 Le panneau de **droite** :
 
 - **G, au-dessus de la liste** : de gauche à droite, **Voir la sélection** (avec le nombre de fichiers cochés), **Vider la liste**, le champ **Filtrer** et le bouton **Chercher partout**.
-- **H, les en-têtes de colonnes** : la case qui coche tous les fichiers affichés, puis les colonnes (Titre, Lien, Vidéo, Son, Sous-titres, Durée, Taille, Qualité, Publiée le, Mise à jour le, Abréviation, Catégorie, Nom de fichier). Un clic sur un titre trie la liste.
+- **H, les en-têtes de colonnes** : la case qui coche tous les fichiers affichés, puis les colonnes (Titre, Lien, Vidéo, Audio, Sous-titres, Durée, Taille, Qualité, Publiée le, Mise à jour le, Abréviation, Catégorie, Nom de fichier). Un clic sur un titre trie la liste.
 - **I, la liste** : une ligne par vidéo ou par audio. **Clic droit** sur une ou plusieurs lignes sélectionnées : le menu contextuel avec toutes les actions. Tant qu'aucune sous-catégorie n'est choisie, la liste est vide : elle rappelle comment commencer et ce que veulent dire les couleurs.
 
 Tout en bas :
@@ -102,7 +102,7 @@ Le **clic droit** agit sur toutes les lignes sélectionnées.
 
 - **Espace** coche ou décoche les lignes sélectionnées.
 - **Télécharger** : grisé si les fichiers sont déjà téléchargés.
-- **Télécharger le son seul** : voir « Audio et musique ».
+- **Télécharger l'audio seul** : voir « Audio et musique ».
 - **Copier les liens jw.org** (**Ctrl+C**).
 - **Supprimer…** (**Suppr**).
 - **Générer les sous-titres** : seulement pour les vidéos téléchargées qui n'ont aucun sous-titre. Voir la section « Sous-titres automatiques ».
@@ -118,13 +118,13 @@ Ces actions sont grisées si plusieurs lignes sont sélectionnées. Une bulle in
 
 ### Le clic droit
 
-**Faites un clic droit sur une ligne** pour ouvrir le menu. Si la ligne n'était pas sélectionnée, elle est d'abord sélectionnée seule. Le menu propose : **Ouvrir dans JW Library**, **Copier le lien JW Library**, **Ouvrir sur jw.org**, **Copier le(s) lien(s) jw.org**, **Envoyer le(s) lien(s) par e-mail**, **Exporter la sélection en Excel**, **Télécharger** et, pour une vidéo, **Télécharger le son seul** et **Télécharger les sous-titres** (grisé si le fichier est déjà là ou si jw.org n'en propose pas), même si la vidéo n'est pas sur votre ordinateur.
+**Faites un clic droit sur une ligne** pour ouvrir le menu. Si la ligne n'était pas sélectionnée, elle est d'abord sélectionnée seule. Le menu propose : **Ouvrir dans JW Library**, **Copier le lien JW Library**, **Ouvrir sur jw.org**, **Copier le(s) lien(s) jw.org**, **Envoyer le(s) lien(s) par e-mail**, **Exporter la sélection en Excel**, **Télécharger** et, pour une vidéo, **Télécharger l'audio seul** et **Télécharger les sous-titres** (grisé si le fichier est déjà là ou si jw.org n'en propose pas), même si la vidéo n'est pas sur votre ordinateur.
 
 Si la vidéo est présente sur votre ordinateur, il ajoute : **Générer les sous-titres** (grisé si la vidéo a déjà des sous-titres, sur jw.org ou sur le PC), **Ouvrir la vidéo**, **Ouvrir les sous-titres**, **Convertir les sous-titres…**, **Copier le fichier** (pour l'envoyer), **Afficher le fichier dans le dossier** et **Supprimer du dossier racine…**.
 
 ## 🎨 | Couleurs et colonnes
 
-Dans l'arbre, la petite barre à droite de chaque nom montre d'un coup d'œil ce que vous avez déjà : plus elle est remplie, plus vous avez de vidéos. Le compteur donne les chiffres : « 13 / 20 » veut dire 13 fichiers téléchargés sur 20. Une vidéo dont vous n'avez que le son compte comme téléchargée.
+Dans l'arbre, la petite barre à droite de chaque nom montre d'un coup d'œil ce que vous avez déjà : plus elle est remplie, plus vous avez de vidéos. Le compteur donne les chiffres : « 13 / 20 » veut dire 13 fichiers téléchargés sur 20. Une vidéo dont vous n'avez que l'audio compte comme téléchargée.
 
 - **Rouge** : rien n'est téléchargé.
 - **Orange** : une partie seulement.
@@ -137,12 +137,12 @@ Passez la souris sur une catégorie : une bulle donne les chiffres, par exemple 
 - **Titre** : en bleu et en gras si la vidéo est présente. **Cliquez dessus** pour l'ouvrir.
 - **Lien** : un globe qui ouvre la page de la vidéo ou de l'audio sur jw.org. Passez la souris dessus pour voir l'adresse. Pour les publications lues, la page est celle du chapitre de la Bible, du chapitre du livre ou de l'article.
 - **Vidéo** : une pastille verte « Présente » (un lien qui ouvre la vidéo, ou l'audio dans une liste d'audios) ou rouge « À télécharger ». Dans une liste d'audios, la colonne s'appelle **Audio** ; dans une liste qui mélange les deux, **Fichier**.
-- **Son** : « **Téléchargé** » en vert (le MP3 publié par jw.org) ou « **Généré** » en violet (tiré de la vidéo par l'application). Vide s'il n'y a pas de son à part.
+- **Audio** : « **Téléchargé** » en vert (le MP3 publié par jw.org) ou « **Généré** » en violet (tiré de la vidéo par l'application). Vide s'il n'y a pas d'audio à part. L'audio tiré d'une vidéo reste à côté d'elle, dans le dossier **Vidéo** : la branche **Audio** de l'arbre et son dossier sont ceux des audios de jw.org.
 - **Sous-titres** : une pastille « Téléchargés » en vert (un lien qui ouvre le fichier), « **Générés** » en **violet** (créés par Whisper sur votre PC, un lien qui ouvre le fichier), « Disponibles » ou « Aucun ».
 - **Durée**, **Taille**, **Qualité**, **Publiée le** et **Mise à jour le** (la date où jw.org a remplacé la vidéo ; vide si elle n'a jamais été remplacée).
 - **Abréviation**, **Catégorie** et **Nom de fichier**.
 
-Une liste d'audios n'a pas les colonnes Son, Sous-titres et Qualité.
+Une liste d'audios n'a pas les colonnes Audio, Sous-titres et Qualité.
 
 **Cliquez sur le titre d'une colonne** pour trier la liste. Une flèche indique le sens du tri. **Faites glisser le bord d'une colonne** pour la redimensionner. **Faites glisser le bord du panneau de gauche** pour l'agrandir.
 
@@ -163,7 +163,7 @@ Si la connexion est coupée, ou si vous arrêtez, **relancez simplement le même
 
 Vous pouvez garder le texte des vidéos sans les télécharger.
 
-- Dans **Paramètres › Téléchargement**, carte **Son et sous-titres**, choisissez **Sous-titres seuls**, puis cochez et téléchargez comme d'habitude. Ou, sans changer le réglage : **clic droit › Télécharger les sous-titres**.
+- Dans **Paramètres › Téléchargement**, carte **Audio et sous-titres**, choisissez **Sous-titres seuls**, puis cochez et téléchargez comme d'habitude. Ou, sans changer le réglage : **clic droit › Télécharger les sous-titres**.
 - La fenêtre de confirmation propose le **Fichier de sous-titres** (.srt ou .vtt), le **Document Word** (sans les minutages), ou les deux, avec la **Mise en page** du document.
 - Les fichiers portent le nom qu'aurait la vidéo et vont dans le même dossier. La vidéo reste « À télécharger » ; si vous la prenez plus tard, ses sous-titres sont déjà là.
 - Les vidéos sans sous-titres sur jw.org sont laissées et notées dans **Activité**. Les audios ne sont pas concernés.
@@ -172,32 +172,32 @@ Les fichiers déjà présents ne sont pas téléchargés une seconde fois. Chaqu
 
 ## 🎵 | Audio et musique
 
-L'application télécharge aussi le **son** : celui des vidéos, et les **audios** publiés par jw.org (musique, émissions, drames…).
+L'application télécharge aussi l'**audio** : celui des vidéos, et les **audios** publiés par jw.org (musique, émissions, drames…).
 
-### Le son d'une vidéo
+### L'audio d'une vidéo
 
-Dans **Paramètres › Téléchargement**, carte **Son**, choisissez **Ce que je garde** :
+Dans **Paramètres › Téléchargement**, carte **Audio**, choisissez **Ce que je garde** :
 
 - **Vidéo** (au départ) : la vidéo seule.
-- **Vidéo + son** : la vidéo, et son son dans un fichier à côté.
-- **Son seul** : seul le son est gardé. La vidéo qui sert à le préparer est effacée ensuite.
+- **Vidéo + audio** : la vidéo, et son audio dans un fichier à côté.
+- **Audio seul** : seul l'audio est gardé. La vidéo qui sert à le préparer est effacée ensuite.
 
-Choisissez le **format du son** : **MP3** (lu partout) ou **M4A** (le son d'origine, copié sans perte). Pour le MP3, choisissez la **qualité** : **Léger** (64 kbit/s, mono, environ 5 Mo pour 10 minutes), **Normal** (128 kbit/s, conseillé, environ 10 Mo) ou **Élevé** (192 kbit/s, environ 14 Mo).
+Choisissez le **format de l'audio** : **MP3** (lu partout) ou **M4A** (l'audio d'origine, copié sans perte). Pour le MP3, choisissez la **qualité** : **Léger** (64 kbit/s, mono, environ 5 Mo pour 10 minutes), **Normal** (128 kbit/s, conseillé, environ 10 Mo) ou **Élevé** (192 kbit/s, environ 14 Mo).
 
-### Télécharger le son seul, sans changer le réglage
+### Télécharger l'audio seul, sans changer le réglage
 
-**Clic droit sur une vidéo › Télécharger le son seul**. Si la vidéo est déjà sur votre ordinateur, le son est tiré d'elle et rien n'est retéléchargé.
+**Clic droit sur une vidéo › Télécharger l'audio seul**. Si la vidéo est déjà sur votre ordinateur, l'audio est tiré d'elle et rien n'est retéléchargé.
 
-### Où se trouve le son
+### Où se trouve l'audio
 
-- Le son est rangé **à côté de la vidéo**, dans le dossier **Vidéo**, avec le même nom. Il suit la vidéo quand elle est renommée, déplacée ou supprimée.
+- L'audio est rangé **à côté de la vidéo**, dans le dossier **Vidéo**, avec le même nom. Il suit la vidéo quand elle est renommée, déplacée ou supprimée.
 - Quand jw.org publie un MP3 officiel (cantiques, émissions mensuelles), c'est lui qui est pris, tel quel.
 - Les MP3 créés par l'application portent le **titre**, la **catégorie** et l'**image** de la vidéo : ils s'affichent correctement dans la voiture ou sur le téléphone.
-- La colonne **Son** indique « Téléchargé » ou « Généré ». **Cliquez dessus** pour écouter le son.
+- La colonne **Audio** indique « Téléchargé » ou « Généré ». **Cliquez dessus** pour écouter l'audio.
 
-### Son seul, puis la vidéo
+### Audio seul, puis la vidéo
 
-Une vidéo dont vous n'avez que le son compte comme **téléchargée** : « Télécharger la sélection » ne la reprend pas. Pour obtenir aussi la vidéo, faites un **clic droit › Télécharger** sur elle, avec « Ce que je garde » sur **Vidéo** ou **Vidéo + son**.
+Une vidéo dont vous n'avez que l'audio compte comme **téléchargée** : « Télécharger la sélection » ne la reprend pas. Pour obtenir aussi la vidéo, faites un **clic droit › Télécharger** sur elle, avec « Ce que je garde » sur **Vidéo** ou **Vidéo + son**.
 
 ### Les audios de jw.org
 
@@ -221,7 +221,7 @@ Sous le dossier de chaque langue, les vidéos vont dans **Vidéo** (« Video » 
 
 Vos vidéos d'une version précédente sont à l'ancien endroit. Au premier lancement, une fenêtre propose **Analyser maintenant** ou **Plus tard**. L'analyse propose de les déplacer, avec leurs sous-titres : **rien ne bouge sans votre accord**, et rien n'est retéléchargé. Si vous refusez, elles restent à leur place et sont toujours reconnues ; chaque analyse peut le proposer à nouveau. Si vous avez gardé le dossier de JW Library, rien n'est déplacé.
 
-Les dossiers « à part » (« _Doublons », « _Retirées de jw.org », « _Remplacées », « _Hors catalogue », « _Non reconnues », « _Restaurés après suppression ») sont dans **Vidéo** et dans **Audio**, selon le fichier. Le son tiré d'une vidéo reste à côté d'elle. S'ils sont encore à leur ancien emplacement, l'analyse propose de les déplacer.
+Les dossiers « à part » (« _Doublons », « _Retirées de jw.org », « _Remplacées », « _Hors catalogue », « _Non reconnues », « _Restaurés après suppression ») sont dans **Vidéo** et dans **Audio**, selon le fichier. L'audio tiré d'une vidéo reste à côté d'elle. S'ils sont encore à leur ancien emplacement, l'analyse propose de les déplacer.
 
 ## 🌐 | Chercher, filtrer, liens jw.org
 
@@ -291,7 +291,7 @@ L'application reconnaît chaque fichier d'abord par son nom d'origine, puis par 
 
 - **Renommer** les fichiers selon vos règles.
 - **Une vidéo rangée par jw.org dans plusieurs catégories** va dans le dossier de sa catégorie principale ; l'analyse propose de déplacer celles qui sont ailleurs.
-- **Déplacer** les fichiers dans le bon dossier, avec leurs sous-titres, leur son et leurs documents Word et PDF (voir « Les dossiers Vidéo et Audio » dans « Audio et musique »).
+- **Déplacer** les fichiers dans le bon dossier, avec leurs sous-titres, leur audio et leurs documents Word et PDF (voir « Les dossiers Vidéo et Audio » dans « Audio et musique »).
 - **Mettre les doublons** dans « _Doublons ».
 - **Mettre les vidéos retirées** de jw.org dans « _Retirées de jw.org ».
 - **Traiter les vidéos non reconnues**.
@@ -330,7 +330,7 @@ La partie **Fichiers à part**, sous les catégories, n'apparaît que s'il y a q
 - **Anciennes versions (remplacées)** : votre ancien fichier, gardé après le téléchargement d'une version plus récente.
 - **Hors catalogue** : publiée sur jw.org, mais dans aucune catégorie.
 - **Doublons** : la même vidéo, dans la même qualité, en plus d'un exemplaire.
-- **Non reconnues** : aucun fichier de jw.org ne correspond. Après une analyse, les sons non reconnus sont aussi montrés ici, sans être déplacés.
+- **Non reconnues** : aucun fichier de jw.org ne correspond. Après une analyse, les audios non reconnus sont aussi montrés ici, sans être déplacés.
 
 ### Signalées après une analyse ou un contrôle
 
@@ -422,7 +422,7 @@ Certaines vidéos n'ont aucun sous-titre sur jw.org. L'application peut les cré
 
 ### Suivre le travail
 
-- La fenêtre **Activité** (bouton **Activités** en haut, ou **Ctrl+J**) montre chaque vidéo, la durée du son, puis le fichier créé. La barre de progression avance en pour cent.
+- La fenêtre **Activité** (bouton **Activités** en haut, ou **Ctrl+J**) montre chaque vidéo, la durée de l'audio, puis le fichier créé. La barre de progression avance en pour cent.
 - **Annuler l'opération** dans la fenêtre Activité (ou **Échap** quand aucune fenêtre n'est ouverte) arrête le travail. Les fichiers déjà créés sont gardés.
 - La durée dépend beaucoup de votre ordinateur. Le modèle Précis est environ 3 fois plus lent que Rapide, et Très précis environ 5 fois plus lent que Précis : il prend souvent plus de temps que la durée de la vidéo. Dans nos essais, sur 4 cœurs au maximum, 2 minutes de vidéo ont demandé 42 secondes avec Précis et presque 4 minutes avec Très précis.
 
@@ -478,9 +478,9 @@ Deux cadres expliquent les deux choix ; les boutons sont en bas.
 - **Mettre à la corbeille** (bouton bleu foncé) : le fichier est récupérable. Si votre dossier est dans Box, Box la garde aussi dans sa corbeille.
 - **Supprimer définitivement** : bouton rouge. Le fichier est **irrécupérable**.
 
-Pour une seule vidéo, deux cases, cochées au départ, vous laissent choisir : **Supprimer aussi le son** et **Supprimer aussi les sous-titres**. Un son décoché reste sur le disque. Les sous-titres créés avec Whisper sont signalés comme « générés ». S'il y a des documents Word ou PDF au même nom que la vidéo, une case **Supprimer aussi les documents Word et PDF** apparaît, **décochée** : vous avez pu les retravailler. Quand l'application déplace ou renomme une vidéo, ses sous-titres, son son et ces documents la suivent, sans rien écraser.
+Pour une seule vidéo, deux cases, cochées au départ, vous laissent choisir : **Supprimer aussi l'audio** et **Supprimer aussi les sous-titres**. Un audio décoché reste sur le disque. Les sous-titres créés avec Whisper sont signalés comme « générés ». S'il y a des documents Word ou PDF au même nom que la vidéo, une case **Supprimer aussi les documents Word et PDF** apparaît, **décochée** : vous avez pu les retravailler. Quand l'application déplace ou renomme une vidéo, ses sous-titres, son son et ces documents la suivent, sans rien écraser.
 
-Pour plusieurs fichiers, choisissez : **Fichiers et sous-titres**, **Fichiers seuls** ou **Sous-titres seuls**. La case **Supprimer aussi le son des vidéos** garde ou supprime les sons.
+Pour plusieurs fichiers, choisissez : **Fichiers et sous-titres**, **Fichiers seuls** ou **Sous-titres seuls**. La case **Supprimer aussi l'audio des vidéos** garde ou supprime les audios.
 
 Un fichier restauré depuis la corbeille est rangé dans « _Restaurés après suppression », dans le dossier de sa langue.
 
@@ -508,7 +508,7 @@ Pour n'exporter que quelques lignes : sélectionnez-les, puis **clic droit › E
 
 ### Vidéos
 
-- **Téléchargement** : qualité, sous-titres incrustés, catégorie Audiodescription, **Son** (voir « Audio et musique »), **Inclure l'audio dans « Tout cocher »**, téléchargements simultanés et limite de vitesse.
+- **Téléchargement** : qualité, sous-titres incrustés, catégorie Audiodescription, **Audio** (voir « Audio et musique »), **Inclure l'audio dans « Tout cocher »**, téléchargements simultanés et limite de vitesse.
 - **Dossiers** : dossier racine et rangement. Choisissez tout à la racine, « Catégorie, Sous-catégorie », Catégorie puis Sous-catégorie, catégorie seulement, ou un modèle personnalisé. Les balises sont {Catégorie}, {Sous-catégorie}, {Année} et {Langue}. Un exemple s'affiche.
 - **Noms des fichiers** : règles de nommage, avec un aperçu. **Règles par défaut** les remet à zéro.
 

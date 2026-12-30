@@ -122,20 +122,20 @@ pub(crate) fn script_choices(ui: &mut egui::Ui, s: &mut Settings) {
 }
 
 fn downloads(ui: &mut egui::Ui, s: &mut Settings) {
-    card(ui, t("Son et sous-titres"), |ui| {
+    card(ui, t("Audio et sous-titres"), |ui| {
         let help = match s.son.as_str() {
-            "soustitres" => t("Ni vidéo ni son : seulement le texte des vidéos cochées."),
-            "son" => t("Seul le son est gardé. La vidéo qui sert à le préparer est effacée ensuite."),
-            "les_deux" => t("La vidéo, et son son dans un fichier à côté."),
-            _ => t("La vidéo seule. Le son seul reste possible par clic droit."),
+            "soustitres" => t("Ni vidéo ni audio : seulement le texte des vidéos cochées."),
+            "son" => t("Seul l'audio est gardé. La vidéo qui sert à le préparer est effacée ensuite."),
+            "les_deux" => t("La vidéo, et son audio dans un fichier à côté."),
+            _ => t("La vidéo seule. L'audio seul reste possible par clic droit."),
         };
         setting(ui, t("Ce que je garde"), help, 440.0, |ui| panel::segments(ui, &mut s.son,
-            &[("video".to_string(), t("Vidéo")), ("les_deux".to_string(), t("Vidéo + son")), ("son".to_string(), t("Son seul")), ("soustitres".to_string(), t("Sous-titres seuls"))]));
+            &[("video".to_string(), t("Vidéo")), ("les_deux".to_string(), t("Vidéo + audio")), ("son".to_string(), t("Audio seul")), ("soustitres".to_string(), t("Sous-titres seuls"))]));
         if s.son == "soustitres" {
             script_choices(ui, s);
             return;
         }
-        setting(ui, t("Format du son"), t("MP3 : lu partout. M4A : son d'origine copié tel quel, sans perte."), 130.0, |ui| panel::segments(ui, &mut s.format_son,
+        setting(ui, t("Format de l'audio"), t("MP3 : lu partout. M4A : audio d'origine copié tel quel, sans perte."), 130.0, |ui| panel::segments(ui, &mut s.format_son,
             &[("mp3".to_string(), "MP3"), ("m4a".to_string(), "M4A")]));
         let help = match s.qualite_mp3 {
             0..=64 => t("Léger : 64 kbit/s, mono, environ 5 Mo pour 10 minutes. Sans effet avec M4A."),
@@ -148,7 +148,7 @@ fn downloads(ui: &mut egui::Ui, s: &mut Settings) {
     card(ui, t("Vidéo"), |ui| {
         let only = s.son == "son";
         let subs = s.subs_only();
-        let unused = if only { t("Ne sert pas avec « Son seul ».") } else { "" };
+        let unused = if only { t("Ne sert pas avec « Audio seul ».") } else { "" };
         // Sous-titres seuls : ni qualité ni incrustation à choisir.
         if !subs {
             ui.add_enabled_ui(!only, |ui| setting(ui, t("Qualité"), unused, 160.0, |ui| {

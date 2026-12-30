@@ -8,7 +8,7 @@ use egui_extras::{Column, TableBuilder};
 use std::{collections::HashMap, sync::atomic::Ordering};
 
 /// La présence et les sous-titres juste après le titre : visibles sans défiler.
-const COLUMNS: [&str; 13] = ["Titre", "Lien", "Vidéo", "Son", "Sous-titres", "Durée", "Taille", "Qualité", "Publiée le", "Mise à jour le", "Abréviation", "Catégorie", "Nom de fichier"];
+const COLUMNS: [&str; 13] = ["Titre", "Lien", "Vidéo", "Audio", "Sous-titres", "Durée", "Taille", "Qualité", "Publiée le", "Mise à jour le", "Abréviation", "Catégorie", "Nom de fichier"];
 /// Colonnes de chiffres, alignées à droite.
 const NUMBERS: std::ops::RangeInclusive<usize> = 5..=7;
 /// Colonnes qui n'ont pas de sens dans une liste d'audios.
@@ -59,14 +59,15 @@ fn cell(ui: &mut egui::Ui, right: bool, add: impl FnOnce(&mut egui::Ui)) {
 }
 
 /// En-tête de colonne qui trie la liste ; rend `true` au clic.
-fn header_cell(header: &mut egui_extras::TableRow<'_, '_>, name: &'static str, right: bool, sorted: Option<bool>) -> bool {
+fn header_cell(header: &mut egui_extras::TableRow<'_, '_>, name: &'static str, help: &'static str, right: bool, sorted: Option<bool>) -> bool {
     let r = header.col(|ui| {
         theme::header_cell(ui);
         let title = egui::Label::new(theme::bold(ui, t(name))).selectable(false);
         if right { ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| { arrows(ui, sorted); ui.add(title); }); }
         else { ui.add(title); arrows(ui, sorted); }
     }).1;
-    r.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(t("Cliquer pour trier")).clicked()
+    let tip = if help.is_empty() { t("Cliquer pour trier").to_string() } else { format!("{}\n{}", t(help), t("Cliquer pour trier")) };
+    r.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(tip).clicked()
 }
 
 /// Ce que l'on sait d'une vidéo de « Vidéos à part » : propriétés de la vidéo et dates du fichier.
@@ -425,7 +426,7 @@ impl App {
             table.header(30.0, |mut header| {
                 for (i, column) in ["Titre", "Type", "Dossier", "Durée", "Qualité", "Taille", "Modifiée le", "Créée le", "Album", "Nom de fichier"].into_iter().enumerate() {
                     let sorted = sort.and_then(|(c, asc)| (c == i).then_some(asc));
-                    if header_cell(&mut header, column, (3..=5).contains(&i), sorted) { *sort = Some((i, sorted != Some(true))); }
+                    if header_cell(&mut header, column, "", (3..=5).contains(&i), sorted) { *sort = Some((i, sorted != Some(true))); }
                 }
             })
             .body(|body| {
@@ -519,7 +520,8 @@ impl App {
                     // « Lien » ne se trie pas.
                     if i == 1 { header.col(|ui| { theme::header_cell(ui); ui.label(theme::bold(ui, t(name))); }); continue; }
                     // Tout l'en-tête de la colonne trie.
-                    if header_cell(&mut header, if i == 2 { presence } else { name }, NUMBERS.contains(&i), sorted) { clicked = Some(i); }
+                    let help = if i == 3 { "L'audio tiré d'une vidéo reste à côté d'elle, dans le dossier « Vidéo »." } else { "" };
+                    if header_cell(&mut header, if i == 2 { presence } else { name }, help, NUMBERS.contains(&i), sorted) { clicked = Some(i); }
                 }
             })
             .body(|body| {

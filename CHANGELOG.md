@@ -1,6 +1,7 @@
 # Historique
 
 ## 4.22.0
+- Les fichiers de son s'appellent « audio » partout : colonne « Audio », « Audio seul », « Vidéo + audio ».
 - Un clic sur « Présente » ouvre la vidéo (« Présent » : l'audio). La pastille « Téléchargés » des sous-titres est verte, plus lisible.
 - « Sous-titres seuls » : récupérer uniquement les sous-titres, avec le document Word et sa mise en page.
 - Nouvelle colonne « Lien » vers la page jw.org.
@@ -9,13 +10,13 @@
 - Fichiers à part : vidéos et audios sont comptés séparément, avec une colonne « Type ». Les dossiers « _ » sont rangés dans « Vidéo » et « Audio ».
 - Les anciens audios de jw.org sont reconnus et peuvent être rangés dans « _Retirées de jw.org » ; en cas de doute, ils sont seulement montrés.
 - Bouton « Créer un raccourci sur le Bureau » (Paramètres › Général), qui montre aussi où est le programme.
-- Colonne « Son » : un clic sur « Généré » ou « Téléchargé » ouvre le fichier son.
+- Colonne « Audio » : un clic sur « Généré » ou « Téléchargé » ouvre le fichier audio.
 - Paramètres : les réglages grisés restent lisibles (ils devenaient invisibles en thème clair).
 - Documents Word : « Modèle » s'appelle désormais « Mise en page » (Actuelle, Livret, Bandeau, Personnalisée).
-- Suppression : vous choisissez de supprimer aussi le son généré avec la vidéo, ou de le garder.
+- Suppression : vous choisissez de supprimer aussi l'audio généré avec la vidéo, ou de le garder.
 - Suppression : les documents Word et PDF faits d'une vidéo peuvent être supprimés avec elle (case décochée au départ).
 - Une vidéo rangée par jw.org dans plusieurs catégories va désormais dans le dossier de sa catégorie principale. L'analyse propose de déplacer celles qui sont ailleurs.
-- Quand une vidéo est déplacée ou renommée, ses documents Word et PDF la suivent, comme ses sous-titres et son son.
+- Quand une vidéo est déplacée ou renommée, ses documents Word et PDF la suivent, comme ses sous-titres et son audio.
 - La colonne « État » s'appelle « Vidéo » (« Audio » ou « Fichier » selon la liste).
 
 ## 4.21.0

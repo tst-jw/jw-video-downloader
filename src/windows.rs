@@ -344,7 +344,7 @@ impl App {
             panel::strong(ui, stem.rsplit_once(" (").map_or(stem.as_str(), |x| x.0));
             let mut facts: Vec<String> = path.metadata().map(|m| size_text(m.len())).into_iter().collect();
             if !audio { facts.extend(quality_of(&stem)); }
-            facts.extend(sound::siblings(&path).filter(|x| *x != path).map(|x| tf("son .{0}", &[&x.extension().unwrap_or_default().to_string_lossy()])));
+            facts.extend(sound::siblings(&path).filter(|x| *x != path).map(|x| tf("audio .{0}", &[&x.extension().unwrap_or_default().to_string_lossy()])));
             if let Some(s) = &subtitle { facts.push(tf("sous-titres .{0}", &[&s.extension().unwrap_or_default().to_string_lossy()])); }
             panel::note(ui, facts.join(", "));
             panel::rule(ui);
@@ -354,7 +354,7 @@ impl App {
                 card(ui, "", |ui| {
                     if let Some(x) = &beside {
                         let ext = x.extension().unwrap_or_default().to_string_lossy().into_owned();
-                        theme::checkbox(ui, &mut with_sound, tf("Supprimer aussi le son (.{0})", &[&ext]));
+                        theme::checkbox(ui, &mut with_sound, tf("Supprimer aussi l'audio (.{0})", &[&ext]));
                     }
                     if has_subtitles { theme::checkbox(ui, &mut subtitles, if generated { t("Supprimer aussi les sous-titres générés") } else { t("Supprimer aussi les sous-titres") }); }
                     if !docs.is_empty() { theme::checkbox(ui, &mut with_docs, tf("Supprimer aussi les documents Word et PDF ({0})", &[&docs.len()])); }
@@ -503,7 +503,7 @@ impl App {
             card(ui, "", |ui| {
                 panel::segments(ui, mode, &[(0, t("Fichiers et sous-titres")), (1, t("Fichiers seuls")), (2, t("Sous-titres seuls"))]);
                 hint(ui, t("« Seuls » : les autres fichiers sont gardés."));
-                if beside { theme::checkbox(ui, with_sound, t("Supprimer aussi le son des vidéos")); }
+                if beside { theme::checkbox(ui, with_sound, t("Supprimer aussi l'audio des vidéos")); }
                 if docs > 0 { theme::checkbox(ui, with_docs, tf("Supprimer aussi les documents Word et PDF ({0})", &[&docs])); }
                 egui::ScrollArea::vertical().max_height(height).min_scrolled_height(height).auto_shrink([false, false]).show_rows(ui, 27.0, list.len(), |ui, range| {
                     ui.spacing_mut().item_spacing.y = 0.0;
