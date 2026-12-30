@@ -15,7 +15,7 @@ impl News {
     /// Les vidéos publiées (ou seulement mises à jour) depuis `days` jours : leurs numéros dans la liste.
     pub(crate) fn shown(&self, days: i64, updated_only: bool) -> Vec<usize> {
         let cutoff = days_ago(days);
-        let keep = |m: &Media| if updated_only { m.updated().map_or(false, |d| d >= cutoff) } else { m.published.get(..10).map_or(false, |d| d >= cutoff.as_str()) };
+        let keep = |m: &Media| if updated_only { m.updated().map_or(false, |d| d >= cutoff) } else { m.news_date().get(..10).map_or(false, |d| d >= cutoff.as_str()) };
         (0..self.list.len()).filter(|&i| keep(&self.list[i].0)).collect()
     }
 }
@@ -484,7 +484,12 @@ impl App {
                     let cutoff = days_ago(30);
                     // Publiées ou mises à jour ces 30 derniers jours.
                     let mut list = c.ordered(|m| m.published.get(..10).map_or(false, |d| d >= cutoff.as_str()) || m.updated().map_or(false, |d| d >= cutoff));
-                    list.sort_by(|a, b| b.0.published.cmp(&a.0.published));
+                    status(t("Lecture des revues et des livres lus…").into());
+                    let (recorded, new) = publications::news(&s.langue, &catalog::data_dir(), &cutoff, &days_ago(0));
+                    list.extend(recorded.into_iter().map(|m| { let path = m.place.clone(); (m, path) }));
+                    let since_visit = since_visit + new;
+                    // Tri stable : les pistes d'une même publication restent dans l'ordre.
+                    list.sort_by(|a, b| b.0.news_date().cmp(a.0.news_date()));
                     let updated = publications::add_present(&mut c, &s).and_then(|()| verify::check(&s, &c, false, &cancel, &status))
                         .ok().filter(|r| !r.rows.is_empty());
                     send(Msg::News(list, updated, since_visit));

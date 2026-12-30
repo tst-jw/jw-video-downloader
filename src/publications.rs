@@ -257,6 +257,105 @@ fn from_code(code: &str, lang: &str) -> Option<(String, String)> {
     (!name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')).then(|| (name.to_string(), issue.to_string()))
 }
 
+/// Au-delà, un numéro ne peut plus être une parution récente : sa date de couverture précède de peu sa mise en ligne.
+const RECENT_MONTHS: u32 = 6;
+
+/// « 2026-12-30 » ou « 202612 » -> rang du mois.
+fn month_rank(date: &str) -> u32 {
+    let digits: String = date.chars().filter(char::is_ascii_digit).take(6).collect();
+    let n: u32 = digits.parse().unwrap_or(0);
+    n / 100 * 12 + n % 100
+}
+
+/// Ce qui a déjà été vu : identifiant -> jour de la première fois (vide : déjà là à la première recherche).
+type Seen = BTreeMap<String, String>;
+
+fn read_seen(file: &Path) -> Option<Seen> {
+    Some(std::fs::read_to_string(file).ok()?.lines().filter_map(|l| l.split_once('\t').map(|(a, b)| (a.into(), b.into()))).collect())
+}
+
+fn write_seen(file: &Path, seen: &Seen) {
+    if let Some(dir) = file.parent() { let _ = std::fs::create_dir_all(dir); }
+    let _ = std::fs::write(file, seen.iter().map(|(a, b)| format!("{a}\t{b}\r\n")).collect::<String>());
+}
+
+/// Note ce qui n'avait pas encore été vu et le rend ; la première fois, tout est noté sans rien annoncer.
+fn note_new(seen: Option<Seen>, ids: &[String], today: &str) -> (Seen, Vec<String>) {
+    let first = seen.is_none();
+    let mut seen = seen.unwrap_or_default();
+    let mut new = Vec::new();
+    for id in ids {
+        if seen.contains_key(id) { continue; }
+        seen.insert(id.clone(), if first { String::new() } else { today.into() });
+        if !first { new.push(id.clone()); }
+    }
+    (seen, new)
+}
+
+/// Les livres ajoutés ces 30 derniers jours (depuis `cutoff`), vus pour la première fois par « Nouveautés » :
+/// (enregistrements, combien sont nouveaux depuis la dernière visite).
+fn new_books(lang: &str, data: &Path, cutoff: &str, today: &str) -> Result<(Vec<Media>, usize), String> {
+    let codes: Vec<String> = books(lang)?.into_iter().map(|x| x.0).collect();
+    // Une liste vide : la page n'a pas été comprise, rien n'est noté.
+    if codes.is_empty() { return Ok(Default::default()); }
+    let file = data.join(format!("livres-connus-{lang}.txt"));
+    let (mut seen, new) = note_new(read_seen(&file), &codes, today);
+    let (mut out, mut count) = (Vec::new(), 0);
+    for code in codes {
+        let Some(day) = seen.get(&code).filter(|d| d.as_str() >= cutoff).cloned() else { continue };
+        match publication(lang, &code, "") {
+            Ok(list) if !list.is_empty() => {
+                if new.contains(&code) { count += list.len(); }
+                out.extend(list.into_iter().map(|mut m| { m.released = day.clone(); m }));
+            }
+            // Illisible cette fois : il sera annoncé à la prochaine recherche.
+            _ => if new.contains(&code) { seen.remove(&code); },
+        }
+    }
+    write_seen(&file, &seen);
+    Ok((out, count))
+}
+
+/// Jour de mise en ligne d'un numéro : la date médiane de ses fichiers. Quelques-uns sont prêts plus tôt,
+/// d'autres sont corrigés plus tard.
+fn release_day(list: &[Media]) -> Option<String> {
+    let mut days: Vec<&str> = list.iter().filter_map(|m| m.files.first()?.modified.get(..10)).collect();
+    days.sort();
+    days.get(days.len() / 2).map(|d| d.to_string())
+}
+
+/// Les numéros des revues mis en ligne depuis `cutoff`, d'après la date de leurs fichiers.
+fn new_magazines(lang: &str, data: &Path, cutoff: &str, today: &str) -> Result<(Vec<Media>, usize), String> {
+    let oldest = month_rank(today).saturating_sub(RECENT_MONTHS);
+    let issues: Vec<(String, String)> = audio_links(&library(lang, MAGAZINES_DOC)?).into_iter()
+        .filter(|x| !x.1.is_empty() && month_rank(&x.1) >= oldest).collect();
+    let lists = parallel(&issues, |x| publication(lang, &x.0, &x.1))?;
+    let (mut out, mut ids) = (Vec::new(), Vec::new());
+    for ((code, issue), list) in issues.iter().zip(lists) {
+        let Some(day) = release_day(&list) else { continue };
+        if day.as_str() < cutoff { continue; }
+        ids.push(format!("{code} {issue}"));
+        out.push((format!("{code} {issue}"), list.into_iter().map(|mut m| { m.released = day.clone(); m }).collect::<Vec<_>>()));
+    }
+    if issues.is_empty() { return Ok(Default::default()); }
+    let file = data.join(format!("revues-connues-{lang}.txt"));
+    let (seen, new) = note_new(read_seen(&file), &ids, today);
+    write_seen(&file, &seen);
+    let count = out.iter().filter(|x| new.contains(&x.0)).map(|x| x.1.len()).sum();
+    Ok((out.into_iter().flat_map(|x| x.1).collect(), count))
+}
+
+/// Pour « Nouveautés » : les revues parues et les livres ajoutés récemment, et le nombre de fichiers nouveaux
+/// depuis la dernière visite. Une bibliothèque de jw.org illisible est seulement laissée de côté.
+pub fn news(lang: &str, data: &Path, cutoff: &str, today: &str) -> (Vec<Media>, usize) {
+    let mut out: (Vec<Media>, usize) = Default::default();
+    for (list, count) in [new_magazines(lang, data, cutoff, today), new_books(lang, data, cutoff, today)].into_iter().flatten() {
+        out.0.extend(list);
+        out.1 += count;
+    }
+    out
+}
+
 /// Ajoute au catalogue les publications dont un fichier est dans le dossier : l'analyse, le contrôle et
 /// l'export les reconnaissent alors comme les autres audios. Les autres publications ne sont pas lues.
 pub fn add_present(c: &mut Catalog, s: &Settings) -> Result<(), String> {
@@ -293,6 +392,34 @@ mod tests {
         assert_eq!(got("lff_e_01"), None);
         assert_eq!(got("jwb-142_f_04"), Some("jwb-142/".into()));
         assert_eq!(got("ma chanson"), None);
+    }
+    #[test]
+    fn seen() {
+        let ids = |x: &[&str]| x.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        let (seen, new) = note_new(None, &ids(&["a", "b"]), "2026-12-30");
+        assert!(new.is_empty() && seen["a"].is_empty());
+        let (seen, new) = note_new(Some(seen), &ids(&["a", "b", "c"]), "2027-01-02");
+        assert_eq!((new, seen["c"].as_str()), (ids(&["c"]), "2027-01-02"));
+        assert_eq!(month_rank("2027-01-02") - month_rank("202612"), 1);
+    }
+    #[test]
+    #[ignore = "réseau"]
+    fn live_news() {
+        let dir = std::env::temp_dir().join(format!("jw-news-{}", std::process::id()));
+        let today = crate::extras::days_ago(0);
+        let cutoff = crate::extras::days_ago(30);
+        let show = |l: &[Media]| l.iter().map(|m| (m.released.clone(), m.place.join(", "))).collect::<std::collections::BTreeSet<_>>();
+        let (first, count) = news("F", &dir, &cutoff, &today);
+        println!("{} {count} {:?}", first.len(), show(&first));
+        assert!(count == 0 && !first.is_empty() && first.iter().all(|m| m.published.len() == 10));
+        // Un livre absent du registre est annoncé comme nouveau.
+        let file = dir.join("livres-connus-F.txt");
+        let mut seen = read_seen(&file).unwrap();
+        seen.remove("lff").unwrap();
+        write_seen(&file, &seen);
+        let (second, count) = news("F", &dir, &cutoff, &today);
+        assert!(count > 50 && second.len() == first.len() + count);
+        std::fs::remove_dir_all(dir).unwrap();
     }
     #[test]
     fn html() {

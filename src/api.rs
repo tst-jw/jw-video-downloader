@@ -59,6 +59,8 @@ pub struct Media {
     #[serde(default)] pub images: serde_json::Value,
     /// Publication lue : [dossier, sous-dossier] où la ranger. Vide pour tout le reste.
     #[serde(skip)] pub place: Vec<String>,
+    /// Publication lue annoncée par « Nouveautés » : jour de sa mise en ligne (ou de sa découverte).
+    #[serde(skip)] pub released: String,
 }
 
 impl Media {
@@ -66,6 +68,8 @@ impl Media {
     pub fn is_audio(&self) -> bool {
         self.files.iter().any(|f| f.mimetype.starts_with("audio/")) && !self.files.iter().any(|f| f.mimetype.starts_with("video/"))
     }
+    /// La date montrée par « Nouveautés ».
+    pub fn news_date(&self) -> &str { if self.released.is_empty() { &self.published } else { &self.released } }
     /// Adresse d'une image, carrée de préférence (pochette des MP3).
     pub fn image(&self) -> String {
         ["sqr", "lsr", "lss", "wss"].iter().flat_map(|shape| ["lg", "xl", "md"].iter().map(move |size| (shape, size)))

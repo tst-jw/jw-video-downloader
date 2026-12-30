@@ -645,7 +645,7 @@ impl App {
                     }).body(|body| {
                         body.rows(42.0, shown.len(), |mut line| {
                             let (m, path) = &news.list[shown[line.index()]];
-                            line.col(|ui| { if m.published.len() >= 10 { ui.label(api::fr_date(&m.published)); } });
+                            line.col(|ui| { if m.news_date().len() >= 10 { ui.label(api::fr_date(m.news_date())); } });
                             line.col(|ui| { if let Some(d) = m.updated() { ui.label(api::fr_date(&d)); } });
                             line.col(|ui| { ui.label(if m.is_audio() { t("Audio") } else { t("Vidéo") }); });
                             line.col(|ui| {

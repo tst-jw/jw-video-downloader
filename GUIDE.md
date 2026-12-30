@@ -201,7 +201,7 @@ Sous **Audio**, trois branches proposent les publications enregistrées en MP3 :
 - **Livres** : les livres qui ont un enregistrement dans la langue choisie.
 - **Revues** : La Tour de Garde et Réveillez-vous !, année par année (depuis 2011).
 
-Elles sont lues sur jw.org seulement quand vous les ouvrez : la première ouverture de **Livres** ou de **Revues** demande quelques secondes, et une branche n'a sa couleur qu'après avoir été ouverte. La recherche dans tout le catalogue, **Nouveautés** et « Tout déplier » ne les lisent pas. **Tout cocher** ne les prend qu'avec le réglage ci-dessus, et c'est alors très volumineux.
+Elles sont lues sur jw.org seulement quand vous les ouvrez : la première ouverture de **Livres** ou de **Revues** demande quelques secondes, et une branche n'a sa couleur qu'après avoir été ouverte. La recherche dans tout le catalogue et « Tout déplier » ne les lisent pas ; **Nouveautés** annonce les parutions récentes. **Tout cocher** ne les prend qu'avec le réglage ci-dessus, et c'est alors très volumineux.
 
 Les fichiers vont dans **Audio**, sous le nom du livre (pour la Bible : « Bible » et le livre ; pour une revue : son nom et l'année), selon le rangement choisi. Leur nom garde toujours le nom d'origine entre parenthèses : c'est lui qui permet à l'analyse, au contrôle et à l'export de les reconnaître.
 
@@ -244,6 +244,7 @@ Un lien qui contient « wtlocale » change aussi la langue.
 Cette fonction vous montre ce qui vient d'être publié sur jw.org.
 
 - **Cliquez sur Nouveautés** (**Ctrl+N**), ou ouvrez **Outils › Nouveautés**. Vidéos et audios y sont réunis, avec une colonne **Type**.
+- **Les publications lues** y figurent aussi : les numéros de revues mis en ligne ces 30 derniers jours, et les livres ajoutés à la liste de jw.org depuis votre dernière visite (la toute première recherche note les livres existants sans les annoncer). La recherche dure quelques secondes de plus.
 - **Choisissez ce que vous voulez voir** : **Nouvelles** (publications) ou **Mises à jour** (fichiers remplacés par jw.org).
 - **Choisissez la période**, dans le panneau bleu : Dernier jour, 7, 15 ou 30 derniers jours. Le nombre est affiché à droite.
 - La liste est classée par date de publication.
