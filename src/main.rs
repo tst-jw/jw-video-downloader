@@ -94,6 +94,8 @@ struct Row { m: Media, path: Vec<String>, checked: bool, selected: bool, found: 
 impl Row {
     /// La vidéo (ou l'audio de jw.org) elle-même, pas un son seul.
     fn file(&self) -> Option<&std::path::Path> { self.found.as_deref().filter(|p| self.m.is_audio() || !sound::is_sound(p)) }
+    /// Ce que le réglage demande est déjà sur le disque.
+    fn complete(&self, s: &Settings) -> bool { plan::complete(s, self.m.is_audio(), self.file().is_some(), self.sound.is_some()) }
 }
 
 struct App {

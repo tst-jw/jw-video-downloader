@@ -77,7 +77,7 @@ impl TreeData {
         self.media.iter().filter_map(|(k, m)| {
             let f = m.pick(&s.qualite, s.sous_titres)?;
             let (file, sound) = present::locate(index, m, f);
-            Some((k.clone(), (f.filesize, file.is_some() || sound.is_some())))
+            Some((k.clone(), (f.filesize, crate::plan::complete(s, m.is_audio(), file.is_some(), sound.is_some()))))
         }).collect()
     }
 

@@ -1,6 +1,7 @@
 # Historique
 
 ## 4.22.0
+- Un audio seul ne fait plus passer la vidéo pour présente : l'arbre, la liste et les téléchargements suivent « Ce que je garde » (Vidéo, Audio seul, les deux).
 - Les fichiers de son s'appellent « audio » partout : colonne « Audio », « Audio seul », « Vidéo + audio ».
 - Un clic sur « Présente » ouvre la vidéo (« Présent » : l'audio). La pastille « Téléchargés » des sous-titres est verte, plus lisible.
 - « Sous-titres seuls » : récupérer uniquement les sous-titres, avec le document Word et sa mise en page.

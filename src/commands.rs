@@ -178,7 +178,7 @@ impl App {
                 let r = &self.rows[i];
                 // Sous-titres seuls : avec « Document Word », il peut rester à le créer.
                 if self.s.subs_only() { return r.m.is_audio() || (r.sub.is_some() && !self.s.st_word); }
-                let want = plan::Want { explicit: true, ..plan::Want::settings(&self.s) };
+                let want = plan::Want::settings(&self.s);
                 want.missing(r.file().is_some(), r.sound.is_some(), r.m.is_audio()) == (false, false)
             }),
             no_sound: s.iter().filter(|&&i| !self.rows[i].m.is_audio() && self.rows[i].sound.is_none()).count(),
@@ -279,7 +279,8 @@ impl App {
             UncheckList => for r in self.rows.iter_mut().filter(|r| shown(r)) { r.checked = false; },
             CheckMissing => {
                 let (q, subs) = (self.s.qualite.clone(), self.s.sous_titres);
-                for r in self.rows.iter_mut().filter(|r| shown(r)) { r.checked = r.found.is_none() && r.m.pick(&q, subs).is_some(); }
+                let s = self.s.clone();
+                for r in self.rows.iter_mut().filter(|r| shown(r)) { r.checked = !r.complete(&s) && r.m.pick(&q, subs).is_some(); }
             }
             ShowSelection => self.show_selection(),
             SelectRows => for r in self.rows.iter_mut() { r.selected = shown(r); },
@@ -305,7 +306,7 @@ impl App {
             }
             DownloadSel | DownloadSound => if idle {
                 let videos = sel.iter().map(|&i| (self.rows[i].m.clone(), self.rows[i].path.clone())).filter(|v| c == DownloadSel || !v.0.is_audio()).collect();
-                let want = if c == DownloadSel { plan::Want { explicit: true, ..plan::Want::settings(&self.s) } } else { plan::Want::SOUND };
+                let want = if c == DownloadSel { plan::Want::settings(&self.s) } else { plan::Want::SOUND };
                 let jobs = plan::jobs_for(&self.s, videos, want);
                 self.planned(jobs);
             },

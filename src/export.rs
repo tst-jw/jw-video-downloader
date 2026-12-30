@@ -65,16 +65,18 @@ pub fn from_media(s: &Settings, videos: &[(Media, Vec<String>)], filter: Filter)
     videos.iter().filter_map(|(m, path)| {
         let f = m.pick(&s.qualite, s.sous_titres)?;
         let (video, sound) = present::locate(&index, m, f);
+        let complete = crate::plan::complete(s, m.is_audio(), video.is_some(), sound.is_some());
+        let has_video = video.is_some();
         let found = video.or(sound);
         // Des sous-titres téléchargés sans la vidéo.
         let alone = found.is_none().then(|| index.subtitle(&f.url, Path::new(&names::target_name(m, f, &s.regles)))).flatten().is_some();
         let found = found.as_deref();
-        if (filter == Filter::Present && found.is_none()) || (filter == Filter::Todo && found.is_some()) { return None; }
+        if (filter == Filter::Present && !complete) || (filter == Filter::Todo && complete) { return None; }
         let available = m.files.iter().any(|f| f.subtitles.as_ref().map_or(false, |x| !x.url.is_empty()));
         Some(Entry {
             title: m.title.clone(), group: path.join(", "), duration: clock(m.duration), published: date(&m.published),
             file: names::target_name(m, f, &s.regles), size: f.filesize,
-            status: if found.is_some() { "Présente" } else { "À télécharger" },
+            status: if has_video { "Présente" } else if complete { "Absente" } else { "À télécharger" },
             subs: if alone && !m.is_audio() { t("Téléchargés") } else { subs_state(found, available) }, url: f.url.clone(),
             speaker: speaker(&m.title).into(), script: (!m.is_audio()).then_some(available), page: page(&s.langue, m),
         })
@@ -177,7 +179,7 @@ fn html(entries: &[Entry], s: &Settings, description: &str, now: &str) -> String
 .meta{{color:#555}}.box{{border:1px solid #cfd8e3;background:#f5f8fb;padding:8px 12px;margin:10px 0}}.toc{{columns:2}}\
 .sec{{font-size:11pt;background:#e8eef5;color:#1f3a5f;padding:4px 8px}}tbody.first{{break-inside:avoid;page-break-inside:avoid}}table{{width:100%;border-collapse:collapse}}\
 th,td{{text-align:left;padding:2px 6px;border-bottom:1px solid #ddd;vertical-align:top}}th{{background:#f4f4f4}}tr{{page-break-inside:avoid}}\
-.ok{{color:#008000}}.todo{{color:#8b0000}}</style></head><body>", esc(title));
+.ok{{color:#008000}}.todo{{color:#8b0000}}.no{{color:#5b6675}}</style></head><body>", esc(title));
     if s.pdf_titre { h.push_str(&format!("<h1>{}</h1>", esc(title))); }
     let mut meta = Vec::new();
     if s.pdf_date { meta.push(tf("Exportée le {0}", &[&now])); }
@@ -188,7 +190,7 @@ th,td{{text-align:left;padding:2px 6px;border-bottom:1px solid #ddd;vertical-ali
     if s.pdf_resume {
         let total: u64 = entries.iter().map(|e| e.size).sum();
         h.push_str(&format!("<div class=\"box\"><b>{}</b> {} · <b>{}</b>", entries.len(), t("fichier(s)"), size_text(total)));
-        for st in ["Présente", "À télécharger", "Différente", "Retirée de jw.org", "Non reconnue"] {
+        for st in ["Présente", "Absente", "À télécharger", "Différente", "Retirée de jw.org", "Non reconnue"] {
             let n = entries.iter().filter(|e| e.status == st).count();
             if n > 0 { h.push_str(&format!(" &nbsp; {} : <b>{n}</b>", t(st))); }
         }
@@ -212,7 +214,7 @@ th,td{{text-align:left;padding:2px 6px;border-bottom:1px solid #ddd;vertical-ali
         for (n, e) in items.iter().enumerate() {
             if n == 1 { h.push_str("</tbody><tbody>"); }
             h.push_str(&format!("<tr><td>{}</td>", esc(&e.title)));
-            let class = if e.status == "Présente" { "ok" } else { "todo" };
+            let class = match e.status { "Présente" => "ok", "Absente" => "no", _ => "todo" };
             h.push_str(&format!("<td>{}</td><td>{}</td><td>{}</td><td class=\"{class}\">{}</td><td>{}</td>",
                 e.duration, size_text(e.size), e.published, t(shown_status(e)), t(e.subs)));
             if !s.export_groupe { h.push_str(&format!("<td>{}</td>", esc(&e.group))); }

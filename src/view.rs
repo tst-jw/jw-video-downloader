@@ -23,7 +23,7 @@ fn short(m: &api::Media, lang: &str) -> String {
 }
 
 fn file_name(r: &Row, s: &crate::settings::Settings) -> String {
-    match &r.found {
+    match r.file() {
         Some(p) => p.file_name().map_or(String::new(), |n| n.to_string_lossy().into_owned()),
         None => r.m.pick(&s.qualite, s.sous_titres).map_or(String::new(), |f| crate::names::target_name(&r.m, f, &s.regles)),
     }
@@ -241,7 +241,10 @@ impl App {
             Some(&(size, here)) => if here { 0 } else { size },
             // Hors des catégories (lien collé) : lue dans la vidéo elle-même.
             None => self.chosen.get(*k).and_then(|v| Some((&v.0, v.0.pick(&self.s.qualite, self.s.sous_titres)?)))
-                .map_or(0, |(m, f)| if crate::present::locate(&self.index, m, f) == (None, None) { f.filesize } else { 0 }),
+                .map_or(0, |(m, f)| {
+                    let (video, sound) = crate::present::locate(&self.index, m, f);
+                    if crate::plan::complete(&self.s, m.is_audio(), video.is_some(), sound.is_some()) { 0 } else { f.filesize }
+                }),
         }).sum();
         // Sous-titres seuls : la taille des vidéos ne compte pas.
         (set.len(), if self.s.subs_only() { 0 } else { bytes }, picks.len())
@@ -292,7 +295,7 @@ impl App {
         let s = &self.s;
         match column {
             0 => self.rows.sort_by_cached_key(|r| api::natural_key(&r.m.title)),
-            2 => self.rows.sort_by_key(|r| (r.size == 0, r.found.is_none())),
+            2 => self.rows.sort_by_key(|r| (r.size == 0, r.file().is_none(), !r.complete(s))),
             3 => self.rows.sort_by_key(|r| sound_state(r)),
             4 => self.rows.sort_by_key(|r| r.subs),
             5 => self.rows.sort_by(|x, y| x.m.duration.total_cmp(&y.m.duration)),
@@ -531,9 +534,9 @@ impl App {
                     line.set_selected(r.selected);
                     line.col(|ui| { theme::checkbox(ui, &mut r.checked, "").on_hover_text(t("Cochée : sera téléchargée avec « Télécharger la sélection »")); });
                     line.col(|ui| cell(ui, false, |ui| {
-                        // Vidéo présente : titre en bleu nuit, un clic l'ouvre.
-                        if let Some(p) = &r.found {
-                            let tip = if r.file().is_some() && !r.m.is_audio() { "Ouvrir la vidéo" } else { "Écouter" };
+                        // Vidéo présente : titre en bleu nuit, un clic l'ouvre. Un audio seul ne l'ouvre pas.
+                        if let Some(p) = r.file() {
+                            let tip = if !r.m.is_audio() { "Ouvrir la vidéo" } else { "Écouter" };
                             let response = theme::link(ui, &r.m.title).on_hover_text(t(tip));
                             if response.clicked() { extras::open(p); }
                             if response.secondary_clicked() { hit = Some((index, false, false, true, false)); }
@@ -553,8 +556,8 @@ impl App {
                             let tip = if r.m.is_audio() { t("Déjà dans votre dossier. Cliquer pour l'écouter.") } else { t("Déjà dans votre dossier. Cliquer pour ouvrir la vidéo.") };
                             if theme::pill(ui, here, Tone::Green, true).on_hover_text(tip).clicked() { extras::open(p); }
                         }
-                        // Seul le son est là : pas de vidéo à ouvrir.
-                        else if r.found.is_some() { theme::pill(ui, here, Tone::Green, false).on_hover_text(t("Déjà dans votre dossier")); }
+                        // L'audio est là et le réglage ne demande que lui.
+                        else if r.complete(s) { theme::pill(ui, t("Absente"), Tone::Muted, false).on_hover_text(t("Seul l'audio est gardé, comme le demande le réglage « Audio seul ».")); }
                         else { theme::pill(ui, t("À télécharger"), Tone::Red, false).on_hover_text(t("Pas encore dans votre dossier")); }
                     }));
                     if !audio { line.col(|ui| cell(ui, false, |ui| {
@@ -624,7 +627,7 @@ impl App {
                 for r in &mut self.rows { r.selected = false; }
                 self.rows[row].selected = true;
                 self.anchor = Some(row);
-                if double { if let Some(p) = &self.rows[row].found { extras::open(p); } }
+                if double { if let Some(p) = self.rows[row].file() { extras::open(p); } }
             }
         }
         self.ui.cmds.extend(cmds);

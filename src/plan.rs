@@ -74,27 +74,32 @@ pub fn collect(s: &Settings, picks: Vec<Pick>, chosen: Vec<(Media, Vec<String>)>
 pub struct Want {
     pub video: bool,
     pub sound: bool,
-    /// Demandé ligne par ligne (clic droit) : la vidéo d'un son seul est alors téléchargée aussi.
-    pub explicit: bool,
     /// Les sous-titres seuls, sans la vidéo ni le son.
     pub subs: bool,
 }
 
 impl Want {
     /// D'après le réglage « Son ».
-    pub fn settings(s: &Settings) -> Self { let subs = s.subs_only(); Want { video: !subs && s.son != "son", sound: !subs && s.son != "video", explicit: false, subs } }
+    pub fn settings(s: &Settings) -> Self { let subs = s.subs_only(); Want { video: !subs && s.son != "son", sound: !subs && s.son != "video", subs } }
     /// « Télécharger le son seul ».
-    pub const SOUND: Want = Want { video: false, sound: true, explicit: true, subs: false };
+    pub const SOUND: Want = Want { video: false, sound: true, subs: false };
     /// « Télécharger les sous-titres ».
-    pub const SUBS: Want = Want { video: false, sound: false, explicit: true, subs: true };
+    pub const SUBS: Want = Want { video: false, sound: false, subs: true };
 
     /// Ce qui manque : (la vidéo, le son).
     pub fn missing(self, video: bool, sound: bool, audio: bool) -> (bool, bool) {
         // Un audio est un fichier à lui seul.
         if audio { return (!video, false); }
-        // Sans demande précise, un son seul compte comme téléchargé quand le réglage est « Vidéo ».
-        (self.video && !video && !(sound && !self.sound && !self.explicit), self.sound && !sound)
+        // Un audio seul ne remplace jamais la vidéo ; il n'est pas refait quand on la télécharge.
+        (self.video && !video, self.sound && !sound)
     }
+}
+
+/// Ce que le réglage « Ce que je garde » demande est déjà là : c'est ce que montrent l'arbre, les
+/// compteurs, la liste et l'export. `audio` : un audio de jw.org, qui n'est qu'un fichier.
+pub fn complete(s: &Settings, audio: bool, video: bool, sound: bool) -> bool {
+    if audio { return video; }
+    match s.son.as_str() { "son" => sound, "les_deux" => video && sound, _ => video }
 }
 
 pub fn jobs(s: &Settings, videos: Vec<(Media, Vec<String>)>) -> Vec<Job> { jobs_for(s, videos, Want::settings(s)) }
@@ -181,6 +186,17 @@ pub fn missing_subs(s: &Settings, c: &Catalog) -> Subs {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn sound_alone_is_not_the_video() {
+        let with = |son: &str| Settings { son: son.into(), ..Default::default() };
+        for (son, only_sound, only_video) in [("video", false, true), ("son", true, false), ("les_deux", false, false), ("soustitres", false, true)] {
+            assert_eq!(complete(&with(son), false, false, true), only_sound, "{son}");
+            assert_eq!(complete(&with(son), false, true, false), only_video, "{son}");
+        }
+        // Réglage « Vidéo » : la vidéo est téléchargée, l'audio déjà là n'est pas refait.
+        assert_eq!(Want::settings(&with("video")).missing(false, true, false), (true, false));
+        assert_eq!(Want::settings(&with("son")).missing(false, true, false), (false, false));
+    }
     #[test]
     fn subtitles_alone() {
         let dir = std::env::temp_dir().join(format!("jw-alone-{}", std::process::id()));

@@ -124,7 +124,7 @@ Si la vidéo est présente sur votre ordinateur, il ajoute : **Générer les sou
 
 ## 🎨 | Couleurs et colonnes
 
-Dans l'arbre, la petite barre à droite de chaque nom montre d'un coup d'œil ce que vous avez déjà : plus elle est remplie, plus vous avez de vidéos. Le compteur donne les chiffres : « 13 / 20 » veut dire 13 fichiers téléchargés sur 20. Une vidéo dont vous n'avez que l'audio compte comme téléchargée.
+Dans l'arbre, la petite barre à droite de chaque nom montre d'un coup d'œil ce que vous avez déjà : plus elle est remplie, plus vous avez de vidéos. Le compteur donne les chiffres : « 13 / 20 » veut dire 13 fichiers téléchargés sur 20. Ce qui compte suit **Ce que je garde** : la vidéo, l'audio (**Audio seul**) ou les deux (**Vidéo + audio**).
 
 - **Rouge** : rien n'est téléchargé.
 - **Orange** : une partie seulement.
@@ -136,7 +136,7 @@ Passez la souris sur une catégorie : une bulle donne les chiffres, par exemple 
 
 - **Titre** : en bleu et en gras si la vidéo est présente. **Cliquez dessus** pour l'ouvrir.
 - **Lien** : un globe qui ouvre la page de la vidéo ou de l'audio sur jw.org. Passez la souris dessus pour voir l'adresse. Pour les publications lues, la page est celle du chapitre de la Bible, du chapitre du livre ou de l'article.
-- **Vidéo** : une pastille verte « Présente » (un lien qui ouvre la vidéo, ou l'audio dans une liste d'audios) ou rouge « À télécharger ». Dans une liste d'audios, la colonne s'appelle **Audio** ; dans une liste qui mélange les deux, **Fichier**.
+- **Vidéo** : une pastille verte « Présente » (un lien qui ouvre la vidéo, ou l'audio dans une liste d'audios) ou rouge « À télécharger ». Une vidéo dont vous n'avez que l'audio n'est pas présente : son titre n'ouvre rien, et l'audio s'ouvre dans la colonne **Audio** ; avec **Audio seul**, la pastille est grise, « Absente ». Dans une liste d'audios, la colonne s'appelle **Audio** ; dans une liste qui mélange les deux, **Fichier**.
 - **Audio** : « **Téléchargé** » en vert (le MP3 publié par jw.org) ou « **Généré** » en violet (tiré de la vidéo par l'application). Vide s'il n'y a pas d'audio à part. L'audio tiré d'une vidéo reste à côté d'elle, dans le dossier **Vidéo** : la branche **Audio** de l'arbre et son dossier sont ceux des audios de jw.org.
 - **Sous-titres** : une pastille « Téléchargés » en vert (un lien qui ouvre le fichier), « **Générés** » en **violet** (créés par Whisper sur votre PC, un lien qui ouvre le fichier), « Disponibles » ou « Aucun ».
 - **Durée**, **Taille**, **Qualité**, **Publiée le** et **Mise à jour le** (la date où jw.org a remplacé la vidéo ; vide si elle n'a jamais été remplacée).
@@ -197,7 +197,7 @@ Choisissez le **format de l'audio** : **MP3** (lu partout) ou **M4A** (l'audio d
 
 ### Audio seul, puis la vidéo
 
-Une vidéo dont vous n'avez que l'audio compte comme **téléchargée** : « Télécharger la sélection » ne la reprend pas. Pour obtenir aussi la vidéo, faites un **clic droit › Télécharger** sur elle, avec « Ce que je garde » sur **Vidéo** ou **Vidéo + son**.
+Avec « Ce que je garde » sur **Vidéo**, une vidéo dont vous n'avez que l'audio reste **à télécharger** : la télécharger prend la vidéo, sans refaire l'audio. Avec **Audio seul**, l'audio suffit et rien n'est repris.
 
 ### Les audios de jw.org
 
