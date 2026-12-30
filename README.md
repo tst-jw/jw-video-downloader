@@ -64,14 +64,14 @@ Rien n'est renommé ni déplacé sans votre accord.
 | 🗂️ **Rangement et noms propres** | Un dossier par langue, des sous-dossiers par catégorie, des noms de fichiers lisibles. Les règles se règlent avec un aperçu. |
 | 🔍 **Analyse de votre dossier** | L'application reconnaît les vidéos déjà présentes, même renommées, et propose de les renommer, les déplacer ou mettre les doublons de côté. Les vidéos mises à part (remplacées, retirées, doublons, non reconnues, hors catalogue) sont aussi vérifiées et renommées, et celles publiées hors des catégories vont dans « _Hors catalogue ». |
 | 🛡️ **Contrôle de vos fichiers** | Repère les vidéos abîmées, mises à jour (avec la date de mise à jour) ou retirées de jw.org. |
-| 💬 **Sous-titres** | En fichier séparé .srt ou .vtt, avec le même nom que la vidéo. Clic droit sur une vidéo pour récupérer les siens seulement. Conversion en document Word ou PDF. |
+| 💬 **Sous-titres** | En fichier séparé .srt ou .vtt, avec le même nom que la vidéo. Clic droit sur une vidéo pour récupérer les siens seulement, ou réglage « Sous-titres seuls » pour ne pas télécharger la vidéo. Conversion en document Word ou PDF. |
 | 🎙️ **Sous-titres automatiques** | Pour une vidéo sans sous-titres, ou n'importe quel fichier de votre disque (Outils › Transcription d'une vidéo…) : [Whisper](https://github.com/openai/whisper) (OpenAI, via [whisper.cpp](https://github.com/ggml-org/whisper.cpp)) tourne sur votre PC, rien n'est envoyé sur internet. Trois modèles au choix, et une puissance réglable pour les petits PC. |
 | 🎵 **Son des vidéos** | Gardez la vidéo, la vidéo et le son, ou le son seul, en MP3 ou M4A. |
 | 🎶 **Audios de jw.org** | La musique, les autres audios et les publications lues (Bible, livres, revues), dans une branche « Audio » de l'arbre. |
 | 📝 **Mise en page des transcriptions** | Vos scripts Word avec une mise en page prête ou la vôtre. |
-| 🆕 **Nouveautés** | Affiche les vidéos et les audios parus ou mises à jour sur le dernier jour, 7, 15 ou 30 jours. |
+| 🆕 **Nouveautés** | Affiche les vidéos et les audios parus ou mis à jour sur le dernier jour, 7, 15 ou 30 jours. |
 | 🔗 **Liens et recherche** | Collez un lien jw.org (vidéo, catégorie, article) ou cherchez dans tout le catalogue. |
-| 📄 **Exports PDF et Excel** | Une liste de vos vidéos, dans l'ordre de jw.org. |
+| 📄 **Exports PDF et Excel** | Une liste de vos vidéos, dans l'ordre de jw.org. L'Excel contient l'orateur, le script et le lien jw.org, et peut ne reprendre que votre sélection. |
 
 ## 🛟 Rien ne se fait sans vous
 
@@ -177,7 +177,7 @@ Vous pouvez télécharger toutes les vidéos de jw.org et les garder sur un disq
 
 Vidéos en français, mesuré le 23 décembre 2026 : 3 297 vidéos sans audiodescription, 4 077 avec. Toutes les vidéos n'existent pas en 1080p ; dans ce cas, la qualité juste en dessous est comptée.
 
-Les audios de jw.org en français demandent en plus environ **9,3 Go** (879 fichiers), dont 3,9 Go pour la musique (mesuré le 30 décembre 2026).
+Les audios de jw.org en français demandent en plus environ **9,3 Go** (879 fichiers), dont 3,9 Go pour la musique (mesuré le 30 décembre 2026), sans compter la Bible, les livres et les revues lus, très volumineux.
 
 ## 🎨 Confort
 
@@ -186,7 +186,7 @@ Les audios de jw.org en français demandent en plus environ **9,3 Go** (879 fich
 | 🌓 **Apparence** | Claire, sombre ou comme votre système. |
 | 🌍 **Sept langues** | <img src="assets/drapeaux/fr.png" height="20" alt="Français" title="Français"> <img src="assets/drapeaux/gb.png" height="20" alt="English" title="English"> <img src="assets/drapeaux/es.png" height="20" alt="Español" title="Español"> <img src="assets/drapeaux/br.png" height="20" alt="Português (Brasil)" title="Português (Brasil)"> <img src="assets/drapeaux/de.png" height="20" alt="Deutsch" title="Deutsch"> <img src="assets/drapeaux/it.png" height="20" alt="Italiano" title="Italiano"> <img src="assets/drapeaux/nl.png" height="20" alt="Nederlands" title="Nederlands"><br>Et des vidéos dans toutes les langues proposées par jw.org. |
 | 🔎 **Recherche rapide** | Filtre avec l'astérisque (« traduc* »), colonnes triables et redimensionnables. |
-| 🖱️ **Clic droit** | Ouvrir, copier ou envoyer un lien, y compris pour JW Library. |
+| 🖱️ **Clic droit** | Ouvrir, copier ou envoyer un lien, y compris pour JW Library. Une colonne « Lien » ouvre aussi la page sur jw.org. |
 | ⌨️ **Raccourcis** | F1 ouvre le Guide, Échap ferme les fenêtres. |
 | 📒 **Journal** | Un seul fichier (CSV, TXT ou HTML), dans le dossier de votre choix. |
 | 🧹 **Ménage** | « Vider le cache » montre la taille de chaque élément avant d'effacer. |

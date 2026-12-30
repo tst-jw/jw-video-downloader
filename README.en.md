@@ -63,14 +63,14 @@ Nothing is renamed or moved without your approval.
 | 🗂️ **Tidy folders and clear names** | One folder per language, subfolders per category, readable file names. The rules come with a preview. |
 | 🔍 **Analysis of your folder** | The app recognises the videos already there, even renamed, and offers to rename them, move them or set duplicates aside. Videos set aside (replaced, removed, duplicates, unrecognised, outside the catalogue) are checked and renamed too, and those published outside the categories go to “_Hors catalogue”. |
 | 🛡️ **File check** | Spots damaged videos, updated ones (with the update date) and those removed from jw.org. |
-| 💬 **Subtitles** | As a separate .srt or .vtt file with the same name as the video. Right-click a video to get only its subtitles. Conversion to Word or PDF. |
+| 💬 **Subtitles** | As a separate .srt or .vtt file with the same name as the video. Right-click a video to get only its subtitles, or choose “Subtitles only” to skip the video. Conversion to Word or PDF. |
 | 🎙️ **Automatic subtitles** | For a video without subtitles, or any file on your disk (Tools › Transcribe a video…): [Whisper](https://github.com/openai/whisper) (OpenAI, through [whisper.cpp](https://github.com/ggml-org/whisper.cpp)) runs on your computer, nothing is sent over the internet. Three models to choose from, and an adjustable load for small computers. |
 | 🎵 **Sound of videos** | Keep the video, the video and its sound, or the sound only, as MP3 or M4A. |
 | 🎶 **jw.org audio** | Music, other recordings and recorded publications (Bible, books, magazines), in an “Audio” branch of the tree. |
 | 📝 **Transcript layouts** | Your Word scripts with a ready-made layout or your own. |
 | 🆕 **What's new** | Shows the videos and audio released or updated in the last day, 7, 15 or 30 days. |
 | 🔗 **Links and search** | Paste a jw.org link (video, category, article) or search the whole catalogue. |
-| 📄 **PDF and Excel export** | A list of your videos, in jw.org order. |
+| 📄 **PDF and Excel export** | A list of your videos, in jw.org order. The Excel file includes the speaker, the script and the jw.org link, and can hold just your selection. |
 
 ## 🛟 Nothing happens without you
 
@@ -174,7 +174,7 @@ You can download every jw.org video and keep them on a drive, in case the intern
 
 French videos, measured on 23 December 2026: 3,297 videos without audio description, 4,077 with. Not every video exists in 1080p; the next quality down is then counted.
 
-French jw.org audio takes about **9.3 GB** more (879 files), of which 3.9 GB is music (measured on 30 December 2026).
+French jw.org audio takes about **9.3 GB** more (879 files), of which 3.9 GB is music (measured on 30 December 2026), not counting the recorded Bible, books and magazines, which are very large.
 
 ## 🎨 Comfort
 
@@ -183,7 +183,7 @@ French jw.org audio takes about **9.3 GB** more (879 files), of which 3.9 GB is 
 | 🌓 **Appearance** | Light, dark or following your system. |
 | 🌍 **Seven languages** | <img src="assets/drapeaux/fr.png" height="20" alt="Français" title="Français"> <img src="assets/drapeaux/gb.png" height="20" alt="English" title="English"> <img src="assets/drapeaux/es.png" height="20" alt="Español" title="Español"> <img src="assets/drapeaux/br.png" height="20" alt="Português (Brasil)" title="Português (Brasil)"> <img src="assets/drapeaux/de.png" height="20" alt="Deutsch" title="Deutsch"> <img src="assets/drapeaux/it.png" height="20" alt="Italiano" title="Italiano"> <img src="assets/drapeaux/nl.png" height="20" alt="Nederlands" title="Nederlands"><br>And videos in every language offered by jw.org. |
 | 🔎 **Quick search** | Filter with the asterisk (“transl*”), sortable and resizable columns. |
-| 🖱️ **Right-click** | Open, copy or send a link, including for JW Library. |
+| 🖱️ **Right-click** | Open, copy or send a link, including for JW Library. A “Link” column also opens the page on jw.org. |
 | ⌨️ **Shortcuts** | F1 opens the guide, Esc closes windows. |
 | 📒 **Log** | A single file (CSV, TXT or HTML), in the folder you choose. |
 | 🧹 **Clean-up** | “Clear the cache” shows the size of each item before erasing. |
