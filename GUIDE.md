@@ -185,7 +185,19 @@ Une vidéo dont vous n'avez que le son compte comme **téléchargée** : « Tél
 
 ### Les audios de jw.org
 
-Dans l'arbre, la branche **Audio** contient deux parties : **Musique** et **Autres audios** (émissions, assemblées, drames). Elles se cochent et se téléchargent comme les vidéos. **Tout cocher** ne les prend que si **Inclure l'audio dans « Tout cocher »** est activé dans **Paramètres › Téléchargement**.
+Dans l'arbre, la branche **Audio** contient deux parties : **Musique** et **Autres audios** (émissions, assemblées, drames), suivies des publications lues (ci-dessous). Elles se cochent et se téléchargent comme les vidéos. **Tout cocher** ne les prend que si **Inclure l'audio dans « Tout cocher »** est activé dans **Paramètres › Téléchargement**.
+
+### La Bible, les livres et les revues lus
+
+Sous **Audio**, trois branches proposent les publications enregistrées en MP3 :
+
+- **Bible** : la Traduction du monde nouveau, livre par livre, un fichier par chapitre.
+- **Livres** : les livres qui ont un enregistrement dans la langue choisie.
+- **Revues** : La Tour de Garde et Réveillez-vous !, année par année (depuis 2011).
+
+Elles sont lues sur jw.org seulement quand vous les ouvrez : la première ouverture de **Livres** ou de **Revues** demande quelques secondes, et une branche n'a sa couleur qu'après avoir été ouverte. La recherche dans tout le catalogue, **Nouveautés** et « Tout déplier » ne les lisent pas. **Tout cocher** ne les prend qu'avec le réglage ci-dessus, et c'est alors très volumineux.
+
+Les fichiers vont dans **Audio**, sous le nom du livre (pour la Bible : « Bible » et le livre ; pour une revue : son nom et l'année), selon le rangement choisi. Leur nom garde toujours le nom d'origine entre parenthèses : c'est lui qui permet à l'analyse, au contrôle et à l'export de les reconnaître.
 
 ### Les dossiers Vidéo et Audio
 

@@ -1,6 +1,6 @@
 //! Étapes 5 à 7 : vérification, nouveautés, recherche, liens, exports. Les fenêtres sont dans windows.rs et settings_window.rs.
 use crate::i18n::{t, tf};
-use crate::{analyse, api::{self, Media}, catalog::{self, Catalog}, download, export::{self, Filter, Source}, find, names_of, picks_of, plan, set_checked, theme, i18n, update,
+use crate::{publications, analyse, api::{self, Media}, catalog::{self, Catalog}, download, export::{self, Filter, Source}, find, names_of, picks_of, plan, set_checked, theme, i18n, update,
             settings::Settings, verify, App, Msg};
 use crate::icons::{Icon, Kind};
 use eframe::egui;
@@ -461,7 +461,10 @@ impl App {
         self.ui.show_report = false;
         self.task(|s, cancel, send| {
             let status = |t| send(Msg::Status(t));
-            send(Msg::Analysis(Catalog::load(&s, true, &cancel, &status).and_then(|c| verify::check(&s, &c, true, &cancel, &status))));
+            send(Msg::Analysis(Catalog::load(&s, true, &cancel, &status).and_then(|mut c| {
+                publications::add_present(&mut c, &s)?;
+                verify::check(&s, &c, true, &cancel, &status)
+            })));
         });
     }
 
@@ -475,14 +478,15 @@ impl App {
             let status = |t| send(Msg::Status(t));
             api::clear_cache();
             match Catalog::load(&s, s.audiodescription, &cancel, &status) {
-                Ok(c) => {
+                Ok(mut c) => {
                     let since_visit = catalog::new_keys(&s.langue, &c).len();
                     // Les vidéos publiées ces 30 derniers jours, d'après leur date de publication sur jw.org.
                     let cutoff = days_ago(30);
                     // Publiées ou mises à jour ces 30 derniers jours.
                     let mut list = c.ordered(|m| m.published.get(..10).map_or(false, |d| d >= cutoff.as_str()) || m.updated().map_or(false, |d| d >= cutoff));
                     list.sort_by(|a, b| b.0.published.cmp(&a.0.published));
-                    let updated = verify::check(&s, &c, false, &cancel, &status).ok().filter(|r| !r.rows.is_empty());
+                    let updated = publications::add_present(&mut c, &s).and_then(|()| verify::check(&s, &c, false, &cancel, &status))
+                        .ok().filter(|r| !r.rows.is_empty());
                     send(Msg::News(list, updated, since_visit));
                 }
                 Err(e) => send(Msg::Failed(tf("Recherche des nouveautés impossible : {0}", &[&e]))),
@@ -558,7 +562,7 @@ impl App {
             for key in cats {
                 let base = api::category_path(&s.langue, &key).unwrap_or_default();
                 let mut leaves = Vec::new();
-                if plan::leaves(&s.langue, &key, &base, s.audiodescription, &cancel, &mut leaves).is_err() { bad += 1; continue; }
+                if plan::leaves(&s.langue, &key, &base, s.audiodescription, false, &cancel, &mut leaves).is_err() { bad += 1; continue; }
                 if leaves.is_empty() { leaves.push((key, base)); }
                 for (leaf, path) in leaves {
                     match api::category_media(&s.langue, &leaf) {
@@ -592,7 +596,8 @@ impl App {
                     }
                     Source::All => export::from_media(&s, &Catalog::load(&s, s.audiodescription, &cancel, &status)?.ordered(|_| true), filter),
                     Source::Folder | Source::Orphans => {
-                        let c = Catalog::load(&s, true, &cancel, &status)?;
+                        let mut c = Catalog::load(&s, true, &cancel, &status)?;
+                        publications::add_present(&mut c, &s)?;
                         let mut e = export::from_folder(&s, &c, &cancel, &status)?;
                         if source == Source::Orphans {
                             e.retain(|x| (retired && x.status == "Retirée de jw.org") || (unknown && x.status == "Non reconnue"));

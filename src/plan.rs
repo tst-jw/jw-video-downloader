@@ -1,6 +1,6 @@
 //! Parcours des catégories et préparation de la liste des téléchargements.
 use crate::i18n::{t, tf};
-use crate::{after::Subs, analyse, api::{self, Media}, catalog::{self, Catalog}, convert, download::{Job, SoundJob}, names, present, settings::Settings, sound::{Format, Tags}};
+use crate::{after::Subs, analyse, api::{self, Media}, catalog::{self, Catalog}, convert, download::{Job, SoundJob}, names, present, publications, settings::Settings, sound::{Format, Tags}};
 use std::{collections::{HashMap, HashSet}, path::{Path, PathBuf}, sync::atomic::{AtomicBool, Ordering}};
 
 /// Une branche cochée (ou partiellement cochée) de l'arbre.
@@ -10,12 +10,15 @@ pub struct Pick { pub key: String, pub path: Vec<String>, pub container: bool }
 pub fn two(path: &[String]) -> Vec<String> { path[path.len().saturating_sub(2)..].to_vec() }
 
 /// Toutes les sous-catégories finales sous `key` : (clé, chemin).
-pub fn leaves(lang: &str, key: &str, path: &[String], ad: bool, cancel: &AtomicBool, out: &mut Vec<(String, Vec<String>)>) -> Result<(), String> {
+/// Les publications lues sont comprises seulement avec `publications` (ou à partir de l'une de leurs branches) :
+/// les parcours de tout le catalogue ne les lisent pas.
+pub fn leaves(lang: &str, key: &str, path: &[String], ad: bool, publications: bool, cancel: &AtomicBool, out: &mut Vec<(String, Vec<String>)>) -> Result<(), String> {
     for s in api::subcategories(lang, key, ad)? {
+        if !publications && publications::is_publication(&s.key) { continue; }
         if cancel.load(Ordering::Relaxed) { return Err(t("interrompu").into()); }
         let mut p = path.to_vec();
         if !api::is_level(&s.key) { p.push(s.name.clone()); }
-        if s.kind == "container" { leaves(lang, &s.key, &p, ad, cancel, out)?; } else { out.push((s.key, two(&p))); }
+        if s.kind == "container" { leaves(lang, &s.key, &p, ad, publications, cancel, out)?; } else { out.push((s.key, two(&p))); }
     }
     Ok(())
 }
@@ -28,13 +31,14 @@ struct Homes { lang: String, paths: HashMap<String, Vec<String>>, media: HashMap
 /// Si elle n'en a pas, ou n'y figure pas, `path` (la catégorie d'où elle vient) est gardé.
 pub fn home(lang: &str, m: &Media, path: Vec<String>) -> Vec<String> {
     static HOMES: std::sync::Mutex<Option<Homes>> = std::sync::Mutex::new(None);
+    if !m.place.is_empty() { return m.place.clone(); }
     if m.primary.is_empty() { return path; }
     let Ok(mut guard) = HOMES.lock() else { return path };
     if guard.as_ref().map_or(true, |h| h.lang != lang) {
         // Les mêmes lectures que pour l'arbre : déjà en cache.
         let (mut list, cancel) = (Vec::new(), AtomicBool::new(false));
         for root in [api::VIDEO_ROOT, api::AUDIO_ROOT] {
-            if leaves(lang, root, &[], true, &cancel, &mut list).is_err() { return path; }
+            if leaves(lang, root, &[], true, false, &cancel, &mut list).is_err() { return path; }
         }
         *guard = Some(Homes { lang: lang.into(), paths: list.into_iter().collect(), media: HashMap::new() });
     }
@@ -52,7 +56,7 @@ pub fn collect(s: &Settings, picks: Vec<Pick>, chosen: Vec<(Media, Vec<String>)>
                cancel: &AtomicBool, status: &dyn Fn(String)) -> Result<Vec<(Media, Vec<String>)>, String> {
     let mut cats = Vec::new();
     for p in picks {
-        if p.container { leaves(&s.langue, &p.key, &p.path, s.audiodescription, cancel, &mut cats)?; }
+        if p.container { leaves(&s.langue, &p.key, &p.path, s.audiodescription, true, cancel, &mut cats)?; }
         else { cats.push((p.key, two(&p.path))); }
     }
     let mut out = chosen;
@@ -60,7 +64,7 @@ pub fn collect(s: &Settings, picks: Vec<Pick>, chosen: Vec<(Media, Vec<String>)>
         if cancel.load(Ordering::Relaxed) { return Err(t("interrompu").into()); }
         status(tf("Préparation : catégorie {0}/{1}…", &[&(i + 1), &cats.len()]));
         out.extend(api::category_media(&s.langue, key)?.into_iter()
-            .filter(|m| !excluded.contains(&m.key)).map(|m| (m, path.clone())));
+            .filter(|m| !excluded.contains(&m.key)).map(|m| { let path = if m.place.is_empty() { path.clone() } else { m.place.clone() }; (m, path) }));
     }
     Ok(out)
 }

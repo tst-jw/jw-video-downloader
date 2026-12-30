@@ -67,7 +67,7 @@ Rien n'est renommé ni déplacé sans votre accord.
 | 💬 **Sous-titres** | En fichier séparé .srt ou .vtt, avec le même nom que la vidéo. Clic droit sur une vidéo pour récupérer les siens seulement. Conversion en document Word ou PDF. |
 | 🎙️ **Sous-titres automatiques** | Pour une vidéo sans sous-titres, ou n'importe quel fichier de votre disque (Outils › Transcription d'une vidéo…) : [Whisper](https://github.com/openai/whisper) (OpenAI, via [whisper.cpp](https://github.com/ggml-org/whisper.cpp)) tourne sur votre PC, rien n'est envoyé sur internet. Trois modèles au choix, et une puissance réglable pour les petits PC. |
 | 🎵 **Son des vidéos** | Gardez la vidéo, la vidéo et le son, ou le son seul, en MP3 ou M4A. |
-| 🎶 **Audios de jw.org** | La musique et les autres audios, dans une branche « Audio » de l'arbre. |
+| 🎶 **Audios de jw.org** | La musique, les autres audios et les publications lues (Bible, livres, revues), dans une branche « Audio » de l'arbre. |
 | 📝 **Mise en page des transcriptions** | Vos scripts Word avec une mise en page prête ou la vôtre. |
 | 🆕 **Nouveautés** | Affiche les vidéos et les audios parus ou mises à jour sur le dernier jour, 7, 15 ou 30 jours. |
 | 🔗 **Liens et recherche** | Collez un lien jw.org (vidéo, catégorie, article) ou cherchez dans tout le catalogue. |
@@ -153,6 +153,7 @@ L'application se met à jour toute seule, mais macOS peut demander une autorisat
 - **Le son d'une vidéo** : dans **Paramètres › Téléchargement**, gardez la vidéo, la vidéo et le son, ou le son seul. Un clic droit sur une vidéo permet aussi de télécharger son son seul. Il est rangé à côté de la vidéo, sous le même nom.
 - **MP3 ou M4A** : le MP3 est lu partout, avec trois qualités et le titre et l'image de la vidéo ; le M4A reprend le son d'origine sans conversion.
 - **Les audios de jw.org** : la branche « Audio » de l'arbre propose la musique et les autres audios. Vos dossiers « Vidéo » et « Audio » restent séparés.
+- **La Bible, les livres et les revues lus** : sous « Audio », les publications enregistrées en MP3, par livre ou par année.
 
 ## 📘 Vous utilisez JW Library ?
 

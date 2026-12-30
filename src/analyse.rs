@@ -2,7 +2,7 @@
 //! Rien n'est appliqué sans validation, rien n'est supprimé ni écrasé.
 use crate::{actions, whisper};
 use crate::i18n::{t, tf};
-use crate::{api::{self, VFile}, catalog::{self, Catalog}, download::{self, Job}, md5, names, present, settings::Settings, sound};
+use crate::{api::{self, VFile}, catalog::{self, Catalog}, download::{self, Job}, md5, names, present, publications, settings::Settings, sound};
 use std::{
     collections::{HashMap, HashSet},
     fs,
@@ -129,6 +129,9 @@ fn lone_sounds(root: &Path) -> Vec<(PathBuf, u64)> {
     v
 }
 
+/// Tous les fichiers son seuls du dossier.
+pub fn sounds(root: &Path) -> Vec<(PathBuf, u64)> { lone_sounds(root) }
+
 /// Les audios de jw.org présents dans le dossier (partie « Audio »), reconnus à leur nom.
 pub fn audio_files(root: &Path, c: &Catalog) -> Vec<(PathBuf, u64)> {
     let codes: HashSet<String> = c.media.values().filter(|m| m.is_audio()).flat_map(|m| m.files.iter().map(|f| catalog::orig_code(&f.url))).collect();
@@ -211,6 +214,7 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
     let (videos, parts) = videos(&root);
     // Audiodescription toujours comprise, pour ne pas la croire retirée.
     let mut c = Catalog::load(s, true, cancel, status)?;
+    publications::add_present(&mut c, s)?;
     let memory = catalog::memory(&s.langue);
 
     let mut by_code: HashMap<String, (String, VFile)> = HashMap::new();

@@ -1,4 +1,5 @@
 //! API mediator de jw.org + cache disque de 24 h (%APPDATA%\JW-Video-Downloader\cache).
+use crate::publications;
 use serde::Deserialize;
 use std::{fs, path::PathBuf, time::{Duration, SystemTime}};
 
@@ -56,6 +57,8 @@ pub struct Media {
     #[serde(default)] pub files: Vec<VFile>,
     /// Images de la vidéo, par forme puis par taille.
     #[serde(default)] pub images: serde_json::Value,
+    /// Publication lue : [dossier, sous-dossier] où la ranger. Vide pour tout le reste.
+    #[serde(skip)] pub place: Vec<String>,
 }
 
 impl Media {
@@ -117,7 +120,7 @@ fn cache_dir() -> PathBuf {
     dirs::config_dir().unwrap_or_default().join("JW-Video-Downloader").join("cache")
 }
 
-fn fetch(url: &str) -> Result<String, String> {
+pub fn fetch(url: &str) -> Result<String, String> {
     let name: String = url.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
     let path = cache_dir().join(format!("{}.json", &name[name.len().saturating_sub(150)..]));
     if let Ok(md) = fs::metadata(&path) {
@@ -161,8 +164,11 @@ pub fn is_level(key: &str) -> bool { key == VIDEO_ROOT || key == AUDIO_ROOT || k
 pub fn subcategories(lang: &str, key: &str, audiodescription: bool) -> Result<Vec<SubCat>, String> {
     if key == AUDIO_ROOT {
         let group = |key: &str, name: &'static str| SubCat { key: key.into(), kind: "container".into(), name: crate::i18n::t(name).into(), tags: Vec::new() };
-        return Ok(vec![group(MUSIC, "Musique"), group(OTHER_AUDIO, "Autres audios (émissions, assemblées, drames)")]);
+        let mut out = vec![group(MUSIC, "Musique"), group(OTHER_AUDIO, "Autres audios (émissions, assemblées, drames)")];
+        out.extend(publications::roots());
+        return Ok(out);
     }
+    if publications::is_publication(key) { return publications::subcategories(lang, key); }
     if key == MUSIC || key == OTHER_AUDIO {
         let mut all = fetch_subcategories(lang, AUDIO_ROOT, audiodescription)?;
         all.retain(|s| MUSIC_KEYS.contains(&s.key.as_str()) == (key == MUSIC));
@@ -183,6 +189,7 @@ fn fetch_subcategories(lang: &str, key: &str, audiodescription: bool) -> Result<
 
 /// Toutes les vidéos d'une sous-catégorie (pages de 100), dans l'ordre de jw.org.
 pub fn category_media(lang: &str, key: &str) -> Result<Vec<Media>, String> {
+    if publications::is_publication(key) { return publications::media(lang, key); }
     #[derive(Deserialize)] struct C { #[serde(default)] media: Vec<Media> }
     #[derive(Deserialize)] struct P { #[serde(default, rename = "totalCount")] total: usize }
     #[derive(Deserialize)] struct R { category: C, pagination: Option<P> }

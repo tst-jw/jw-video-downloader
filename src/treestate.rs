@@ -1,5 +1,5 @@
 //! Couleurs de l'arbre : quelles vidéos sont sous chaque catégorie et sous-catégorie.
-use crate::{api::{self, Media}, present, settings::Settings};
+use crate::{api::{self, Media}, present, publications, settings::Settings};
 use std::collections::{HashMap, HashSet};
 
 #[derive(Default)]
@@ -18,6 +18,8 @@ fn walk(s: &Settings, key: &str, t: &mut TreeData) -> Vec<String> {
     // Une catégorie illisible est laissée sans couleur plutôt que colorée à tort.
     let Ok(subs) = api::subcategories(&s.langue, key, s.audiodescription) else { return all };
     for sub in subs {
+        // Les publications lues ne sont pas lues d'avance.
+        if publications::is_publication(&sub.key) { continue; }
         let keys = if sub.kind == "container" {
             walk(s, &sub.key, t)
         } else {
@@ -45,6 +47,14 @@ pub fn load(s: &Settings) -> TreeData {
 }
 
 impl TreeData {
+    /// Une branche lue à la demande.
+    pub fn add(&mut self, node: &str, list: &[Media]) {
+        for m in list {
+            self.owner.insert(m.key.clone(), node.into());
+            self.media.insert(m.key.clone(), m.clone());
+        }
+        self.nodes.insert(node.into(), list.iter().map(|m| m.key.clone()).collect());
+    }
     /// Clés de toutes les vidéos sous une catégorie ou une sous-catégorie.
     /// La vidéo et la sous-catégorie qui la contient.
     pub fn video(&self, key: &str) -> Option<(&Media, &str)> {

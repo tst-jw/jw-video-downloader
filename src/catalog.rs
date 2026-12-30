@@ -16,8 +16,8 @@ impl Catalog {
     pub fn load(s: &Settings, audiodescription: bool, cancel: &AtomicBool, status: &dyn Fn(String)) -> Result<Self, String> {
         let mut leaves = Vec::new();
         status(t("Lecture des catégories de jw.org…").into());
-        plan::leaves(&s.langue, api::VIDEO_ROOT, &[], audiodescription, cancel, &mut leaves)?;
-        plan::leaves(&s.langue, api::AUDIO_ROOT, &[], audiodescription, cancel, &mut leaves)?;
+        plan::leaves(&s.langue, api::VIDEO_ROOT, &[], audiodescription, false, cancel, &mut leaves)?;
+        plan::leaves(&s.langue, api::AUDIO_ROOT, &[], audiodescription, false, cancel, &mut leaves)?;
         let mut c = Catalog { media: HashMap::new(), groups: Vec::new(), homes: HashMap::new() };
         for (i, (key, path)) in leaves.iter().enumerate() {
             if cancel.load(Ordering::Relaxed) { return Err(t("interrompu").into()); }
