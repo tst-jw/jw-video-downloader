@@ -165,7 +165,7 @@ L'application se met à jour toute seule, mais macOS peut demander une autorisat
 
 ## 💾 Garder toutes les vidéos hors ligne
 
-Vous pouvez télécharger toutes les vidéos de jw.org et les garder sur un disque, au cas où internet serait coupé chez vous ou dans le monde. Il faut beaucoup de place : **un disque de 500 Go est conseillé** pour une langue.
+Vous pouvez télécharger toutes les vidéos et tous les audios de jw.org et les garder sur un disque, au cas où internet serait coupé chez vous ou dans le monde. Il faut beaucoup de place : **un disque de 500 Go est conseillé** pour une langue.
 
 | Qualité | Sans audiodescription | Avec audiodescription |
 |---|---:|---:|
@@ -177,7 +177,20 @@ Vous pouvez télécharger toutes les vidéos de jw.org et les garder sur un disq
 
 Vidéos en français, mesuré le 23 décembre 2026 : 3 297 vidéos sans audiodescription, 4 077 avec. Toutes les vidéos n'existent pas en 1080p ; dans ce cas, la qualité juste en dessous est comptée.
 
-Les audios de jw.org en français demandent en plus environ **9,3 Go** (879 fichiers), dont 3,9 Go pour la musique (mesuré le 30 décembre 2026), sans compter la Bible, les livres et les revues lus, très volumineux.
+### Et les audios ?
+
+| Audios | Fichiers | Durée | Place |
+|---|---:|---:|---:|
+| 🎵 **Musique** | 729 | 39 h | 4,2 Go |
+| 🎙️ **Autres audios** (émissions, assemblées, drames) | 150 | 168 h | 5,8 Go |
+| 📖 **Bible** lue | 1 189 | 98 h | 2,9 Go |
+| 📚 **Livres** lus (29 livres) | 1 376 | 215 h | 5,9 Go |
+| 📰 **Revues** lues depuis 2011 (355 numéros) | 2 870 | 465 h | 11,5 Go |
+| **Tous les audios** | **6 314** | **985 h** | **30 Go** |
+
+Audios en français, mesurés le 30 décembre 2026.
+
+**Tout garder, vidéos en 720p et tous les audios : environ 330 Go** (402 Go avec l'audiodescription). Le disque de 500 Go reste suffisant.
 
 ## 🎨 Confort
 
