@@ -28,6 +28,7 @@ mod present;
 mod root;
 mod settings;
 mod settings_window;
+mod shortcut;
 mod sound;
 mod subs;
 mod subgen;

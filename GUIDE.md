@@ -29,6 +29,12 @@ Disque débranché, dossier renommé : l'application le signale au démarrage. C
 
 Appuyez sur **F1** pour rouvrir ce guide.
 
+### Où est le programme et comment créer un raccourci ?
+
+L'application n'a pas d'installation : le programme reste là où vous l'avez mis, souvent dans **Téléchargements**. Son emplacement est écrit dans **Paramètres › Général**, carte **Le programme**.
+
+Le bouton **Créer un raccourci sur le Bureau**, sur la même carte, pose une icône sur votre Bureau : un double-clic suffit ensuite. Si vous déplacez le programme, créez le raccourci à nouveau. Sous Linux, votre bureau peut demander d'autoriser le lancement (clic droit sur l'icône).
+
 ## 🖱 | L'écran principal
 
 L'écran principal est découpé en **10 zones, nommées par une lettre**. Quand vous parlez d'un endroit (pour signaler un problème ou demander un changement), utilisez cette lettre : par exemple « zone D » ou « le clic droit de la zone I ».
