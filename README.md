@@ -1,8 +1,10 @@
 <div align="center">
 
-<img src="assets/logo.png" width="120" alt="Logo JW Video Downloader">
+<img src="assets/logo.png" width="120" alt="JW Video Downloader">
 
 # JW Video Downloader
+
+<img src="assets/drapeaux/fr.png" height="18" alt="Français" title="Français"> <b>Français</b> &nbsp;·&nbsp; <img src="assets/drapeaux/gb.png" height="18" alt="English" title="English"> <a href="README.en.md">English</a>
 
 [![Télécharger](https://img.shields.io/badge/T%C3%A9l%C3%A9charger-derni%C3%A8re%20version-2e7d32?style=for-the-badge)](https://github.com/tst-jw/jw-video-downloader/releases/latest)
 &nbsp;
@@ -16,9 +18,12 @@
 &nbsp;
 [![Licence MIT](https://img.shields.io/badge/licence-MIT-2e7d32?style=for-the-badge)](LICENSE)
 
+Application disponible en<br>
+<img src="assets/drapeaux/fr.png" height="20" alt="Français" title="Français"> <img src="assets/drapeaux/gb.png" height="20" alt="English" title="English"> <img src="assets/drapeaux/es.png" height="20" alt="Español" title="Español"> <img src="assets/drapeaux/br.png" height="20" alt="Português (Brasil)" title="Português (Brasil)"> <img src="assets/drapeaux/de.png" height="20" alt="Deutsch" title="Deutsch"> <img src="assets/drapeaux/it.png" height="20" alt="Italiano" title="Italiano"> <img src="assets/drapeaux/nl.png" height="20" alt="Nederlands" title="Nederlands">
+
 </div>
 
-**Toutes vos vidéos de jw.org, bien rangées et toujours à jour.**
+**Les vidéos et la musique de jw.org, bien rangées et toujours à jour.**
 
 Vous avez un dossier rempli de vidéos aux noms incompréhensibles ? L'application les reconnaît, les renomme et les range. Elle télécharge aussi celles qui vous manquent.
 
@@ -26,11 +31,18 @@ Vous avez un dossier rempli de vidéos aux noms incompréhensibles ? L'applicati
 - ⬇️ **Télécharger** : tout jw.org ou seulement votre sélection, dans la langue et la qualité de votre choix.
 - 🔄 **Rester à jour** : signale les nouvelles vidéos et celles qui ont changé sur jw.org.
 - 💬 **Sous-titrer** : récupère les sous-titres et transcrit les vidéos qui n'en ont pas, directement sur votre ordinateur.
+- 🎵 **Écouter** : garde le son des vidéos en MP3 ou M4A, et télécharge les audios de jw.org, dont la musique.
 - 🔎 **Retrouver** : cherche une vidéo par un mot de son titre.
 - 🔗 **Exporter** : crée la liste des vidéos avec leurs liens.
 
 Rien n'est renommé ni déplacé sans votre accord.
 
+
+<div align="center">
+
+[🚀 Démarrer](#-démarrer-en-3-étapes) · [💻 Installer](#-installer-et-ouvrir-lapplication) · [✨ Fonctions](#-ce-que-fait-lapplication) · [🎵 Audio](#-le-son-et-la-musique) · [🎨 Confort](#-confort) · [❓ Questions](#-questions-fréquentes) · [📬 Contact](#-contact)
+
+</div>
 
 <p align="center"><img src="assets/capture-principale.png" width="820" alt="Fenêtre principale : catégories de jw.org à gauche, vidéos à droite"></p>
 
@@ -54,7 +66,10 @@ Rien n'est renommé ni déplacé sans votre accord.
 | 🛡️ **Contrôle de vos fichiers** | Repère les vidéos abîmées, mises à jour (avec la date de mise à jour) ou retirées de jw.org. |
 | 💬 **Sous-titres** | En fichier séparé .srt ou .vtt, avec le même nom que la vidéo. Clic droit sur une vidéo pour récupérer les siens seulement. Conversion en document Word ou PDF. |
 | 🎙️ **Sous-titres automatiques** | Pour une vidéo sans sous-titres, ou n'importe quel fichier de votre disque (Outils › Transcription d'une vidéo…) : [Whisper](https://github.com/openai/whisper) (OpenAI, via [whisper.cpp](https://github.com/ggml-org/whisper.cpp)) tourne sur votre PC, rien n'est envoyé sur internet. Trois modèles au choix, et une puissance réglable pour les petits PC. |
-| 🆕 **Nouvelles vidéos** | Affiche les vidéos parues ou mises à jour sur le dernier jour, 7, 15 ou 30 jours. |
+| 🎵 **Son des vidéos** | Gardez la vidéo, la vidéo et le son, ou le son seul, en MP3 ou M4A. |
+| 🎶 **Audios de jw.org** | La musique et les autres audios, dans une branche « Audio » de l'arbre. |
+| 📝 **Modèles de transcription** | Vos scripts Word avec un modèle prêt ou le vôtre. |
+| 🆕 **Nouveautés** | Affiche les vidéos et les audios parus ou mises à jour sur le dernier jour, 7, 15 ou 30 jours. |
 | 🔗 **Liens et recherche** | Collez un lien jw.org (vidéo, catégorie, article) ou cherchez dans tout le catalogue. |
 | 📄 **Exports PDF et Excel** | Une liste de vos vidéos, dans l'ordre de jw.org. |
 
@@ -66,24 +81,78 @@ Rien n'est renommé ni déplacé sans votre accord.
 
 ## 🚀 Démarrer en 3 étapes
 
-1. **Téléchargez** le fichier de votre système depuis la [dernière version](https://github.com/tst-jw/jw-video-downloader/releases/latest). Pas d'installation : il suffit de le lancer.
-   - Windows : `jw-video-downloader.exe`
-   - Linux : `jw-video-downloader-linux-x86_64.AppImage` ([à rendre exécutable](#-premier-lancement-sous-linux))
-   - macOS : `jw-video-downloader-macos-arm64.zip` ([à autoriser la première fois](#-premier-lancement-sous-macos))
-2. **Répondez à trois questions** au premier lancement : le dossier de vos vidéos, leur rangement et la qualité. Vos choix sont gardés aux versions suivantes et se changent dans les Paramètres.
-3. **Cochez et téléchargez** : cliquez sur une catégorie à gauche, cochez les vidéos, puis « Télécharger la sélection ».
+1. **Téléchargez** le fichier de votre système depuis la [dernière version](https://github.com/tst-jw/jw-video-downloader/releases/latest) ([quel fichier ?](#-installer-et-ouvrir-lapplication)). Pas d'installation : il suffit de le lancer.
+2. **Répondez à trois questions** au premier lancement : le dossier de vos fichiers, leur rangement et la qualité. Vos choix sont gardés aux versions suivantes et se changent dans les Paramètres.
+3. **Cochez et téléchargez** : cliquez sur une catégorie à gauche, cochez, puis « Télécharger la sélection ».
+
+<p align="center"><img src="assets/animation.gif" width="700" alt="Animation : cocher des vidéos, les télécharger, les retrouver rangées dans leur dossier"></p>
 
 L'application vous prévient quand une nouvelle version est disponible et se met à jour toute seule.
 Le Guide complet s'ouvre avec la touche **F1** ou **Aide › Guide** (texte dans [GUIDE.md](GUIDE.md)).
 
-## 💻 Sur quels appareils ?
+## 💻 Installer et ouvrir l'application
 
-| Appareil | État |
+Windows et macOS affichent un avertissement au premier lancement, car l'application n'est pas signée (une signature coûte cher pour un projet gratuit). **Ce n'est pas un virus** : le code est ouvert et chacun peut le lire ici. Téléchargez toujours l'application depuis la page [Releases](https://github.com/tst-jw/jw-video-downloader/releases/latest) de ce dépôt, et nulle part ailleurs.
+
+| Système | Version requise | Fichier à télécharger |
+|---|---|---|
+| 🪟 **Windows** | 10 ou 11 | `jw-video-downloader.exe` |
+| 🍎 **macOS** | 12 ou plus récent, puce Apple (M1 ou plus récent) | `jw-video-downloader-macos-arm64.zip` |
+| 🐧 **Linux** | PC 64 bits, Ubuntu 22.04 ou plus récent, et équivalents | `jw-video-downloader-linux-x86_64.AppImage` |
+| 📱 Android, iPhone, iPad | ❌ Jamais : les fichiers sont trop volumineux | aucun |
+
+<details>
+<summary><b>🪟 Windows</b> : premier lancement et Defender</summary>
+<br>
+
+**Premier lancement.** Si « Windows a protégé votre ordinateur » (SmartScreen) s'affiche, faites ces deux clics. Le message ne revient plus pour ce fichier.
+
+| 1. Informations complémentaires | 2. Exécuter quand même |
 |---|---|
-| **Windows 10 et 11** | ✅ Disponible |
-| **Linux** (PC 64 bits, Ubuntu 22.04 ou plus récent, et équivalents) | ✅ Disponible |
-| **macOS 12 et plus récent** (Mac avec puce Apple, M1 ou plus récent) | ✅ Disponible, à autoriser au premier lancement |
-| **Android, iPhone, iPad** | ❌ Jamais : les vidéos sont trop volumineuses pour ces appareils |
+| <img src="assets/smartscreen-1.png" width="360" alt="SmartScreen : lien « Informations complémentaires »"> | <img src="assets/smartscreen-2.png" width="360" alt="SmartScreen : bouton « Exécuter quand même »"> |
+
+**Si Defender bloque l'application** (il signale parfois à tort un programme récent) : ouvrez **Sécurité Windows › Protection contre les virus et menaces › Historique de protection**, puis autorisez-la.
+
+</details>
+
+<details>
+<summary><b>🍎 macOS</b> : les quatre étapes en images, mises à jour, PDF</summary>
+<br>
+
+Décompressez le fichier, glissez **JW Video Downloader** dans **Applications** et ouvrez-la, puis suivez ces quatre étapes.
+
+| Ce que macOS affiche | Ce qu'il faut faire |
+|---|---|
+| <img src="assets/macos-1-bloque.png" width="260" alt="Élément « JW Video Downloader.app » non ouvert"> | **1.** Cliquez sur **Terminé**, pas sur « Placer dans la corbeille ». |
+| <img src="assets/macos-2-reglages.png" width="460" alt="Réglages Système, Sécurité : « JW Video Downloader.app » a été bloqué pour protéger votre Mac"> | **2.** Ouvrez **Réglages Système › Confidentialité et sécurité**, descendez jusqu'à **Sécurité** et cliquez sur **Ouvrir quand même**. |
+| <img src="assets/macos-3-confirmer.png" width="260" alt="Ouvrir « JW Video Downloader.app » ?"> | **3.** Cliquez encore sur **Ouvrir quand même**. |
+| <img src="assets/macos-4-mot-de-passe.png" width="230" alt="Vous tentez d'ouvrir une app susceptible d'endommager votre Mac"> | **4.** Confirmez avec Touch ID, ou cliquez sur **Utiliser le mot de passe…**. |
+
+**Si macOS refuse une mise à jour**
+
+L'application se met à jour toute seule, mais macOS peut demander une autorisation. Ouvrez **Réglages Système › Confidentialité et sécurité › Gestion des apps**, activez **JW Video Downloader**, puis relancez la mise à jour. macOS peut le redemander après une nouvelle version.
+
+<p align="center"><img src="assets/macos-gestion-des-apps.png" width="584" alt="Gestion des apps : interrupteur de JW Video Downloader"></p>
+
+**Créer des PDF.** Les PDF sont créés avec Chrome, Edge, Brave, Chromium ou LibreOffice. Sans l'un d'eux, l'application crée une page web à la place.
+
+</details>
+
+<details>
+<summary><b>🐧 Linux</b> : rendre le fichier exécutable, PDF</summary>
+<br>
+
+**Premier lancement.** Clic droit sur le fichier › **Propriétés** › autorisez son exécution comme un programme, puis double-cliquez dessus.
+
+**Créer des PDF.** Les PDF sont créés avec Chrome, Edge, Brave, Chromium ou LibreOffice. Sans l'un d'eux, l'application crée une page web à la place.
+
+</details>
+
+## 🎵 Le son et la musique
+
+- **Le son d'une vidéo** : dans **Paramètres › Téléchargement**, gardez la vidéo, la vidéo et le son, ou le son seul. Un clic droit sur une vidéo permet aussi de télécharger son son seul. Il est rangé à côté de la vidéo, sous le même nom.
+- **MP3 ou M4A** : le MP3 est lu partout, avec trois qualités et le titre et l'image de la vidéo ; le M4A reprend le son d'origine sans conversion.
+- **Les audios de jw.org** : la branche « Audio » de l'arbre propose la musique et les autres audios. Vos dossiers « Vidéo » et « Audio » restent séparés.
 
 ## 📘 Vous utilisez JW Library ?
 
@@ -107,71 +176,133 @@ Vous pouvez télécharger toutes les vidéos de jw.org et les garder sur un disq
 
 Vidéos en français, mesuré le 23 décembre 2026 : 3 297 vidéos sans audiodescription, 4 077 avec. Toutes les vidéos n'existent pas en 1080p ; dans ce cas, la qualité juste en dessous est comptée.
 
+Les audios de jw.org en français demandent en plus environ **9,3 Go** (879 fichiers), dont 3,9 Go pour la musique (mesuré le 30 décembre 2026).
+
 ## 🎨 Confort
 
-- Apparence claire, sombre ou comme votre système.
-- Interface en français, anglais, espagnol, portugais, allemand, italien et néerlandais.
-- Vidéos dans toutes les langues proposées par jw.org.
-- Une petite icône sur chaque bouton, menus compacts.
-- Un seul journal (CSV, TXT ou HTML) : vous choisissez son dossier, vous le convertissez d'un format à l'autre et vous pouvez le supprimer depuis Paramètres › Journal et ménage.
-- Filtre et recherche avec l'astérisque (« traduc* »), et touche Échap pour fermer les fenêtres.
-- Colonnes triables et redimensionnables, clic droit pour copier ou envoyer un lien (y compris JW Library).
-- « Vider le cache » (Paramètres › Journal et ménage) : la taille et le dossier de chaque élément sont affichés avant d'effacer.
+| Réglage | Ce que vous avez |
+|---|---|
+| 🌓 **Apparence** | Claire, sombre ou comme votre système. |
+| 🌍 **Sept langues** | <img src="assets/drapeaux/fr.png" height="20" alt="Français" title="Français"> <img src="assets/drapeaux/gb.png" height="20" alt="English" title="English"> <img src="assets/drapeaux/es.png" height="20" alt="Español" title="Español"> <img src="assets/drapeaux/br.png" height="20" alt="Português (Brasil)" title="Português (Brasil)"> <img src="assets/drapeaux/de.png" height="20" alt="Deutsch" title="Deutsch"> <img src="assets/drapeaux/it.png" height="20" alt="Italiano" title="Italiano"> <img src="assets/drapeaux/nl.png" height="20" alt="Nederlands" title="Nederlands"><br>Et des vidéos dans toutes les langues proposées par jw.org. |
+| 🔎 **Recherche rapide** | Filtre avec l'astérisque (« traduc* »), colonnes triables et redimensionnables. |
+| 🖱️ **Clic droit** | Ouvrir, copier ou envoyer un lien, y compris pour JW Library. |
+| ⌨️ **Raccourcis** | F1 ouvre le Guide, Échap ferme les fenêtres. |
+| 📒 **Journal** | Un seul fichier (CSV, TXT ou HTML), dans le dossier de votre choix. |
+| 🧹 **Ménage** | « Vider le cache » montre la taille de chaque élément avant d'effacer. |
 
 ## ❓ Questions fréquentes
 
-<details>
-<summary><b>Windows Defender bloque le programme</b></summary>
+### Avant de commencer
 
-C'est fréquent pour un programme récent et non signé. Ouvrez « Sécurité Windows > Protection contre les virus et menaces > Historique de protection » pour l'autoriser. Le code source est entièrement visible dans ce dépôt.
+<details>
+<summary><b>Est-ce gratuit et autorisé ?</b></summary>
+<br>
+
+Oui, c'est gratuit. Les conditions d'utilisation de jw.org permettent les applications gratuites et non commerciales qui téléchargent des fichiers depuis la partie publique du site, pour un usage personnel. Voir [plus bas](#️-conditions-dutilisation-de-jworg).
+
 </details>
 
 <details>
-<summary><b>Le téléchargement s'est arrêté</b></summary>
+<summary><b>Mes données sont-elles envoyées quelque part ?</b></summary>
+<br>
+
+Non. L'application se connecte à jw.org pour le catalogue et les fichiers, à GitHub pour les mises à jour, et à Hugging Face pour télécharger un modèle Whisper si vous utilisez la transcription. La transcription se fait sur votre ordinateur.
+
+</details>
+
+<details>
+<summary><b>Existe-t-il une version pour téléphone ?</b></summary>
+<br>
+
+Non. Vous pouvez en revanche copier vos fichiers de l'ordinateur vers votre téléphone.
+
+</details>
+
+### Télécharger
+
+<details>
+<summary><b>Quelle qualité choisir, et quelle place prévoir ?</b></summary>
+<br>
+
+La 720p convient à la plupart des écrans. La place libre est vérifiée avant chaque téléchargement. Voir [le tableau des tailles](#-garder-toutes-les-vidéos-hors-ligne).
+
+</details>
+
+<details>
+<summary><b>Le téléchargement s’est arrêté</b></summary>
+<br>
 
 Relancez le même téléchargement : il reprend là où il s'était arrêté.
+
 </details>
 
 <details>
-<summary><b>Où voir ce qui s'est passé ?</b></summary>
+<summary><b>Puis-je tout télécharger en une fois ?</b></summary>
+<br>
 
-« Aide > Afficher le journal » liste les téléchargements et les erreurs. Leur emplacement se choisit dans « Paramètres › Journal et ménage ».
+Oui : « Tout cocher », puis « Télécharger la sélection ». Les audios ne sont cochés avec le reste que si vous activez le réglage prévu.
+
 </details>
 
-## 🛡️ Windows affiche un avertissement ?
+### Audio
 
-L'application n'est pas signée numériquement (une signature coûte cher pour un projet gratuit). Au premier lancement, Windows peut afficher « Windows a protégé votre ordinateur » (SmartScreen), et Defender peut parfois signaler à tort un programme récent. Ce n'est pas un virus : le code est ouvert et chacun peut le lire ici.
+<details>
+<summary><b>Comment écouter dans la voiture ou les transports ?</b></summary>
+<br>
 
-- **SmartScreen** : cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**.
-- **Defender** : ouvrez **Sécurité Windows › Protection contre les virus et menaces › Historique de protection**, puis autorisez l'application.
-- Téléchargez toujours l'exécutable depuis la page [Releases](https://github.com/tst-jw/jw-video-downloader/releases/latest) de ce dépôt, et nulle part ailleurs.
+Choisissez le MP3, puis copiez les fichiers sur votre téléphone ou sur une clé USB.
 
-## 🍎 Premier lancement sous macOS
+</details>
 
-macOS affiche des avertissements parce que l'application n'est pas enregistrée chez Apple (environ 99 $ par an). Ce n'est pas un virus : le code est ouvert et chacun peut le lire ici. Il faut l'autoriser une fois, puis elle s'ouvre normalement.
+<details>
+<summary><b>MP3 ou M4A ?</b></summary>
+<br>
 
-Décompressez le fichier, glissez **JW Video Downloader** dans **Applications** et ouvrez-la, puis suivez ces quatre étapes.
+Le MP3 est lu partout. Le M4A reprend le son d'origine sans conversion, donc sans perte.
 
-| Ce que macOS affiche | Ce qu'il faut faire |
-|---|---|
-| <img src="assets/macos-1-bloque.png" width="260" alt="Élément « JW Video Downloader.app » non ouvert"> | **1.** Cliquez sur **Terminé**, pas sur « Placer dans la corbeille ». |
-| <img src="assets/macos-2-reglages.png" width="460" alt="Réglages Système, Sécurité : « JW Video Downloader.app » a été bloqué pour protéger votre Mac"> | **2.** Ouvrez **Réglages Système › Confidentialité et sécurité**, descendez jusqu'à **Sécurité** et cliquez sur **Ouvrir quand même**. |
-| <img src="assets/macos-3-confirmer.png" width="260" alt="Ouvrir « JW Video Downloader.app » ?"> | **3.** Cliquez encore sur **Ouvrir quand même**. |
-| <img src="assets/macos-4-mot-de-passe.png" width="230" alt="Vous tentez d'ouvrir une app susceptible d'endommager votre Mac"> | **4.** Confirmez avec Touch ID, ou cliquez sur **Utiliser le mot de passe…**. |
+</details>
 
-### Si macOS refuse une mise à jour
+### Mes fichiers
 
-L'application se met à jour toute seule, mais macOS peut demander une autorisation. Ouvrez **Réglages Système › Confidentialité et sécurité › Gestion des apps**, activez **JW Video Downloader**, puis relancez la mise à jour. macOS peut le redemander après une nouvelle version.
+<details>
+<summary><b>Mes fichiers peuvent-ils changer sans mon accord ?</b></summary>
+<br>
 
-<p align="center"><img src="assets/macos-gestion-des-apps.png" width="584" alt="Gestion des apps : interrupteur de JW Video Downloader"></p>
+Non. Les fichiers déjà présents ne changent de nom ou de place qu'après votre validation, et seules les lignes cochées sont appliquées.
 
-## 🐧 Premier lancement sous Linux
+</details>
 
-Clic droit sur le fichier › **Propriétés** › autorisez son exécution comme un programme, puis double-cliquez dessus.
+<details>
+<summary><b>Pourquoi proposer de déplacer mes vidéos dans « Vidéo » ?</b></summary>
+<br>
 
-## 📄 PDF sous Linux et macOS
+Pour les séparer des audios. C'est une proposition : si vous refusez, elles sont toujours reconnues et ne sont pas retéléchargées. Aucun déplacement n'est proposé pour un dossier de JW Library.
 
-Les PDF sont créés avec Chrome, Edge, Brave, Chromium ou LibreOffice. Sans l'un d'eux, l'application crée une page web à la place.
+</details>
+
+<details>
+<summary><b>Et si j’utilise JW Library ?</b></summary>
+<br>
+
+Ne choisissez pas son dossier comme dossier racine. Voir [l'explication](#-vous-utilisez-jw-library-).
+
+</details>
+
+<details>
+<summary><b>Une vidéo n’est pas reconnue</b></summary>
+<br>
+
+Elle est listée dans « Non reconnues » par « Analyser le dossier racine », où vous pouvez indiquer son vrai titre.
+
+</details>
+
+<details>
+<summary><b>Où voir ce qui s’est passé ?</b></summary>
+<br>
+
+« Aide › Afficher le journal » liste les téléchargements et les erreurs.
+
+</details>
 
 ## ⚖️ Conditions d'utilisation de jw.org
 
@@ -179,9 +310,13 @@ Ce type de logiciel est permis par jw.org. Ses [conditions d'utilisation](https:
 
 En pratique : cette application est gratuite, sans but commercial, et ne contient aucun contenu de jw.org ; elle télécharge seulement les fichiers publics, depuis les liens officiels. De votre côté, gardez les fichiers pour votre usage personnel : n'en publiez pas sur un autre site, un réseau social ou une autre application, et ne les utilisez pas à des fins commerciales. Lisez les conditions complètes pour être sûr.
 
+## 📜 Licences
+
+L'application est sous [licence MIT](LICENSE). Elle inclut LAME (LGPL) pour les MP3, Whisper et whisper.cpp (MIT) pour la transcription, et la police Selawik (OFL) : voir [LICENCES-TIERS.md](LICENCES-TIERS.md).
+
 ## 📬 Contact
 
-Un bug, une idée ? Utilisez « Aide > Signaler un bug ou proposer une amélioration… » dans l'application, ou ouvrez une [issue](https://github.com/tst-jw/jw-video-downloader/issues).
+Un bug, une idée ? Utilisez « Aide > Signaler un bug ou proposer une amélioration… » dans l'application, ou remplissez un [formulaire sur GitHub](https://github.com/tst-jw/jw-video-downloader/issues/new/choose) (un compte GitHub est nécessaire).
 
 Nouveautés de chaque version, depuis la première : [CHANGELOG.md](CHANGELOG.md).
 
