@@ -43,12 +43,12 @@ Nothing is renamed or moved without your approval.
 
 </div>
 
-<p align="center"><img src="assets/capture-principale.png" width="820" alt="Main window: jw.org categories on the left, videos on the right"></p>
+<p align="center"><img src="assets/capture-principale-en.png" width="820" alt="Main window: jw.org categories on the left, videos on the right"></p>
 
 <p align="center">
-<img src="assets/capture-activite.png" width="400" alt="Activity window after analysing the root folder">
+<img src="assets/capture-activite-en.png" width="400" alt="Activity window after analysing the root folder">
 &nbsp;
-<img src="assets/capture-parametres.png" width="400" alt="Settings window">
+<img src="assets/capture-parametres-en.png" width="400" alt="Settings window">
 </p>
 
 ---
@@ -149,7 +149,7 @@ Unzip the file, drag **JW Video Downloader** into **Applications** and open it, 
 
 - **Sound of a video**: in **Settings › Download**, keep the video, the video and its sound, or the sound only. A right-click on a video can also download its sound only. It is saved next to the video, with the same name.
 - **MP3 or M4A**: MP3 plays everywhere, in three qualities and with the title and picture of the video; M4A copies the original sound without conversion.
-- **jw.org audio**: the “Audio” branch of the tree offers music and other recordings. Your “Vidéo” and “Audio” folders stay separate.
+- **jw.org audio**: the “Audio” branch of the tree offers music and other recordings. Your “Video” and “Audio” folders stay separate.
 
 ## 📘 Do you use JW Library?
 
@@ -270,7 +270,7 @@ No. Files already there are renamed or moved only after you confirm, and only ti
 </details>
 
 <details>
-<summary><b>Why does it offer to move my videos into “Vidéo”?</b></summary>
+<summary><b>Why does it offer to move my videos into “Video”?</b></summary>
 <br>
 
 To keep them apart from audio. It is only an offer: if you decline, they are still recognised and are not downloaded again. No move is offered for a JW Library folder.
