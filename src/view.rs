@@ -546,7 +546,13 @@ impl App {
                     }));
                     line.col(|ui| cell(ui, false, |ui| {
                         if r.size == 0 { return; }
-                        if r.found.is_some() { theme::pill(ui, t(if r.m.is_audio() { "Présent" } else { "Présente" }), Tone::Green, false).on_hover_text(t("Déjà dans votre dossier")); }
+                        let here = t(if r.m.is_audio() { "Présent" } else { "Présente" });
+                        if let Some(p) = r.file() {
+                            let tip = if r.m.is_audio() { t("Déjà dans votre dossier. Cliquer pour l'écouter.") } else { t("Déjà dans votre dossier. Cliquer pour ouvrir la vidéo.") };
+                            if theme::pill(ui, here, Tone::Green, true).on_hover_text(tip).clicked() { extras::open(p); }
+                        }
+                        // Seul le son est là : pas de vidéo à ouvrir.
+                        else if r.found.is_some() { theme::pill(ui, here, Tone::Green, false).on_hover_text(t("Déjà dans votre dossier")); }
                         else { theme::pill(ui, t("À télécharger"), Tone::Red, false).on_hover_text(t("Pas encore dans votre dossier")); }
                     }));
                     if !audio { line.col(|ui| cell(ui, false, |ui| {
@@ -565,10 +571,10 @@ impl App {
                         let file = r.sub.clone();
                         match file {
                             Some(f) => {
-                                // « Générés » (Whisper) garde son violet ; « Téléchargés » est bleu.
+                                // « Générés » (Whisper) garde son violet ; « Téléchargés » est vert, comme « Présente » (le bleu se perdait sur une ligne survolée ou sélectionnée).
                                 let generated = r.subs == "Générés";
                                 let tip = if generated { t("Sous-titres générés automatiquement par Whisper, sur ce PC. Cliquer pour les ouvrir.") } else { t("Ouvrir les sous-titres") };
-                                if theme::pill(ui, t(r.subs), if generated { Tone::Violet } else { Tone::Link }, true).on_hover_text(tip).clicked() { convert::edit(s, &f); }
+                                if theme::pill(ui, t(r.subs), if generated { Tone::Violet } else { Tone::Green }, true).on_hover_text(tip).clicked() { convert::edit(s, &f); }
                             }
                             None if r.subs == "Disponibles" => { theme::pill(ui, t(r.subs), Tone::Muted, false).on_hover_text(t("jw.org propose des sous-titres, pas encore téléchargés. Clic droit › Télécharger les sous-titres.")); }
                             None => { ui.label(RichText::new(t(r.subs)).color(theme::tone(ui, Tone::Muted)))

@@ -1,6 +1,7 @@
 # Historique
 
 ## 4.22.0
+- Un clic sur « Présente » ouvre la vidéo (« Présent » : l'audio). La pastille « Téléchargés » des sous-titres est verte, plus lisible.
 - « Sous-titres seuls » : récupérer uniquement les sous-titres, avec le document Word et sa mise en page.
 - Nouvelle colonne « Lien » vers la page jw.org.
 - Excel : colonnes Orateur, Script et Lien jw.org, et « Exporter la sélection en Excel ».
