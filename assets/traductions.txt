@@ -32,8 +32,8 @@ Renommer¦Rename¦Renombrar¦Renomear¦Umbenennen¦Rinomina¦Hernoemen
 Déplacer¦Move¦Mover¦Mover¦Verschieben¦Sposta¦Verplaatsen
 Renommer et déplacer¦Rename and move¦Renombrar y mover¦Renomear e mover¦Umbenennen und verschieben¦Rinomina e sposta¦Hernoemen en verplaatsen
 Langue :¦Language:¦Idioma:¦Idioma:¦Sprache:¦Lingua:¦Taal:
-Tout cocher¦Select all¦Marcar todo¦Marcar tudo¦Alle auswählen¦Seleziona tutto¦Alles aanvinken
-Tout décocher¦Deselect all¦Desmarcar todo¦Desmarcar tudo¦Alle abwählen¦Deseleziona tutto¦Alles uitvinken
+Tout cocher¦Tick all¦Marcar todo¦Marcar tudo¦Alle auswählen¦Seleziona tutto¦Alles aanvinken
+Tout décocher¦Untick all¦Desmarcar todo¦Desmarcar tudo¦Alle abwählen¦Deseleziona tutto¦Alles uitvinken
 Cocher les vidéos¦Select videos¦Marcar videos¦Marcar vídeos¦Videos auswählen¦Seleziona video¦Video's aanvinken
 Décocher les vidéos¦Deselect videos¦Desmarcar videos¦Desmarcar vídeos¦Videos abwählen¦Deseleziona video¦Video's uitvinken
 Cocher à télécharger¦Select missing¦Marcar pendientes¦Marcar os que faltam¦Fehlende auswählen¦Seleziona mancanti¦Ontbrekende aanvinken
@@ -728,7 +728,7 @@ Ne sert pas avec « Audio seul ».¦Not used with “Audio only”.¦No se usa c
 Seul l'audio est gardé. La vidéo qui sert à le préparer est effacée ensuite.¦Only the audio is kept. The video used to prepare it is then deleted.¦Solo se conserva el audio. El video usado para prepararlo se borra después.¦Somente o áudio é mantido. O vídeo usado para prepará-lo é excluído em seguida.¦Nur das Audio bleibt. Das dafür verwendete Video wird danach gelöscht.¦Si conserva solo l'audio. Il video usato per prepararlo viene poi eliminato.¦Alleen de audio wordt bewaard. De video waaruit die wordt gemaakt, wordt daarna gewist.
 MP3 : lu partout. M4A : audio d'origine copié tel quel, sans perte.¦MP3: plays everywhere. M4A: original audio copied as is, without loss.¦MP3: se reproduce en todas partes. M4A: audio original copiado tal cual, sin pérdida.¦MP3: toca em qualquer lugar. M4A: áudio original copiado sem alterações, sem perdas.¦MP3: läuft überall. M4A: Original-Audio unverändert kopiert, ohne Verlust.¦MP3: si ascolta ovunque. M4A: audio originale copiato così com'è, senza perdite.¦MP3: speelt overal. M4A: originele audio ongewijzigd gekopieerd, zonder verlies.
 Léger¦Light¦Ligera¦Leve¦Klein¦Leggera¦Licht
-Inclure l'audio dans « Tout cocher »¦Include audio in “Select all”¦Incluir el audio en «Marcar todo»¦Incluir o áudio em “Marcar tudo”¦Audio bei „Alle auswählen“ einbeziehen¦Includi l'audio in «Seleziona tutto»¦Audio meenemen bij ‘Alles aanvinken’
+Inclure l'audio dans « Tout cocher »¦Include audio in “Tick all”¦Incluir el audio en «Marcar todo»¦Incluir o áudio em “Marcar tudo”¦Audio bei „Alle auswählen“ einbeziehen¦Includi l'audio in «Seleziona tutto»¦Audio meenemen bij ‘Alles aanvinken’
 Ce que je garde¦What I keep¦Lo que conservo¦O que eu guardo¦Was ich behalte¦Cosa conservo¦Wat ik bewaar
 Rechercher les nouveautés sur jw.org¦Check jw.org for what's new¦Buscar novedades en jw.org¦Procurar novidades no jw.org¦Auf jw.org nach Neuheiten suchen¦Cerca le novità su jw.org¦Op jw.org naar nieuw materiaal zoeken
 La vidéo seule. L'audio seul reste possible par clic droit.¦Video only. Audio alone is still available by right-click.¦Solo el video. El audio solo sigue disponible con clic derecho.¦Somente o vídeo. O áudio sozinho continua disponível com o botão direito.¦Nur das Video. Nur das Audio gibt es weiterhin per Rechtsklick.¦Solo il video. L'audio da solo resta disponibile con il clic destro.¦Alleen de video. Alleen audio kan nog altijd via rechtsklikken.
