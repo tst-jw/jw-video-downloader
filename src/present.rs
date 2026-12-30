@@ -1,10 +1,18 @@
 //! Index des fichiers déjà présents sous le dossier racine (nom sans extension, minuscules -> taille, chemin).
 use std::{collections::HashMap, fs, path::{Path, PathBuf}};
 
-pub type Index = HashMap<String, Vec<(u64, PathBuf)>>;
+use crate::{api::{Media, VFile}, sound};
+
+#[derive(Default)]
+pub struct Index {
+    /// Nom sans extension (minuscules) -> (taille, chemin).
+    pub files: HashMap<String, Vec<(u64, PathBuf)>>,
+    /// Fichiers son, par nom d'origine sans la qualité : « jwb-142_f_04 ».
+    sounds: HashMap<String, PathBuf>,
+}
 
 pub fn scan(root: &str) -> Index {
-    let mut m = HashMap::new();
+    let mut m = Index::default();
     if !root.trim().is_empty() { walk(Path::new(root), &mut m, 0); }
     m
 }
@@ -18,9 +26,13 @@ fn walk(dir: &Path, m: &mut Index, depth: u32) {
         let p = e.path();
         if p.is_dir() {
             if depth < 8 && !ASIDE.iter().any(|a| e.file_name() == *a) { walk(&p, m, depth + 1); }
-        } else if p.extension().map_or(false, |x| x.eq_ignore_ascii_case("mp4")) {
+        } else if sound::is_sound(&p) || p.extension().map_or(false, |x| x.eq_ignore_ascii_case("mp4")) {
             if let (Some(s), Ok(md)) = (p.file_stem(), e.metadata()) {
-                m.entry(s.to_string_lossy().to_lowercase()).or_default().push((md.len(), p.clone()));
+                let stem = s.to_string_lossy().to_lowercase();
+                if sound::is_sound(&p) && md.len() > 0 {
+                    for key in keys(&stem) { m.sounds.insert(key, p.clone()); }
+                }
+                m.files.entry(stem).or_default().push((md.len(), p.clone()));
             }
         }
     }
@@ -30,6 +42,43 @@ fn walk(dir: &Path, m: &mut Index, depth: u32) {
 pub fn find<'a>(idx: &'a Index, url: &str, size: u64) -> Option<&'a Path> {
     let code = url.rsplit('/').next().unwrap_or("").rsplit_once('.').map_or("", |x| x.0).to_lowercase();
     if code.is_empty() { return None; }
-    idx.iter().filter(|(name, _)| name.contains(&code))
+    idx.files.iter().filter(|(name, _)| name.contains(&code))
         .find_map(|(_, files)| files.iter().find(|f| f.0 == size).map(|f| f.1.as_path()))
+}
+
+/// « jwb-142_f_04_r720p » -> « jwb-142_f_04 » : le son d'une vidéo vaut pour toutes ses qualités.
+pub fn without_quality(code: &str) -> &str {
+    match code.rsplit_once("_r") {
+        Some((base, q)) if q.strip_suffix('p').is_some_and(|d| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit())) => base,
+        _ => code,
+    }
+}
+
+/// Noms d'origine possibles d'un fichier (en minuscules) : son nom entier et ce qui est entre parenthèses.
+pub fn keys(stem: &str) -> Vec<String> {
+    let inside = stem.split('(').skip(1).filter_map(|x| x.split_once(')')).map(|x| x.0);
+    std::iter::once(stem).chain(inside).map(|x| without_quality(x).to_string()).collect()
+}
+
+/// Le fichier son d'une vidéo, d'après son adresse sur jw.org.
+pub fn sound_of<'a>(idx: &'a Index, url: &str) -> Option<&'a Path> {
+    let code = url.rsplit('/').next().unwrap_or("").rsplit_once('.').map_or("", |x| x.0).to_lowercase();
+    idx.sounds.get(without_quality(&code)).map(PathBuf::as_path)
+}
+
+/// (le fichier, le son à part) d'une vidéo ; un audio de jw.org n'a que le fichier.
+pub fn locate(idx: &Index, m: &Media, f: &VFile) -> (Option<PathBuf>, Option<PathBuf>) {
+    let file = find(idx, &f.url, f.filesize).map(Path::to_path_buf);
+    if m.is_audio() { return (file, None); }
+    let sound = file.as_deref().and_then(|v| sound::siblings(v).next()).or_else(|| sound_of(idx, &f.url).map(Path::to_path_buf));
+    (file, sound)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn sound_names() {
+        assert_eq!(super::keys("titre (jwb-142_f_04_r720p) (2)"), ["titre (jwb-142_f_04_r720p) (2)", "jwb-142_f_04", "2"]);
+        assert_eq!(super::keys("osg_f_119"), ["osg_f_119"]);
+    }
 }

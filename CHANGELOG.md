@@ -1,5 +1,15 @@
 # Historique
 
+## 4.21.0
+- Son des vidéos : garder la vidéo, la vidéo et son son, ou le son seul, en MP3 (trois qualités) ou en M4A. Clic droit : « Télécharger le son seul ». Les MP3 créés portent le titre et l'image de la vidéo.
+- Audios de jw.org : nouvelle branche « Audio » dans l'arbre (musique, émissions, assemblées, drames), et colonne « Son » dans la liste.
+- Dossiers « Vidéo » et « Audio » sous chaque langue. Les vidéos déjà là peuvent y être déplacées après une analyse que vous validez ; sinon elles restent reconnues.
+- « Nouvelles vidéos » devient « Nouveautés », audios compris, avec une colonne « Type ».
+- Sous-titres en document : modèles Actuel, Livret, Bandeau, ou votre propre modèle Word.
+- Aide pour l'avertissement de Windows au premier lancement, avec les deux captures dans le Guide.
+- À propos : composants inclus et leurs licences (LAME, Whisper, Selawik).
+- Portugais : textes harmonisés en portugais du Brésil.
+
 ## 4.20.0
 - Clic droit sur une vidéo : « Télécharger les sous-titres » récupère le fichier de sous-titres seul, même si les sous-titres séparés sont désactivés.
 - Versions Linux et macOS : mêmes fonctions que sous Windows. Linux : un fichier AppImage, sans installation. macOS : Mac avec puce Apple (M1 ou plus récent), à autoriser au premier lancement.

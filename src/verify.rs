@@ -1,6 +1,6 @@
 //! Vérification du dossier sur jw.org : vidéos abîmées, mises à jour ou retirées.
 use crate::i18n::{t, tf};
-use crate::{convert, names, analyse::{self, Proposal, Report}, api, catalog::{self, Catalog}, download::Job, md5, settings::Settings};
+use crate::{convert, names, analyse::{self, Proposal, Report}, api, catalog::{self, Catalog}, download::{Job, SoundJob}, md5, settings::Settings, sound::{self, Format, Tags}};
 use std::{collections::HashMap, fs, path::{Path, PathBuf}, sync::atomic::{AtomicBool, Ordering}, time::UNIX_EPOCH};
 
 /// L'empreinte d'un fichier inchangé (même taille, même date) n'est calculée qu'une fois.
@@ -34,7 +34,8 @@ impl Cache {
 pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status: &dyn Fn(String)) -> Result<Report, String> {
     let root = PathBuf::from(s.dossier.trim());
     if s.dossier.trim().is_empty() || !root.is_dir() { return Err(tf("Le dossier racine n'existe pas : {0}", &[&s.dossier])); }
-    let videos = analyse::videos(&root).0;
+    let mut videos = analyse::videos(&root).0;
+    videos.extend(analyse::audio_files(&root, c));
     let by_code: HashMap<String, (&api::Media, &api::VFile)> = c.media.values()
         .flat_map(|m| m.files.iter().map(move |f| (catalog::orig_code(&f.url), (m, f)))).collect();
     let mut cache = Cache::load();
@@ -50,7 +51,8 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
         let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
         if analyse::other_language(&stem, s).is_some() { other += 1; continue; }
         let codes = analyse::codes(&stem);
-        let Some((m, f)) = codes.iter().find_map(|x| by_code.get(&x.to_lowercase())).copied() else {
+        let audio = if sound::is_sound(&file) { analyse::audio_code(&file) } else { Vec::new() };
+        let Some((m, f)) = codes.iter().map(|x| x.to_lowercase()).chain(audio).find_map(|x| by_code.get(&x)).copied() else {
             let name = || file.strip_prefix(&root).unwrap_or(&file).display().to_string();
             if !full { unknown += 1; unknown_names.push(name()); continue; }
             let Some((lang, key)) = codes.iter().find_map(|x| analyse::key_from_code(x)) else { unknown += 1; unknown_names.push(name()); continue; };
@@ -76,14 +78,20 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
             continue;
         };
         // Même rangement et même nom que pour un nouveau téléchargement.
-        let dirs: Vec<PathBuf> = c.paths(&m.key).iter().map(|p| s.lang_root().join(names::target_dir(p, s, &m.published))).collect();
+        let dirs: Vec<PathBuf> = c.paths(&m.key).iter().map(|p| s.lang_root().join(s.kind_dir(m.is_audio())).join(names::target_dir(p, s, &m.published))).collect();
         let current = file.parent().unwrap_or(&root).to_path_buf();
         let dir = if dirs.contains(&current) { current } else { dirs.first().cloned().unwrap_or_else(|| if current.starts_with(s.lang_root()) { current } else { s.lang_root() }) };
         let target = if s.noms_origine { file.clone() } else { dir.join(names::target_name(m, f, &s.regles)) };
         let had = convert::subtitle_of(&file).is_some();
         let sub_url = f.subtitles.as_ref().map(|x| x.url.clone()).filter(|u| (s.sous_titres_fichier || had) && !u.is_empty());
+        // Le son que la vidéo avait est refait d'après la nouvelle.
+        let sound = sound::siblings(&file).next().filter(|_| !m.is_audio()).map(|p| SoundJob {
+            format: if p.extension().is_some_and(|x| x.eq_ignore_ascii_case("m4a")) { Format::M4a } else { Format::Mp3(s.qualite_mp3) },
+            keep_video: true, lang: s.langue.clone(), duration: m.duration,
+            tags: Tags { title: m.title.clone(), album: c.paths(&m.key).first().and_then(|p| p.last().cloned()).unwrap_or_default(), image: m.image() },
+        });
         let job = Job { title: m.title.clone(), category: String::new(), url: f.url.clone(), size: f.filesize,
-            target: target.clone(), sub_url, subs_only: false, replace: true, old: Some(file.clone()) };
+            target: target.clone(), sub_url, subs_only: false, replace: true, old: Some(file.clone()), sound };
         rows.push(Proposal { kind, src: file, dest: target, actionable: true, checked: true,
             why: why + t(" Cocher pour la retélécharger ; l'ancien fichier sera gardé dans « _Remplacées »."), job: Some(job), orphan: None });
     }
@@ -92,7 +100,7 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
     // Bilan complet : les lignes ci-dessous s'additionnent au nombre de vidéos du dossier.
     let count = |kind: &str| rows.iter().filter(|r| r.kind == kind).count();
     let (updated, damaged, retired) = (count("Mise à jour"), count("Abîmée"), count("Retirée de jw.org"));
-    let mut summary = tf("{0} vidéo(s) dans le dossier, dont :\n• {1} identique(s) à jw.org", &[&total, &ok]);
+    let mut summary = tf("{0} fichier(s) dans le dossier, dont :\n• {1} identique(s) à jw.org", &[&total, &ok]);
     for (n, label) in [
         (updated, "• {0} mise(s) à jour sur jw.org (à retélécharger)"),
         (damaged, "• {0} abîmée(s) (empreinte différente de jw.org)"),

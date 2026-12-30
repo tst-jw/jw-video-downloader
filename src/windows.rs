@@ -5,7 +5,7 @@ use crate::i18n::{t, tf};
 use crate::icons::{Icon, Kind};
 use crate::panel::{self, card, card_with, hint, Look};
 use crate::theme::{self, Tone};
-use crate::{actions, analyse, api, convert, export::{Filter, Source}, present, update, App, Msg};
+use crate::{actions, analyse, api, convert, export::{Filter, Source}, present, sound, update, App, Msg};
 use eframe::egui;
 use egui_extras::{Column, TableBuilder};
 use std::{cell::Cell, path::{Path, PathBuf}, thread};
@@ -113,7 +113,7 @@ impl App {
             panel::note(ui, if u.ended.is_empty() { t("Rien en cours").to_string() } else { tf("Terminée à {0}", &[&u.ended]) });
             if u.seen.is_none() && rows == 0 && u.downloaded.is_none() { return; }
             panel::rule(ui);
-            if let Some(n) = u.seen { panel::figure(ui, n.to_string(), t("vidéo(s) vérifiée(s)")); }
+            if let Some(n) = u.seen { panel::figure(ui, n.to_string(), t("fichier(s) vérifié(s)")); }
             if rows > 0 { panel::figure(ui, rows.to_string(), t("proposition(s) à voir")); }
             if let Some((done, errors)) = u.downloaded { panel::figure(ui, done.to_string(), tf("fichier(s) téléchargé(s), {0} erreur(s)", &[&errors])); }
         }, |ui| {
@@ -151,7 +151,7 @@ impl App {
         let (mut close, mut open) = (false, true);
         let look = Look { id: "about", icon: Icon::Info, title: "", head: t("À propos"), size: [700.0, 440.0], scroll: true };
         panel::window(ctx, look, &mut open, |ui| panel::brand(ui, crate::APP_NAME, &format!("{} {}", t("Version"), crate::VERSION)), |ui| {
-            card(ui, "", |ui| ui.add(egui::Label::new(t("L'application télécharge les vidéos de jw.org avec les liens officiels de son API.")).wrap()));
+            card(ui, "", |ui| ui.add(egui::Label::new(t("L'application télécharge les vidéos et les audios de jw.org avec les liens officiels de son API.")).wrap()));
             card(ui, "", |ui| {
                 let repo = "https://github.com/tst-jw/jw-video-downloader";
                 let license = "https://github.com/tst-jw/jw-video-downloader/blob/main/LICENSE";
@@ -165,10 +165,26 @@ impl App {
                     });
                 }
             });
+            card(ui, t("Composants inclus"), |ui| {
+                for (name, value, url) in [("LAME", t("Création des MP3 (licence LGPL)."), "https://lame.sourceforge.io"),
+                    ("Whisper", t("Sous-titres et transcriptions, avec whisper.cpp (licence MIT)."), "https://github.com/ggml-org/whisper.cpp"),
+                    ("Selawik", t("Police d'écriture de Microsoft (licence OFL)."), "https://github.com/microsoft/Selawik")] {
+                    ui.horizontal(|ui| {
+                        panel::cell(ui, 70.0, |ui| { ui.add(egui::Label::new(theme::bold(ui, name))); });
+                        ui.add(egui::Label::new(value).wrap());
+                        if theme::small_button(ui, true, Icon::Ext, t("Site")).on_hover_text(url).clicked() { crate::win::open_url(url); }
+                    });
+                }
+                if theme::small_button(ui, true, Icon::Doc, t("Textes des licences")).on_hover_text(t("Ouvrir le texte complet des licences (LGPL, MIT, OFL).")).clicked() {
+                    // Le texte accompagne le programme : il s'ouvre même sans internet.
+                    let p = std::env::temp_dir().join("jw-video-downloader-licences.txt");
+                    if std::fs::write(&p, include_str!("../LICENCES-TIERS.md")).is_ok() { crate::win::open(&p); }
+                }
+            });
             card(ui, "", |ui| ui.horizontal_wrapped(|ui| {
                 // La phrase et le lien se suivent comme un seul paragraphe.
                 ui.spacing_mut().item_spacing.x = 0.0;
-                ui.label(t("L'application n'est ni affiliée à jw.org ni approuvée par ses éditeurs. Les vidéos restent la propriété de leurs auteurs : respectez les "));
+                ui.label(t("L'application n'est ni affiliée à jw.org ni approuvée par ses éditeurs. Les vidéos et les audios restent la propriété de leurs auteurs : respectez les "));
                 let terms = t("https://www.jw.org/fr/conditions-d-utilisation/");
                 if ui.link(t("conditions d'utilisation de jw.org")).on_hover_text(terms).clicked() { crate::win::open_url(terms); }
                 ui.label(".");
@@ -242,11 +258,13 @@ impl App {
         let mut subtitles = ctx.data(|d| d.get_temp::<bool>(id)).unwrap_or(true);
         let idle = self.busy.is_none();
         let stem = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-        let look = Look { id: "delete", icon: Icon::Bin, title: t("Supprimer la vidéo ?"), head: t("Que faut-il supprimer ?"), size: [860.0, 400.0], scroll: true };
+        let audio = sound::is_sound(&path);
+        let look = Look { id: "delete", icon: Icon::Bin, title: if audio { t("Supprimer l'audio ?") } else { t("Supprimer la vidéo ?") }, head: t("Que faut-il supprimer ?"), size: [860.0, 400.0], scroll: true };
         panel::window(ctx, look, &mut open, |ui| {
             panel::strong(ui, stem.rsplit_once(" (").map_or(stem.as_str(), |x| x.0));
             let mut facts: Vec<String> = path.metadata().map(|m| size_text(m.len())).into_iter().collect();
-            facts.extend(quality_of(&stem));
+            if !audio { facts.extend(quality_of(&stem)); }
+            facts.extend(sound::siblings(&path).filter(|x| *x != path).map(|x| tf("son .{0}", &[&x.extension().unwrap_or_default().to_string_lossy()])));
             if let Some(s) = &subtitle { facts.push(tf("sous-titres .{0}", &[&s.extension().unwrap_or_default().to_string_lossy()])); }
             panel::note(ui, facts.join(", "));
             panel::rule(ui);
@@ -254,8 +272,8 @@ impl App {
         }, |ui| {
             if has_subtitles {
                 card(ui, "", |ui| {
-                    ui.radio_value(&mut subtitles, true, t("Supprimer la vidéo et ses sous-titres"));
-                    ui.radio_value(&mut subtitles, false, t("Supprimer uniquement la vidéo"));
+                    ui.radio_value(&mut subtitles, true, if audio { t("Supprimer l'audio et ses sous-titres") } else { t("Supprimer la vidéo et ses sous-titres") });
+                    ui.radio_value(&mut subtitles, false, if audio { t("Supprimer uniquement l'audio") } else { t("Supprimer uniquement la vidéo") });
                 });
             }
             delete_help(ui);
@@ -270,7 +288,7 @@ impl App {
         if !(bin || forever) { return; }
         self.status = if actions::delete(std::slice::from_ref(&path), true, has_subtitles && subtitles, forever, &self.s.dossier) == 0 {
             self.flagged.retain(|x| x.1 != path);
-            tf(if forever { "Vidéo supprimée : {0}" } else { "Vidéo mise à la corbeille : {0}" }, &[&path.display()])
+            tf(if forever { "Fichier supprimé : {0}" } else { "Fichier mis à la corbeille : {0}" }, &[&path.display()])
         } else { tf("Suppression impossible : {0}", &[&path.display()]) };
         self.note(self.status.clone());
         self.index = present::scan(&self.s.dossier);
@@ -366,7 +384,7 @@ impl App {
             // Seulement les lignes cochées, affichées et présentes sur le disque.
             let files: Vec<PathBuf> = self.rows.iter().filter(|r| r.checked && matches(&r.m.title, &self.ui.filter))
                 .filter_map(|r| r.found.clone()).collect();
-            if files.is_empty() { self.status = t("Aucune vidéo cochée n'est présente sur le disque.").into(); }
+            if files.is_empty() { self.status = t("Aucun fichier coché n'est présent sur le disque.").into(); }
             else { self.ui.many = Some((files, 0)); }
         }
         let Some((files, mode)) = self.ui.many.as_mut() else { return };
@@ -375,26 +393,25 @@ impl App {
         // La liste des fichiers (et leur taille) est calculée avant la fenêtre : les boutons en dépendent.
         let mut list = Vec::new();
         for p in files.iter() {
-            if *mode != 2 { list.push(p.clone()); }
+            if *mode != 2 { list.push(p.clone()); list.extend(sound::siblings(p).filter(|x| x != p)); }
             if *mode != 1 { list.extend(["srt", "vtt"].iter().map(|x| p.with_extension(x)).filter(|x| x.is_file())); }
         }
         let list: Vec<(String, u64)> = list.iter().map(|p| (name_of(p), p.metadata().map_or(0, |m| m.len()))).collect();
         let size: u64 = list.iter().map(|x| x.1).sum();
-        let videos = if *mode == 2 { 0 } else { files.len() };
         let ready = idle && !list.is_empty();
         let look = Look { id: "many", icon: Icon::Bin, title: t("Supprimer les fichiers cochés"), head: t("Que faut-il supprimer ?"), size: [880.0, 540.0], scroll: false };
         panel::window(ctx, look, &mut open_flag, |ui| {
             panel::figure(ui, list.len().to_string(), t("fichier(s)"));
             panel::figure(ui, size_text(size), t("au total"));
             panel::rule(ui);
-            panel::note(ui, tf("{0} vidéo(s) et {1} sous-titre(s)", &[&videos, &(list.len() - videos)]));
+            panel::note(ui, { let subs = list.iter().filter(|x| x.0.ends_with(".srt") || x.0.ends_with(".vtt")).count(); tf("{0} fichier(s) vidéo ou audio et {1} sous-titre(s)", &[&(list.len() - subs), &subs]) });
         }, |ui| {
             // La hauteur des explications change avec la langue : on garde celle de l'image précédente.
             let id = ui.id().with("help");
             let help = ui.data(|d| d.get_temp::<f32>(id)).unwrap_or(170.0);
             let height = (ui.available_height() - help - 96.0).max(60.0);
             card(ui, "", |ui| {
-                panel::segments(ui, mode, &[(0, t("Vidéos et sous-titres")), (1, t("Vidéos seules")), (2, t("Sous-titres seuls"))]);
+                panel::segments(ui, mode, &[(0, t("Fichiers et sous-titres")), (1, t("Fichiers seuls")), (2, t("Sous-titres seuls"))]);
                 hint(ui, t("« Seuls » : les autres fichiers sont gardés."));
                 egui::ScrollArea::vertical().max_height(height).min_scrolled_height(height).auto_shrink([false, false]).show_rows(ui, 27.0, list.len(), |ui, range| {
                     ui.spacing_mut().item_spacing.y = 0.0;
@@ -499,10 +516,10 @@ impl App {
         if self.ui.ask_news {
             let (mut yes, mut no, mut never) = (false, false, false);
             let mut open = true;
-            let look = Look { id: "news_ask", icon: Icon::Star, title: t("Nouvelles vidéos"), head: "", size: [600.0, 235.0], scroll: true };
+            let look = Look { id: "news_ask", icon: Icon::Star, title: t("Nouveautés"), head: "", size: [600.0, 235.0], scroll: true };
             panel::window(ctx, look, &mut open, |ui| panel::note(ui, t("Au démarrage")), |ui| {
                 ui.label(theme::bold(ui, t("Rechercher sur jw.org ?")).size(15.5));
-                card(ui, "", |ui| for (icon, text) in [(Icon::Star, "Les nouvelles vidéos des 30 derniers jours"), (Icon::Refresh, "Les mises à jour de vos vidéos")] {
+                card(ui, "", |ui| for (icon, text) in [(Icon::Star, "Les nouvelles vidéos et audios des 30 derniers jours"), (Icon::Refresh, "Les mises à jour de vos fichiers")] {
                     ui.horizontal(|ui| {
                         let (r, _) = ui.allocate_exact_size(egui::vec2(18.0, 18.0), egui::Sense::hover());
                         crate::icons::disc(ui.painter(), r.center(), 9.0, icon, Kind::Normal, true);
@@ -525,8 +542,8 @@ impl App {
         let shown = news.shown(news.days, news.updated_only);
         let has_shown = !shown.is_empty();
         let (mut days, mut only) = (news.days, news.updated_only);
-        let head = if shown.is_empty() { t("Aucune vidéo publiée sur cette période.").to_string() } else if only { tf("{0} vidéo(s) mise(s) à jour sur cette période", &[&shown.len()]) } else { tf("{0} vidéo(s) publiée(s) sur cette période.", &[&shown.len()]).trim_end_matches('.').to_string() };
-        let look = Look { id: "news_result", icon: Icon::Star, title: t("Nouvelles vidéos"), head: &head, size: [862.0, 556.0], scroll: false };
+        let head = if shown.is_empty() { t("Rien de publié sur cette période.").to_string() } else if only { tf("{0} fichier(s) mis à jour sur cette période", &[&shown.len()]) } else { tf("{0} publication(s) sur cette période.", &[&shown.len()]).trim_end_matches('.').to_string() };
+        let look = Look { id: "news_result", icon: Icon::Star, title: t("Nouveautés"), head: &head, size: [862.0, 556.0], scroll: false };
         panel::window(ctx, look, &mut open, |ui| {
             // Filtres, d'après la date de publication sur jw.org.
             ui.spacing_mut().item_spacing.y = 3.0;
@@ -550,14 +567,15 @@ impl App {
                 // à la première image de la fenêtre, egui les réduirait à la largeur des en-têtes et les garderait ainsi.
                 TableBuilder::new(ui).max_scroll_height(height).min_scrolled_height(height).striped(true)
                     .cell_layout(egui::Layout::left_to_right(egui::Align::Center))
-                    .column(Column::exact(88.0)).column(Column::exact(108.0)).column(Column::remainder().clip(true))
+                    .column(Column::exact(88.0)).column(Column::exact(108.0)).column(Column::exact(62.0)).column(Column::remainder().clip(true))
                     .header(28.0, |mut header| {
-                        for name in ["Publiée le", "Mise à jour le", "Titre et catégorie"] { header.col(|ui| { theme::header_cell(ui); ui.add(egui::Label::new(theme::bold(ui, t(name))).selectable(false)); }); }
+                        for name in ["Publiée le", "Mise à jour le", "Type", "Titre et catégorie"] { header.col(|ui| { theme::header_cell(ui); ui.add(egui::Label::new(theme::bold(ui, t(name))).selectable(false)); }); }
                     }).body(|body| {
                         body.rows(42.0, shown.len(), |mut line| {
                             let (m, path) = &news.list[shown[line.index()]];
                             line.col(|ui| { if m.published.len() >= 10 { ui.label(api::fr_date(&m.published)); } });
                             line.col(|ui| { if let Some(d) = m.updated() { ui.label(api::fr_date(&d)); } });
+                            line.col(|ui| { ui.label(if m.is_audio() { t("Audio") } else { t("Vidéo") }); });
                             line.col(|ui| {
                                 ui.vertical(|ui| {
                                     ui.add_space(3.0);
@@ -576,7 +594,7 @@ impl App {
         if show {
             if let Some(news) = self.ui.news.take() {
                 let list = shown.iter().map(|&i| news.list[i].clone()).collect::<Vec<_>>();
-                let msg = tf("Nouveautés publiées sur jw.org : {0} vidéo(s).", &[&list.len()]);
+                let msg = tf("Nouveautés publiées sur jw.org : {0} fichier(s).", &[&list.len()]);
                 self.show_list(list, msg, false);
             }
         }
@@ -651,7 +669,7 @@ impl App {
         let found = open_links_count(text);
         let look = Look { id: "links", icon: Icon::Link, title: t("Télécharger un lien jw.org"), head: t("Collez vos liens ici"), size: [912.0, 540.0], scroll: false };
         panel::window(ctx, look, &mut open, |ui| {
-            for (i, line) in ["Ouvrez une vidéo ou une catégorie sur jw.org.", "Cliquez sur « Partager », puis copiez le lien.", "Collez-le à droite, un lien par ligne."].into_iter().enumerate() { panel::step(ui, i + 1, t(line)); }
+            for (i, line) in ["Ouvrez une vidéo, un audio ou une catégorie sur jw.org.", "Cliquez sur « Partager », puis copiez le lien.", "Collez-le à droite, un lien par ligne."].into_iter().enumerate() { panel::step(ui, i + 1, t(line)); }
         }, |ui| {
             card(ui, t("Vos liens"), |ui| {
                 egui::ScrollArea::vertical().id_salt("links_text").max_height(150.0).min_scrolled_height(150.0).auto_shrink([false, false]).show(ui, |ui| {
@@ -660,15 +678,15 @@ impl App {
             });
             card_with(ui, t("Liens reconnus"), &if list.is_empty() { String::new() } else { tf("{0} sur {1}", &[&found, &list.len().max(found)]) }, |ui| {
                 let height = (ui.available_height() - 14.0).max(60.0);
-                if list.is_empty() { hint(ui, t("Collez un ou plusieurs liens de vidéos ou de catégories (un par ligne).")); }
+                if list.is_empty() { hint(ui, t("Collez un ou plusieurs liens de vidéos, d'audios ou de catégories (un par ligne).")); }
                 egui::ScrollArea::vertical().max_height(height).auto_shrink([false, true]).show(ui, |ui| {
                     ui.spacing_mut().item_spacing.y = 0.0;
                     for (i, (kind, key)) in list.iter().enumerate() {
                         let (name, tone, help) = match kind {
-                            LinkKind::Video => ("Vidéo", Tone::Green, "1 vidéo"),
-                            LinkKind::Category => ("Catégorie", Tone::Green, "toutes les vidéos de la catégorie"),
-                            LinkKind::Page => ("Page", Tone::Link, "la vidéo sera cherchée sur cette page"),
-                            LinkKind::Unknown => ("Non reconnu", Tone::Red, "ne mène pas à une vidéo"),
+                            LinkKind::Video => ("Vidéo", Tone::Green, "1 fichier"),
+                            LinkKind::Category => ("Catégorie", Tone::Green, "tout le contenu de la catégorie"),
+                            LinkKind::Page => ("Page", Tone::Link, "le fichier sera cherché sur cette page"),
+                            LinkKind::Unknown => ("Non reconnu", Tone::Red, "ne mène à aucun fichier"),
                         };
                         panel::stripe(ui, i, |ui| {
                             panel::cell(ui, 112.0, |ui| theme::pill(ui, t(name), tone, false));
@@ -694,8 +712,8 @@ impl App {
         // Le résumé du panneau : ce qui va être créé avec les choix affichés.
         let pdf = s.export_format != "xlsx";
         let what = match source {
-            Source::Shown => tf("Les vidéos affichées dans la liste ({0})", &[&shown]), Source::Checked => t("Les vidéos cochées").into(), Source::All => t("Tout le catalogue jw.org").into(),
-            Source::Folder => t("Les vidéos présentes dans le dossier racine").into(), Source::Orphans => t("Les vidéos retirées de jw.org ou non reconnues").into(),
+            Source::Shown => tf("Les fichiers affichés dans la liste ({0})", &[&shown]), Source::Checked => t("Les fichiers cochés").into(), Source::All => t("Tout le catalogue jw.org").into(),
+            Source::Folder => t("Les fichiers présents dans le dossier racine").into(), Source::Orphans => t("Les fichiers retirés de jw.org ou non reconnus").into(),
         };
         let grouped = s.export_groupe;
         let folder = if s.export_dossier.trim().is_empty() { s.dossier.clone() } else { s.export_dossier.clone() };
@@ -712,13 +730,13 @@ impl App {
             if opens { panel::note(ui, t("Il s'ouvrira tout seul.")); }
         }, |ui| {
             ui.columns(2, |cols| {
-                card(&mut cols[0], t("Quelles vidéos ?"), |ui| {
+                card(&mut cols[0], t("Quels fichiers ?"), |ui| {
                     ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
-                    ui.radio_value(&mut source, Source::Shown, tf("Les vidéos affichées dans la liste ({0})", &[&shown]));
-                    ui.radio_value(&mut source, Source::Checked, t("Les vidéos cochées"));
+                    ui.radio_value(&mut source, Source::Shown, tf("Les fichiers affichés dans la liste ({0})", &[&shown]));
+                    ui.radio_value(&mut source, Source::Checked, t("Les fichiers cochés"));
                     ui.radio_value(&mut source, Source::All, t("Tout le catalogue jw.org"));
-                    ui.radio_value(&mut source, Source::Folder, t("Les vidéos présentes dans le dossier racine"));
-                    ui.radio_value(&mut source, Source::Orphans, t("Les vidéos retirées de jw.org ou non reconnues"));
+                    ui.radio_value(&mut source, Source::Folder, t("Les fichiers présents dans le dossier racine"));
+                    ui.radio_value(&mut source, Source::Orphans, t("Les fichiers retirés de jw.org ou non reconnus"));
                     ui.add_enabled_ui(source == Source::Orphans, |ui| ui.horizontal(|ui| {
                         ui.add_space(20.0);
                         theme::checkbox(ui, &mut retired, t("Retirées"));
@@ -845,7 +863,7 @@ impl App {
             });
             let file = report.rows.get(*i).map(|r| name_of(&r.src)).unwrap_or_default();
             let ready = !title.trim().is_empty();
-            let look = Look { id: "video_title", icon: Icon::Pencil, title: t("Titre de la vidéo"), head: "", size: [640.0, 300.0], scroll: true };
+            let look = Look { id: "video_title", icon: Icon::Pencil, title: t("Titre du fichier"), head: "", size: [640.0, 300.0], scroll: true };
             panel::window(ctx, look, &mut open, |ui| {
                 panel::note(ui, t("Fichier"));
                 panel::strong(ui, fold(&file));

@@ -48,7 +48,7 @@ fn entries() -> Vec<Entry> {
     let exe = crate::update::exe().unwrap_or_default();
     let beside = exe.parent().map(Path::to_path_buf).unwrap_or_default();
     vec![
-        entry("Cache de jw.org", "Listes de vidéos lues sur jw.org, gardées 24 h. Elles seront relues sur internet.",
+        entry("Cache de jw.org", "Listes lues sur jw.org, gardées 24 h. Elles seront relues sur internet.",
             data.join("cache"), vec![data.join("cache")], true),
         entry("Fichiers temporaires des exports PDF", "Restes de la création des PDF. Ils ne servent plus.",
             if temp.join("JW-Video-Downloader").is_dir() { temp.join("JW-Video-Downloader") } else { temp.clone() },
@@ -57,7 +57,7 @@ fn entries() -> Vec<Entry> {
             beside, vec![exe.with_extension("old"), exe.with_extension("new")], true),
         entry("Modèles Whisper inachevés", "Téléchargements de modèles interrompus (.part).",
             models.clone(), with_extension(&models, "part"), true),
-        entry("Empreintes des vidéos", "Accélèrent le contrôle des fichiers. Sans elles, le prochain contrôle complet sera long.",
+        entry("Empreintes des fichiers", "Accélèrent le contrôle des fichiers. Sans elles, le prochain contrôle complet sera long.",
             data.clone(), vec![data.join("empreintes-v4.tsv")], false),
         entry("Modèles Whisper", "Nécessaires aux sous-titres automatiques. Ils seront téléchargés à nouveau au prochain usage.",
             models.clone(), with_extension(&models, "bin"), false),
@@ -96,7 +96,7 @@ impl App {
         panel::window(ctx, look, &mut open, |ui| {
             panel::figure(ui, size_text(total), t("à libérer, effacés tout de suite, sans passer par la corbeille"));
             panel::rule(ui);
-            panel::note(ui, t("Toujours conservés : réglages, mémoire des vidéos, sous-titres générés, journaux et fichiers en attente de la corbeille."));
+            panel::note(ui, t("Toujours conservés : réglages, mémoire des fichiers, sous-titres générés, journaux et fichiers en attente de la corbeille."));
             folder_link(ui, &data_dir());
             if let Some(local) = whisper::dir().parent() { folder_link(ui, local); }
         }, |ui| {

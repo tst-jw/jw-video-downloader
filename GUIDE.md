@@ -6,20 +6,20 @@ Bienvenue dans JW Video Downloader. Ce guide explique, pas à pas et simplement,
 
 ### Au premier lancement, trois étapes
 
-1. **Dossier racine** : l'endroit où seront toutes vos vidéos. Gardez le dossier proposé (« Vidéos jw.org », dans Téléchargements) ou prenez-en un autre avec **Parcourir…**. Évitez le dossier de vidéos de JW Library.
+1. **Dossier racine** : l'endroit où seront tous vos fichiers. Gardez le dossier proposé (« Vidéos jw.org », dans Téléchargements) ou prenez-en un autre avec **Parcourir…**. Évitez le dossier de vidéos de JW Library.
 2. **Rangement** : par défaut, un dossier « Catégorie, Sous-catégorie ». Quatre autres choix sont proposés, avec un exemple.
 3. **Téléchargement** : la qualité (720p conseillée). Les sous-titres dans un fichier séparé et la catégorie « Audiodescription » sont désactivés ; activez-les si vous les voulez. Rien n'est téléchargé à ce moment-là.
 
 ### Changer d'avis plus tard
 
-Tout se modifie dans **Paramètres** (**Ctrl+,**). Si vous changez le rangement ou les noms des fichiers, l'application propose d'analyser vos vidéos, puis montre la liste des changements à valider. L'analyse porte sur la langue choisie : pour une autre langue, changez de langue puis relancez-la.
+Tout se modifie dans **Paramètres** (**Ctrl+,**). Si vous changez le rangement ou les noms des fichiers, l'application propose d'analyser vos fichiers, puis montre la liste des changements à valider. L'analyse porte sur la langue choisie : pour une autre langue, changez de langue puis relancez-la.
 
 Si vous activez les sous-titres dans un fichier séparé, elle propose de télécharger en une seule fois ceux des vidéos déjà présentes.
 
 ### Ensuite
 
-1. Choisissez la langue des vidéos avec le bouton **Langue : …**, en haut de la fenêtre. Chaque langue a son propre dossier sous le dossier racine.
-2. **Cochez** des vidéos, puis cliquez sur **Télécharger la sélection** (**Ctrl+D**).
+1. Choisissez la langue des vidéos et des audios avec le bouton **Langue : …**, en haut de la fenêtre. Chaque langue a son propre dossier sous le dossier racine, avec un dossier **Vidéo** (« Video » pour les langues autres que le français) et un dossier **Audio**.
+2. **Cochez** des vidéos ou des audios, puis cliquez sur **Télécharger la sélection** (**Ctrl+D**).
 
 ### Si le dossier racine devient introuvable
 
@@ -37,23 +37,23 @@ Du haut vers le bas :
 
 - **A, la barre de titre** : le nom de l'application et sa version, avec les boutons de Windows (réduire, agrandir, fermer).
 - **B, les menus** : **Fichier**, **Sélection**, **Outils**, **Paramètres**, **Aide**. Le raccourci clavier est affiché à droite de chaque entrée.
-- **C, les boutons principaux** : **Langue : …**, **Télécharger la sélection**, **Analyser le dossier racine**, **Contrôler mes fichiers**, **Nouvelles vidéos** et **Activités**. Le bouton bleu foncé **Télécharger la sélection** montre le nombre de vidéos cochées. Pendant un travail, **Arrêter** et une barre de progression remplacent les quatre boutons du milieu.
+- **C, les boutons principaux** : **Langue : …**, **Télécharger la sélection**, **Analyser le dossier racine**, **Contrôler mes fichiers**, **Nouveautés** et **Activités**. Le bouton bleu foncé **Télécharger la sélection** montre le nombre de fichiers cochés. Pendant un travail, **Arrêter** et une barre de progression remplacent les quatre boutons du milieu.
 
 Le panneau de **gauche** :
 
-- **D, l'arbre des catégories** : titre « Vidéos de jw.org par catégorie », puis les catégories et sous-catégories avec leurs cases à cocher. À droite de chaque nom, une petite barre de couleur et un compteur (« 13 / 20 ») montrent ce que vous avez déjà.
+- **D, l'arbre des catégories** : titre « jw.org par catégorie », puis les deux branches **Vidéo** et **Audio**, leurs catégories et sous-catégories avec leurs cases à cocher. À droite de chaque nom, une petite barre de couleur et un compteur (« 13 / 20 ») montrent ce que vous avez déjà.
 - **E, les boutons de l'arbre** : de gauche à droite, **Tout cocher**, **Tout décocher**, **Tout déplier**, **Tout replier**.
-- **F, « Vidéos à part »** : les fichiers de votre dossier racine qui ne sont pas (ou plus) dans le catalogue de jw.org. Cette zone n'apparaît que s'il y en a. Un clic sur un groupe affiche sa liste à droite, à la place des zones G, H et I, avec ses propres colonnes et un bouton **Retour à la liste des vidéos**. Le clic droit sur un de ces fichiers ouvre un menu plus court (ouvrir, sous-titres, copier, afficher dans le dossier, supprimer). Vous pouvez glisser le bord du haut pour agrandir ou réduire la zone F.
+- **F, « Fichiers à part »** : les fichiers de votre dossier racine qui ne sont pas (ou plus) dans le catalogue de jw.org. Cette zone n'apparaît que s'il y en a. Un clic sur un groupe affiche sa liste à droite, à la place des zones G, H et I, avec ses propres colonnes et un bouton **Retour à la liste**. Le clic droit sur un de ces fichiers ouvre un menu plus court (ouvrir, sous-titres, copier, afficher dans le dossier, supprimer). Vous pouvez glisser le bord du haut pour agrandir ou réduire la zone F.
 
 Le panneau de **droite** :
 
-- **G, au-dessus de la liste** : de gauche à droite, **Voir la sélection** (avec le nombre de vidéos cochées), **Vider la liste**, le champ **Filtrer** et le bouton **Chercher dans toutes les vidéos**.
-- **H, les en-têtes de colonnes** : la case qui coche toutes les vidéos affichées, puis les colonnes (Titre, État, Sous-titres, Durée, Taille, Qualité, Publiée le, Mise à jour le, Abréviation, Catégorie, Nom de fichier). Un clic sur un titre trie la liste.
-- **I, la liste des vidéos** : une ligne par vidéo. **Clic droit** sur une ou plusieurs vidéos sélectionnées : le menu contextuel avec toutes les actions. Tant qu'aucune sous-catégorie n'est choisie, la liste est vide : elle rappelle comment commencer et ce que veulent dire les couleurs.
+- **G, au-dessus de la liste** : de gauche à droite, **Voir la sélection** (avec le nombre de fichiers cochés), **Vider la liste**, le champ **Filtrer** et le bouton **Chercher partout**.
+- **H, les en-têtes de colonnes** : la case qui coche tous les fichiers affichés, puis les colonnes (Titre, État, Son, Sous-titres, Durée, Taille, Qualité, Publiée le, Mise à jour le, Abréviation, Catégorie, Nom de fichier). Un clic sur un titre trie la liste.
+- **I, la liste** : une ligne par vidéo ou par audio. **Clic droit** sur une ou plusieurs lignes sélectionnées : le menu contextuel avec toutes les actions. Tant qu'aucune sous-catégorie n'est choisie, la liste est vide : elle rappelle comment commencer et ce que veulent dire les couleurs.
 
 Tout en bas :
 
-- **J, la barre d'état** : plusieurs blocs séparés par un trait : un message (par exemple le nombre de vidéos affichées), le nombre de vidéos cochées avec la taille à télécharger, puis « Dossier racine : » suivi du chemin.
+- **J, la barre d'état** : plusieurs blocs séparés par un trait : un message (par exemple le nombre de fichiers affichés), le nombre de fichiers cochés avec la taille à télécharger, puis « Dossier racine : » suivi du chemin.
 - **Cliquez sur « Dossier racine : »** pour ouvrir les Paramètres, onglet **Dossiers**.
 - **Cliquez sur le chemin** pour l'ouvrir dans l'Explorateur.
 
@@ -73,10 +73,10 @@ Cocher une vidéo, c'est dire : « je veux la télécharger ». Les cases coché
 ### Dans la liste de droite
 
 - **Cochez la case** au début d'une ligne pour cocher une vidéo.
-- **Cochez la case de l'en-tête** de la première colonne pour cocher ou décocher toutes les vidéos affichées.
+- **Cochez la case de l'en-tête** de la première colonne pour cocher ou décocher tous les fichiers affichés.
 - **Cocher la liste** et **Décocher la liste** agissent sur toute la liste affichée.
 - **Sélection › Cocher les non téléchargées** ne coche que les vidéos de la liste affichée que vous n'avez pas encore, quelle que soit leur catégorie (utile pour la liste des nouveautés).
-- **Voir la sélection** (**Ctrl+Maj+S**), au-dessus de la liste, affiche toutes les vidéos cochées, de toutes les catégories. Il est grisé tant que rien n'est coché.
+- **Voir la sélection** (**Ctrl+Maj+S**), au-dessus de la liste, affiche tout ce qui est coché, de toutes les catégories. Il est grisé tant que rien n'est coché.
 - **Vider la liste** vide la liste affichée et le filtre. Les coches et les fichiers ne changent pas.
 
 Les commandes qui cochent existent aussi dans le menu **Sélection** : **Tout cocher** (**Ctrl+Maj+A**), **Tout décocher** (**Ctrl+Maj+D**), et ainsi de suite.
@@ -95,31 +95,32 @@ Le **clic droit** agit sur toutes les lignes sélectionnées.
 ### Actions sur toute la sélection
 
 - **Espace** coche ou décoche les lignes sélectionnées.
-- **Télécharger** : grisé si les vidéos sont déjà téléchargées.
+- **Télécharger** : grisé si les fichiers sont déjà téléchargés.
+- **Télécharger le son seul** : voir « Audio et musique ».
 - **Copier les liens jw.org** (**Ctrl+C**).
 - **Supprimer…** (**Suppr**).
 - **Générer les sous-titres** : seulement pour les vidéos téléchargées qui n'ont aucun sous-titre. Voir la section « Sous-titres automatiques ».
 
 ### Actions pour une seule vidéo
 
-Ces actions sont grisées si plusieurs lignes sont sélectionnées. Une bulle indique alors « Sélectionnez une seule vidéo ».
+Ces actions sont grisées si plusieurs lignes sont sélectionnées. Une bulle indique alors « Sélectionnez un seul fichier ».
 
-- **Ouvrir la vidéo** (**Entrée**).
+- **Ouvrir la vidéo** ou **Ouvrir l'audio** (**Entrée**).
 - **Ouvrir sur jw.org**.
 - **Ouvrir dans JW Library**.
 - **Afficher dans le dossier**.
 
 ### Le clic droit
 
-**Faites un clic droit sur une ligne** pour ouvrir le menu. Si la ligne n'était pas sélectionnée, elle est d'abord sélectionnée seule. Le menu propose : **Ouvrir dans JW Library**, **Copier le lien JW Library**, **Ouvrir sur jw.org**, **Copier le(s) lien(s) jw.org**, **Envoyer le(s) lien(s) par e-mail**, **Télécharger**.
+**Faites un clic droit sur une ligne** pour ouvrir le menu. Si la ligne n'était pas sélectionnée, elle est d'abord sélectionnée seule. Le menu propose : **Ouvrir dans JW Library**, **Copier le lien JW Library**, **Ouvrir sur jw.org**, **Copier le(s) lien(s) jw.org**, **Envoyer le(s) lien(s) par e-mail**, **Télécharger** et, pour une vidéo, **Télécharger le son seul**.
 
 Si la vidéo est présente sur votre ordinateur, il ajoute : **Télécharger les sous-titres** (grisé si le fichier est déjà là ou si jw.org n'en propose pas), **Générer les sous-titres** (grisé si la vidéo a déjà des sous-titres, sur jw.org ou sur le PC), **Ouvrir la vidéo**, **Ouvrir les sous-titres**, **Convertir les sous-titres…**, **Copier le fichier** (pour l'envoyer), **Afficher le fichier dans le dossier** et **Supprimer du dossier racine…**.
 
 ## 🎨 | Couleurs et colonnes
 
-Dans l'arbre, la petite barre à droite de chaque nom montre d'un coup d'œil ce que vous avez déjà : plus elle est remplie, plus vous avez de vidéos. Le compteur donne les chiffres : « 13 / 20 » veut dire 13 vidéos téléchargées sur 20.
+Dans l'arbre, la petite barre à droite de chaque nom montre d'un coup d'œil ce que vous avez déjà : plus elle est remplie, plus vous avez de vidéos. Le compteur donne les chiffres : « 13 / 20 » veut dire 13 fichiers téléchargés sur 20. Une vidéo dont vous n'avez que le son compte comme téléchargée.
 
-- **Rouge** : aucune vidéo téléchargée.
+- **Rouge** : rien n'est téléchargé.
 - **Orange** : une partie seulement.
 - **Vert** : tout est téléchargé.
 
@@ -129,9 +130,12 @@ Passez la souris sur une catégorie : une bulle donne les chiffres, par exemple 
 
 - **Titre** : en bleu et en gras si la vidéo est présente. **Cliquez dessus** pour l'ouvrir.
 - **État** : une pastille verte « Présente » ou rouge « À télécharger ».
+- **Son** : « **Téléchargé** » en vert (le MP3 publié par jw.org) ou « **Généré** » en violet (tiré de la vidéo par l'application). Vide s'il n'y a pas de son à part.
 - **Sous-titres** : une pastille « Téléchargés » en bleu (un lien qui ouvre le fichier), « **Générés** » en **violet** (créés par Whisper sur votre PC, un lien qui ouvre le fichier), « Disponibles » ou « Aucun ».
 - **Durée**, **Taille**, **Qualité**, **Publiée le** et **Mise à jour le** (la date où jw.org a remplacé la vidéo ; vide si elle n'a jamais été remplacée).
 - **Abréviation**, **Catégorie** et **Nom de fichier**.
+
+Une liste d'audios n'a pas les colonnes Son, Sous-titres et Qualité.
 
 **Cliquez sur le titre d'une colonne** pour trier la liste. Une flèche indique le sens du tri. **Faites glisser le bord d'une colonne** pour la redimensionner. **Faites glisser le bord du panneau de gauche** pour l'agrandir.
 
@@ -139,7 +143,7 @@ Passez la souris sur une catégorie : une bulle donne les chiffres, par exemple 
 
 Le téléchargement se fait en quelques gestes.
 
-- **Cochez** les vidéos voulues.
+- **Cochez** les vidéos ou les audios voulus.
 - **Cliquez sur Télécharger la sélection** (**Ctrl+D**), le bouton bleu foncé en haut. Pour des lignes sélectionnées, utilisez **Télécharger** dans le clic droit.
 - **Vérifiez** la fenêtre de confirmation : elle donne le nombre de fichiers, la taille totale, l'espace libre et ce qu'il restera sur le disque.
 - **Confirmez**.
@@ -148,26 +152,65 @@ Une barre de progression apparaît pendant le travail. **Cliquez sur Arrêter** 
 
 Si la connexion est coupée, ou si vous arrêtez, **relancez simplement le même téléchargement** : il reprend où il en était.
 
-Les vidéos déjà présentes ne sont pas téléchargées une seconde fois. Chaque langue est rangée dans son propre dossier sous le dossier racine.
+Les fichiers déjà présents ne sont pas téléchargés une seconde fois. Chaque langue est rangée dans son propre dossier sous le dossier racine.
+
+## 🎵 | Audio et musique
+
+L'application télécharge aussi le **son** : celui des vidéos, et les **audios** publiés par jw.org (musique, émissions, drames…).
+
+### Le son d'une vidéo
+
+Dans **Paramètres › Téléchargement**, carte **Son**, choisissez **Ce que je garde** :
+
+- **Vidéo** (au départ) : la vidéo seule.
+- **Vidéo + son** : la vidéo, et son son dans un fichier à côté.
+- **Son seul** : seul le son est gardé. La vidéo qui sert à le préparer est effacée ensuite.
+
+Choisissez le **format du son** : **MP3** (lu partout) ou **M4A** (le son d'origine, copié sans perte). Pour le MP3, choisissez la **qualité** : **Léger** (64 kbit/s, mono, environ 5 Mo pour 10 minutes), **Normal** (128 kbit/s, conseillé, environ 10 Mo) ou **Élevé** (192 kbit/s, environ 14 Mo).
+
+### Télécharger le son seul, sans changer le réglage
+
+**Clic droit sur une vidéo › Télécharger le son seul**. Si la vidéo est déjà sur votre ordinateur, le son est tiré d'elle et rien n'est retéléchargé.
+
+### Où se trouve le son
+
+- Le son est rangé **à côté de la vidéo**, dans le dossier **Vidéo**, avec le même nom. Il suit la vidéo quand elle est renommée, déplacée ou supprimée.
+- Quand jw.org publie un MP3 officiel (cantiques, émissions mensuelles), c'est lui qui est pris, tel quel.
+- Les MP3 créés par l'application portent le **titre**, la **catégorie** et l'**image** de la vidéo : ils s'affichent correctement dans la voiture ou sur le téléphone.
+- La colonne **Son** indique « Téléchargé » ou « Généré ».
+
+### Son seul, puis la vidéo
+
+Une vidéo dont vous n'avez que le son compte comme **téléchargée** : « Télécharger la sélection » ne la reprend pas. Pour obtenir aussi la vidéo, faites un **clic droit › Télécharger** sur elle, avec « Ce que je garde » sur **Vidéo** ou **Vidéo + son**.
+
+### Les audios de jw.org
+
+Dans l'arbre, la branche **Audio** contient deux parties : **Musique** et **Autres audios** (émissions, assemblées, drames). Elles se cochent et se téléchargent comme les vidéos. **Tout cocher** ne les prend que si **Inclure l'audio dans « Tout cocher »** est activé dans **Paramètres › Téléchargement**.
+
+### Les dossiers Vidéo et Audio
+
+Sous le dossier de chaque langue, les vidéos vont dans **Vidéo** (« Video » pour les langues autres que le français) et les audios dans **Audio**.
+
+Vos vidéos d'une version précédente sont à l'ancien endroit. Au premier lancement, une fenêtre propose **Analyser maintenant** ou **Plus tard**. L'analyse propose de les déplacer, avec leurs sous-titres : **rien ne bouge sans votre accord**, et rien n'est retéléchargé. Si vous refusez, elles restent à leur place et sont toujours reconnues ; chaque analyse peut le proposer à nouveau. Si vous avez gardé le dossier de JW Library, rien n'est déplacé.
 
 ## 🌐 | Chercher, filtrer, liens jw.org
 
 ### Filtrer
 
 - **Tapez dans le champ Filtrer** pour réduire la liste affichée. **Ctrl+F** place le curseur dans ce champ. La petite croix au bout du champ efface le texte.
-- **L'astérisque** désigne les mots qui commencent ainsi : **traduc*** trouve traduction, traductions, traducteur… On peut mettre plusieurs mots (**traduc* bible**). Les majuscules et les accents ne comptent pas. L'astérisque marche aussi avec **Chercher dans toutes les vidéos**.
+- **L'astérisque** désigne les mots qui commencent ainsi : **traduc*** trouve traduction, traductions, traducteur… On peut mettre plusieurs mots (**traduc* bible**). Les majuscules et les accents ne comptent pas. L'astérisque marche aussi avec **Chercher partout**.
 
 ### Chercher dans tout le catalogue
 
-- **Cliquez sur Chercher dans toutes les vidéos** (**Ctrl+Maj+F**), ou appuyez sur **Entrée** dans le champ. La recherche porte sur tout le catalogue de jw.org.
+- **Cliquez sur Chercher partout** (**Ctrl+Maj+F**), ou appuyez sur **Entrée** dans le champ. La recherche porte sur tout le catalogue de jw.org.
 
 ### Télécharger un lien jw.org
 
 - Ouvrez **Outils › Télécharger un lien jw.org…** (**Ctrl+L**).
-- **Collez un ou plusieurs liens** : vidéos, catégories ou pages d'articles. La fenêtre dit tout de suite lesquels sont reconnus.
-- **Cliquez sur Afficher**. Les vidéos trouvées sont cochées.
+- **Collez un ou plusieurs liens** : vidéos, audios, catégories ou pages d'articles. La fenêtre dit tout de suite lesquels sont reconnus.
+- **Cliquez sur Afficher**. Les fichiers trouvés sont cochés.
 
-Un lien qui contient « wtlocale » change aussi la langue des vidéos.
+Un lien qui contient « wtlocale » change aussi la langue.
 
 ### Copier ou ouvrir des liens
 
@@ -176,14 +219,14 @@ Un lien qui contient « wtlocale » change aussi la langue des vidéos.
 - **Ouvrir dans JW Library** ouvre la vidéo dans l'application JW Library.
 - **Envoyer le(s) lien(s) par e-mail** est dans le menu du clic droit.
 
-## ⭐ | Nouvelles vidéos
+## ⭐ | Nouveautés
 
 Cette fonction vous montre ce qui vient d'être publié sur jw.org.
 
-- **Cliquez sur Nouvelles vidéos** (**Ctrl+N**), ou ouvrez **Outils › Nouvelles vidéos**.
-- **Choisissez ce que vous voulez voir** : **Nouvelles** (vidéos publiées) ou **Mises à jour** (vidéos remplacées par jw.org).
-- **Choisissez la période**, dans le panneau bleu : Dernier jour, 7, 15 ou 30 derniers jours. Le nombre de vidéos est affiché à droite.
-- Les vidéos sont classées par date de publication.
+- **Cliquez sur Nouveautés** (**Ctrl+N**), ou ouvrez **Outils › Nouveautés**. Vidéos et audios y sont réunis, avec une colonne **Type**.
+- **Choisissez ce que vous voulez voir** : **Nouvelles** (publications) ou **Mises à jour** (fichiers remplacés par jw.org).
+- **Choisissez la période**, dans le panneau bleu : Dernier jour, 7, 15 ou 30 derniers jours. Le nombre est affiché à droite.
+- La liste est classée par date de publication.
 - **Cliquez sur Les afficher dans la liste** pour les voir dans la fenêtre principale et les cocher.
 
 Au démarrage, l'application peut vous poser la question toute seule. Une fenêtre propose **Oui**, **Non** ou **Ne plus demander**. Ce choix se règle dans **Paramètres › Général**.
@@ -206,17 +249,17 @@ Cela fait 3 297 vidéos sans audiodescription, 4 077 avec. Toutes les vidéos n'
 
 ### Comment faire ?
 
-1. Cliquez sur **Tout cocher**, au-dessus des catégories.
+1. Cliquez sur **Tout cocher**, au-dessus des catégories. Les audios ne sont pris que si **Paramètres › Téléchargement › Inclure l'audio dans « Tout cocher »** est activé.
 2. Cliquez sur **Télécharger la sélection** (**Ctrl+D**). La taille et la place libre sont affichées avant de commencer. Vous pouvez arrêter et reprendre plus tard.
 
 ## 📂 | Analyser le dossier racine
 
-Cette fonction met de l'ordre dans les vidéos que vous avez déjà. **Cliquez sur Analyser le dossier racine** (**Ctrl+R**).
+Cette fonction met de l'ordre dans les fichiers que vous avez déjà. **Cliquez sur Analyser le dossier racine** (**Ctrl+R**).
 
-L'application reconnaît chaque vidéo d'abord par son nom d'origine, puis par sa taille et son empreinte MD5. Elle propose ensuite plusieurs actions.
+L'application reconnaît chaque fichier d'abord par son nom d'origine, puis par sa taille et son empreinte MD5. Elle propose ensuite plusieurs actions.
 
 - **Renommer** les fichiers selon vos règles.
-- **Déplacer** les fichiers dans le bon dossier.
+- **Déplacer** les fichiers dans le bon dossier, avec leurs sous-titres et leur son (voir « Les dossiers Vidéo et Audio » dans « Audio et musique »).
 - **Mettre les doublons** dans « _Doublons ».
 - **Mettre les vidéos retirées** de jw.org dans « _Retirées de jw.org ».
 - **Traiter les vidéos non reconnues**.
@@ -233,7 +276,7 @@ Pour une vidéo non reconnue, **cliquez sur Modifier le titre…** et indiquez s
 
 ## ✔ | Contrôler mes fichiers
 
-**Cliquez sur Contrôler mes fichiers** (**Ctrl+K**) pour vérifier vos vidéos. L'application les compare à jw.org et affiche un bilan.
+**Cliquez sur Contrôler mes fichiers** (**Ctrl+K**) pour vérifier vos fichiers. L'application les compare à jw.org et affiche un bilan.
 
 - **Identiques** : tout va bien.
 - **Mises à jour** : une version plus récente existe sur jw.org. La date de mise à jour est indiquée.
@@ -244,9 +287,9 @@ Pour une vidéo non reconnue, **cliquez sur Modifier le titre…** et indiquez s
 
 Quand vous acceptez une mise à jour, l'ancienne version va dans « _Remplacées ». Elle est renommée avec le titre lu dans les propriétés de la vidéo, et sa date est ajoutée entre parenthèses.
 
-## 🗂 | Les vidéos à part
+## 🗂 | Les fichiers à part
 
-La partie **Vidéos à part**, sous les catégories, n'apparaît que s'il y a quelque chose à signaler. Un clic sur un groupe affiche ses fichiers à droite.
+La partie **Fichiers à part**, sous les catégories, n'apparaît que s'il y a quelque chose à signaler. Un clic sur un groupe affiche ses fichiers à droite.
 
 ### Rangées dans un dossier à part
 
@@ -265,7 +308,7 @@ La partie **Vidéos à part**, sous les catégories, n'apparaît que s'il y a qu
 
 ### La liste et ses colonnes
 
-Pour chaque vidéo, les colonnes **Durée**, **Qualité**, **Taille**, **Modifiée le**, **Créée le** et **Album** sont lues dans les propriétés du fichier, comme dans « Détails » de Windows. Les deux dates sont celles du fichier sur votre disque : la date de création est celle où il est arrivé sur votre ordinateur, la date de modification est souvent bien plus ancienne. Cliquez sur le titre d'une colonne pour trier. **Cliquez sur Retour à la liste des vidéos** pour revenir. Le bord de cette partie se fait glisser pour l'agrandir.
+Pour chaque vidéo, les colonnes **Durée**, **Qualité**, **Taille**, **Modifiée le**, **Créée le** et **Album** sont lues dans les propriétés du fichier, comme dans « Détails » de Windows. Les deux dates sont celles du fichier sur votre disque : la date de création est celle où il est arrivé sur votre ordinateur, la date de modification est souvent bien plus ancienne. Cliquez sur le titre d'une colonne pour trier. **Cliquez sur Retour à la liste** pour revenir. Le bord de cette partie se fait glisser pour l'agrandir.
 
 ## 📘 | Avec JW Library
 
@@ -286,7 +329,7 @@ Une vidéo téléchargée ici n'apparaît pas toute seule comme téléchargée d
 
 ## 📜 | Activité
 
-La fenêtre **Activité** est le journal de l'application : elle note en direct, avec l'heure, tout ce qu'elle fait (analyse, contrôle, nouvelles vidéos, téléchargements, suppressions, conversions…).
+La fenêtre **Activité** est le journal de l'application : elle note en direct, avec l'heure, tout ce qu'elle fait (analyse, contrôle, nouveautés, téléchargements, suppressions, conversions…).
 
 - **Cliquez sur Activités** (en haut) ou **Ctrl+J** pour l'afficher ou la masquer à tout moment.
 - Le panneau bleu résume la dernière opération : vidéos vérifiées, propositions à voir, fichiers téléchargés.
@@ -382,7 +425,7 @@ Dans **Paramètres › Whisper**, la liste **Mots à privilégier** donne à Whi
 - La langue est celle choisie avec le bouton **Langue : …**.
 - Whisper est créé par **OpenAI** (github.com/openai/whisper) et utilisé ici à travers **whisper.cpp** (github.com/ggml-org/whisper.cpp). Les deux sont gratuits et en code ouvert (licence MIT). Les liens sont dans **Paramètres › Whisper**.
 
-## 🗑 | Supprimer des vidéos
+## 🗑 | Supprimer des fichiers
 
 **Sélectionnez** les lignes, puis appuyez sur **Suppr**. Vous pouvez aussi utiliser le clic droit : **Supprimer du dossier racine…**.
 
@@ -390,8 +433,8 @@ Une fenêtre vous demande comment faire.
 
 Deux cadres expliquent les deux choix ; les boutons sont en bas.
 
-- **Mettre à la corbeille** (bouton bleu foncé) : la vidéo est récupérable. Si votre dossier est dans Box, Box la garde aussi dans sa corbeille.
-- **Supprimer définitivement** : bouton rouge. La vidéo est **irrécupérable**.
+- **Mettre à la corbeille** (bouton bleu foncé) : le fichier est récupérable. Si votre dossier est dans Box, Box la garde aussi dans sa corbeille.
+- **Supprimer définitivement** : bouton rouge. Le fichier est **irrécupérable**. Le son tiré d'une vidéo est supprimé avec elle.
 
 Pour une seule vidéo avec sous-titres, choisissez : **vidéo et sous-titres**, ou **vidéo seule**.
 
@@ -403,9 +446,9 @@ Un fichier restauré depuis la corbeille est rangé dans « _Restaurés après s
 
 ## 📤 | Exporter une liste
 
-**Ouvrez Fichier › Exporter une liste…** (**Ctrl+E**) pour garder une liste de vidéos dans un document.
+**Ouvrez Fichier › Exporter une liste…** (**Ctrl+E**) pour garder une liste dans un document.
 
-- **Quelles vidéos ?** Les vidéos affichées, les cochées, tout le catalogue, celles présentes dans le dossier, ou les retirées et non reconnues.
+- **Quels fichiers ?** Les fichiers affichés, les cochés, tout le catalogue, ceux présents dans le dossier, ou les retirés et non reconnus.
 - **Quel état ?** **Toutes**, **Présentes** ou **À télécharger**.
 - **Grouper par catégorie** si vous le souhaitez.
 - **Quel format ?** PDF ou Excel.
@@ -419,7 +462,7 @@ Pour le PDF, vous choisissez aussi son contenu : titre, date, dossier racine, r�
 
 ### Vidéos
 
-- **Téléchargement** : qualité, sous-titres incrustés, catégorie Audiodescription, téléchargements simultanés et limite de vitesse.
+- **Téléchargement** : qualité, sous-titres incrustés, catégorie Audiodescription, **Son** (voir « Audio et musique »), **Inclure l'audio dans « Tout cocher »**, téléchargements simultanés et limite de vitesse.
 - **Dossiers** : dossier racine et rangement. Choisissez tout à la racine, « Catégorie, Sous-catégorie », Catégorie puis Sous-catégorie, catégorie seulement, ou un modèle personnalisé. Les balises sont {Catégorie}, {Sous-catégorie}, {Année} et {Langue}. Un exemple s'affiche.
 - **Noms des fichiers** : règles de nommage, avec un aperçu. **Règles par défaut** les remet à zéro.
 
@@ -430,7 +473,7 @@ Pour le PDF, vous choisissez aussi son contenu : titre, date, dossier racine, r�
 
 ### Application
 
-- **Général** : thème, langue de l'application, et ce qui se passe au démarrage (rechercher une nouvelle version, signaler les nouvelles vidéos, rechercher sur jw.org : toujours demander, toujours ou jamais).
+- **Général** : thème, langue de l'application, et ce qui se passe au démarrage (rechercher une nouvelle version, signaler les nouveautés, rechercher sur jw.org : toujours demander, toujours ou jamais).
 - **Journal et ménage** : ouvrir la fenêtre Activité toute seule ou non, tenir un journal, et faire de la place.
 
 ### Le journal
@@ -441,7 +484,7 @@ Pour le PDF, vous choisissez aussi son contenu : titre, date, dossier racine, r�
 
 ### Le cache
 
-**Vider le cache…** (onglet **Journal et ménage**) ouvre une liste à cocher avec la taille et le dossier de chaque élément (cliquez sur un dossier pour l'ouvrir). Sont cochés d'avance les éléments **sans conséquence** : le cache de jw.org, les fichiers temporaires des exports PDF, les restes de mise à jour et les modèles Whisper inachevés. Les empreintes des vidéos et les modèles Whisper, encore utiles, ne le sont pas. Les réglages, la mémoire des vidéos, les sous-titres générés, les journaux et les fichiers en attente de la corbeille sont toujours conservés.
+**Vider le cache…** (onglet **Journal et ménage**) ouvre une liste à cocher avec la taille et le dossier de chaque élément (cliquez sur un dossier pour l'ouvrir). Sont cochés d'avance les éléments **sans conséquence** : le cache de jw.org, les fichiers temporaires des exports PDF, les restes de mise à jour et les modèles Whisper inachevés. Les empreintes des fichiers et les modèles Whisper, encore utiles, ne le sont pas. Les réglages, la mémoire des fichiers, les sous-titres générés, les journaux et les fichiers en attente de la corbeille sont toujours conservés.
 
 ### Enregistrer
 
@@ -463,14 +506,14 @@ Voici la liste complète.
 - **Ctrl+E** : exporter une liste.
 - **Ctrl+Q** : quitter.
 - **Ctrl+F** : aller dans le champ Filtrer.
-- **Ctrl+Maj+F** : chercher dans toutes les vidéos.
+- **Ctrl+Maj+F** : chercher partout.
 - **Ctrl+A** : sélectionner toutes les lignes.
 - **Ctrl+Maj+A** : tout cocher.
 - **Ctrl+Maj+D** : tout décocher.
 - **Ctrl+Maj+S** : voir la sélection.
 - **Ctrl+C** : copier les liens jw.org.
 - **Ctrl+D** : télécharger la sélection.
-- **Ctrl+N** : nouvelles vidéos.
+- **Ctrl+N** : nouveautés.
 - **Ctrl+K** : contrôler mes fichiers.
 - **Ctrl+R** : analyser le dossier racine.
 - **Ctrl+L** : télécharger un lien jw.org.
@@ -478,13 +521,13 @@ Voici la liste complète.
 - **Ctrl+J** : ouvrir la fenêtre Activité.
 - **F5** : relire le dossier.
 - **Espace** : cocher ou décocher les lignes sélectionnées.
-- **Entrée** : ouvrir la vidéo.
+- **Entrée** : ouvrir la vidéo ou l'audio.
 - **Suppr** : supprimer.
 - **Échap** : fermer la fenêtre ouverte ; sans fenêtre, arrêter le travail en cours.
 
 ## ⚖ | Conditions d'utilisation de jw.org
 
-Ce type de logiciel est permis par jw.org. Ses [conditions d'utilisation](https://www.jw.org/fr/conditions-d-utilisation/#link2) autorisent de regarder et de télécharger les vidéos et les publications pour un **usage personnel et non commercial**. Elles précisent que cela « n'interdit pas la diffusion d'applications gratuites et non commerciales conçues pour télécharger des fichiers électroniques depuis la partie publique du site, par exemple des fichiers EPUB, PDF, MP3 et MP4 ».
+Ce type de logiciel est permis par jw.org. Ses [conditions d'utilisation](https://www.jw.org/fr/conditions-d-utilisation/#link2) autorisent de regarder, d'écouter et de télécharger les vidéos et les publications pour un **usage personnel et non commercial**. Elles précisent que cela « n'interdit pas la diffusion d'applications gratuites et non commerciales conçues pour télécharger des fichiers électroniques depuis la partie publique du site, par exemple des fichiers EPUB, PDF, MP3 et MP4 ».
 
 En résumé :
 
@@ -544,7 +587,12 @@ Le menu **Aide** contient :
 
 ### Si quelque chose ne va pas
 
-- **« Windows a protégé votre ordinateur » (SmartScreen)** : l'application n'est pas signée numériquement. Cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**.
+- **« Windows a protégé votre ordinateur » (SmartScreen)** : l'application n'est pas signée numériquement. Cliquez d'abord sur **Informations complémentaires** (le bouton **Exécuter quand même** apparaît alors en bas de la fenêtre), puis sur **Exécuter quand même**. L'avertissement ne revient plus pour ce fichier.
+
+![Fenêtre bleue de Windows : cliquer sur Informations complémentaires](assets/smartscreen-1.png)
+
+![Puis cliquer sur Exécuter quand même](assets/smartscreen-2.png)
+
 - **Windows Defender** peut signaler à tort un programme récent et non signé. Vérifiez l'historique de protection et autorisez l'application.
 - **Après une coupure**, relancez le même téléchargement : il reprend.
 - **La liste n'est pas à jour ?** Appuyez sur **F5** (**Relire le dossier**).

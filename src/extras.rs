@@ -103,6 +103,8 @@ pub struct Panels {
     /// Paramètres : le nouveau dossier racine semble être celui de JW Library, question en cours.
     pub(crate) library: bool,
     pub(crate) reorder: Option<crate::after::Reorder>,
+    /// Question du premier lancement : nombre de vidéos à déplacer dans le dossier « Vidéo ».
+    pub(crate) move_videos: Option<usize>,
     pub(crate) subs: Option<crate::after::Subs>,
     /// Montrer les propositions dès la fin de l'analyse (demandée depuis la question ci-dessus).
     pub(crate) show_report: bool,
@@ -351,7 +353,7 @@ impl App {
     pub(crate) fn start_download(&mut self) {
         let mut picks = Vec::new();
         picks_of(&self.roots, &[], &mut picks);
-        if picks.is_empty() && self.chosen.is_empty() { self.status = t("Aucune vidéo ni catégorie cochée.").into(); return; }
+        if picks.is_empty() && self.chosen.is_empty() { self.status = t("Rien n'est coché.").into(); return; }
         let (chosen, excluded) = (self.chosen.values().cloned().collect::<Vec<_>>(), self.excluded.clone());
         self.status = t("Préparation…").into();
         self.ui.doing("Téléchargement", t("Préparation du téléchargement"));
@@ -365,7 +367,7 @@ impl App {
 
     /// Demande confirmation, avec la taille et la place libre.
     pub(crate) fn planned(&mut self, jobs: Vec<download::Job>) {
-        if jobs.is_empty() { self.status = t("Rien à télécharger : les vidéos cochées sont déjà présentes.").into(); return; }
+        if jobs.is_empty() { self.status = t("Rien à télécharger : tout ce qui est coché est déjà là.").into(); return; }
         let size: u64 = jobs.iter().filter(|j| !j.subs_only).map(|j| j.size).sum();
         self.status = t("En attente de confirmation.").into();
         self.ui.confirm = Some(Confirm { space: free_space(Path::new(self.s.dossier.trim())), jobs, size });
@@ -464,7 +466,7 @@ impl App {
     }
 
     pub(crate) fn start_news(&mut self, startup: bool) {
-        self.begin_activity("Nouveautés", t("Recherche des nouvelles vidéos"));
+        self.begin_activity("Nouveautés", t("Recherche des nouveautés"));
         self.report = None;
         self.ui.report_open = false;
         self.ui.show_report = false;
@@ -492,7 +494,7 @@ impl App {
         // Au démarrage, la liste n'est annoncée que si le réglage le demande.
         let list = if self.ui.news_startup && !self.s.nouveautes { Vec::new() } else { list };
         let changed = updated.as_ref().map_or(0, |r| r.rows.len());
-        self.status = tf("{0} vidéo(s) publiée(s) ces 30 derniers jours, {1} mise(s) à jour.", &[&list.len(), &changed]);
+        self.status = tf("{0} publication(s) ces 30 derniers jours, {1} mise(s) à jour.", &[&list.len(), &changed]);
         self.end_activity(&self.status.clone(), true);
         if let Some(r) = &updated { self.flag(r); }
         self.ui.news = Some(News { list, days: 1, changed, since_visit, updated_only: false });
@@ -510,7 +512,7 @@ impl App {
             match Catalog::load(&s, s.audiodescription, &cancel, &|t| send(Msg::Status(t))) {
                 Ok(c) => {
                     let list = c.ordered(|m| matches(&m.title, &words));
-                    let msg = tf("Recherche « {0} » dans tout jw.org : {1} vidéo(s).", &[&words, &list.len()]);
+                    let msg = tf("Recherche « {0} » dans tout jw.org : {1} résultat(s).", &[&words, &list.len()]);
                     send(Msg::Found(list, msg, false));
                 }
                 Err(e) => send(Msg::Failed(tf("Recherche impossible : {0}", &[&e]))),
@@ -565,9 +567,9 @@ impl App {
                     }
                 }
             }
-            let mut msg = tf("{0} vidéo(s) trouvée(s) depuis le(s) lien(s).", &[&list.len()]);
+            let mut msg = tf("{0} fichier(s) trouvé(s) depuis le(s) lien(s).", &[&list.len()]);
             if bad > 0 { msg.push_str(&tf(" {0} lien(s) introuvable(s) dans cette langue.", &[&bad])); }
-            if list.is_empty() { send(Msg::Failed(tf("Liens : aucune vidéo trouvée dans la langue {0}. {1} lien(s) introuvable(s).", &[&s.langue, &bad]))); return; }
+            if list.is_empty() { send(Msg::Failed(tf("Liens : rien trouvé dans la langue {0}. {1} lien(s) introuvable(s).", &[&s.langue, &bad]))); return; }
             send(Msg::Found(list, msg, true));
         });
     }
@@ -598,10 +600,10 @@ impl App {
                         e
                     }
                 };
-                if entries.is_empty() { return Err(t("aucune vidéo à exporter avec ces choix").into()); }
+                if entries.is_empty() { return Err(t("rien à exporter avec ces choix").into()); }
                 let what = match source {
-                    Source::Shown => "vidéos affichées", Source::Checked => "vidéos cochées", Source::All => "catalogue complet de jw.org",
-                    Source::Folder => "vidéos présentes dans le dossier racine", Source::Orphans => "vidéos retirées ou non reconnues",
+                    Source::Shown => "fichiers affichés", Source::Checked => "fichiers cochés", Source::All => "catalogue complet de jw.org",
+                    Source::Folder => "fichiers présents dans le dossier racine", Source::Orphans => "fichiers retirés ou non reconnus",
                 };
                 status(t("Création du fichier…").into());
                 Ok((export::write(&entries, &s, t(what), &download::now())?, entries.len()))
@@ -609,7 +611,7 @@ impl App {
             match result {
                 Ok((path, n)) => {
                     if s.ouvrir_export { open(&path); }
-                    send(Msg::Exported(tf("Export terminé : {0} vidéo(s). {1}", &[&n, &path.display()])));
+                    send(Msg::Exported(tf("Export terminé : {0} fichier(s). {1}", &[&n, &path.display()])));
                 }
                 Err(e) => send(Msg::Failed(tf("Export impossible : {0}", &[&e]))),
             }
@@ -702,7 +704,7 @@ impl App {
                 }
             });
             ui.add_enabled_ui(idle, |ui| {
-                theme::sub_menu(ui, Icon::Play, t("Langue des vidéos"), |ui| {
+                theme::sub_menu(ui, Icon::Play, t("Langue des vidéos et des audios"), |ui| {
                     roomy(ui);
                     let mut chosen = None;
                     egui::ScrollArea::vertical().max_height(400.0).show(ui, |ui| {
@@ -743,8 +745,8 @@ impl App {
         ui.horizontal(|ui| {
             let text = if checked > 0 { format!("{} ({checked})", t("Voir la sélection")) } else { t("Voir la sélection").to_string() };
             if theme::small_button(ui, checked > 0 || picks > 0, Icon::Eye, &text)
-                .on_hover_text(tf("Afficher toutes les vidéos cochées, de toutes les catégories ({0}).", &[&crate::keys::text(&crate::keys::SHOW_SELECTION)]))
-                .on_disabled_hover_text(t("Aucune vidéo cochée.")).clicked() { self.ui.cmds.push(crate::commands::Cmd::ShowSelection); }
+                .on_hover_text(tf("Afficher tous les fichiers cochés, de toutes les catégories ({0}).", &[&crate::keys::text(&crate::keys::SHOW_SELECTION)]))
+                .on_disabled_hover_text(t("Aucun fichier coché.")).clicked() { self.ui.cmds.push(crate::commands::Cmd::ShowSelection); }
             let shown = !self.rows.is_empty() || !self.current.is_empty();
             if theme::small_button(ui, shown, Icon::X, t("Vider la liste"))
                 .on_hover_text(t("Vider la liste affichée et le filtre. Les coches et les fichiers ne changent pas."))
@@ -754,7 +756,7 @@ impl App {
             let width = (ui.available_width() - 250.0).clamp(110.0, 260.0);
             let field = ui.add(egui::TextEdit::singleline(&mut self.ui.filter).desired_width(width).hint_text(t("mots du titre…"))
                 .margin(egui::Margin { left: 4.0, right: 20.0, top: 2.0, bottom: 2.0 }))
-                .on_hover_text(tf("Filtrer : ne garde dans la liste affichée que les vidéos dont le titre contient ces mots ({0}).\n« traduc* » : les mots qui commencent par « traduc ».", &[&crate::keys::text(&crate::keys::FILTER)]));
+                .on_hover_text(tf("Filtrer : ne garde dans la liste affichée que les titres contenant ces mots ({0}).\n« traduc* » : les mots qui commencent par « traduc ».", &[&crate::keys::text(&crate::keys::FILTER)]));
             if std::mem::take(&mut self.ui.focus_filter) { field.request_focus(); }
             let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
             // Petite croix dans le champ : efface seulement le texte.
@@ -766,7 +768,7 @@ impl App {
                 for d in [egui::vec2(3.5, 3.5), egui::vec2(3.5, -3.5)] { ui.painter().line_segment([rect.center() - d, rect.center() + d], stroke); }
                 if cross.on_hover_text(t("Effacer le texte du filtre")).clicked() { self.ui.filter.clear(); }
             }
-            let search = theme::small_button(ui, self.busy.is_none(), Icon::SearchAll, t("Chercher dans toutes les vidéos"))
+            let search = theme::small_button(ui, self.busy.is_none(), Icon::SearchAll, t("Chercher partout"))
                 .on_hover_text(tf("Cherche ces mots dans tout le catalogue de jw.org, pas seulement dans la liste affichée ({0}, ou Entrée dans le champ).", &[&crate::keys::text(&crate::keys::SEARCH_ALL)]));
             if (search.clicked() || enter) && self.busy.is_none() { self.start_search(); }
         });

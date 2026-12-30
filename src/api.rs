@@ -3,6 +3,7 @@ use serde::Deserialize;
 use std::{fs, path::PathBuf, time::{Duration, SystemTime}};
 
 const API: &str = "https://b.jw-cdn.org/apis/mediator/v1";
+pub const PUB_MEDIA: &str = "https://b.jw-cdn.org/apis/pub-media/GETPUBMEDIALINKS";
 const TTL: u64 = 24 * 3600;
 
 #[derive(Deserialize, Clone, Debug)]
@@ -48,9 +49,20 @@ pub struct Media {
     #[serde(default)] pub duration: f64,
     #[serde(default, rename = "firstPublished")] pub published: String,
     #[serde(default)] pub files: Vec<VFile>,
+    /// Images de la vidéo, par forme puis par taille.
+    #[serde(default)] pub images: serde_json::Value,
 }
 
 impl Media {
+    /// Un audio de jw.org (partie « Audio » de l'arbre), et non une vidéo.
+    pub fn is_audio(&self) -> bool {
+        self.files.iter().any(|f| f.mimetype.starts_with("audio/")) && !self.files.iter().any(|f| f.mimetype.starts_with("video/"))
+    }
+    /// Adresse d'une image, carrée de préférence (pochette des MP3).
+    pub fn image(&self) -> String {
+        ["sqr", "lsr", "lss", "wss"].iter().flat_map(|shape| ["lg", "xl", "md"].iter().map(move |size| (shape, size)))
+            .find_map(|(shape, size)| self.images[*shape][*size].as_str()).unwrap_or_default().to_string()
+    }
     /// Fichier mp4 le plus proche de la qualité demandée (la plus haute ≤ demandée, sinon la plus basse).
     /// `subtitled` : préférer la version avec sous-titres incrustés.
     /// Date (AAAA-MM-JJ) du fichier le plus récemment mis à jour sur jw.org, si c'est après la publication.
@@ -60,6 +72,8 @@ impl Media {
         (last.as_str() > day(&self.published)?.as_str()).then_some(last)
     }
     pub fn pick(&self, quality: &str, subtitled: bool) -> Option<&VFile> {
+        // Un audio n'a qu'un fichier : ni qualité, ni sous-titres incrustés.
+        if self.is_audio() { return self.files.iter().find(|f| !f.url.is_empty()); }
         let want = if quality.starts_with("Meilleure") { u32::MAX } else { height(quality) };
         let mut v: Vec<(u32, &VFile)> = self.files.iter()
             .filter(|f| f.mimetype == "video/mp4" && !f.url.is_empty()).map(|f| (height(&f.label), f)).collect();
@@ -125,8 +139,34 @@ pub fn languages() -> Result<Vec<Language>, String> {
     Ok(l)
 }
 
+/// Les deux branches de l'arbre : clés de l'API.
+pub const VIDEO_ROOT: &str = "VideoOnDemand";
+pub const AUDIO_ROOT: &str = "Audio";
+/// Les deux groupes d'audios, propres à l'application (l'API ne les a pas) : leurs clés commencent par « @ ».
+const MUSIC: &str = "@Musique";
+const OTHER_AUDIO: &str = "@Autres";
+/// Les sous-catégories de l'API qui sont de la musique ; les autres, même nouvelles, vont dans « Autres audios ».
+const MUSIC_KEYS: [&str; 12] = ["AudioInternationalMusic", "AudioOriginalSongs", "SJJMeetings", "SJJChorus", "SJJInstrumental", "Vocal",
+    "AudioChildrenSongs", "KingdomMelodies", "GNJST1Soundtrack", "GNJST2Soundtrack", "GNJST3Soundtrack", "AudioCYWSoundtrack"];
+
+/// Une clé qui n'est qu'un niveau de l'arbre : elle ne compte pas dans les dossiers.
+pub fn is_level(key: &str) -> bool { key == VIDEO_ROOT || key == AUDIO_ROOT || key.starts_with('@') }
+
 /// Sous-catégories (mediaLimit=0 : sinon l'API en cache certaines).
 pub fn subcategories(lang: &str, key: &str, audiodescription: bool) -> Result<Vec<SubCat>, String> {
+    if key == AUDIO_ROOT {
+        let group = |key: &str, name: &'static str| SubCat { key: key.into(), kind: "container".into(), name: crate::i18n::t(name).into(), tags: Vec::new() };
+        return Ok(vec![group(MUSIC, "Musique"), group(OTHER_AUDIO, "Autres audios (émissions, assemblées, drames)")]);
+    }
+    if key == MUSIC || key == OTHER_AUDIO {
+        let mut all = fetch_subcategories(lang, AUDIO_ROOT, audiodescription)?;
+        all.retain(|s| MUSIC_KEYS.contains(&s.key.as_str()) == (key == MUSIC));
+        return Ok(all);
+    }
+    fetch_subcategories(lang, key, audiodescription)
+}
+
+fn fetch_subcategories(lang: &str, key: &str, audiodescription: bool) -> Result<Vec<SubCat>, String> {
     #[derive(Deserialize)] struct C { #[serde(default)] subcategories: Vec<SubCat> }
     #[derive(Deserialize)] struct R { category: C }
     let r: R = parse(&fetch(&format!("{API}/categories/{lang}/{key}?detailed=0&clientType=www&mediaLimit=0"))?)?;
@@ -163,12 +203,12 @@ pub fn media_item(lang: &str, key: &str) -> Result<Option<Media>, String> {
 
 /// [Catégorie mère, Catégorie] d'une clé.
 pub fn category_path(lang: &str, key: &str) -> Option<Vec<String>> {
-    #[derive(Deserialize)] struct P { #[serde(default)] name: String }
+    #[derive(Deserialize)] struct P { #[serde(default)] key: String, #[serde(default)] name: String }
     #[derive(Deserialize)] struct C { #[serde(default)] name: String, parent: Option<P> }
     #[derive(Deserialize)] struct R { category: C }
     if key.is_empty() { return None; }
     let r: R = parse(&fetch(&format!("{API}/categories/{lang}/{key}?detailed=0&clientType=www&mediaLimit=0")).ok()?).ok()?;
-    Some(r.category.parent.map(|p| p.name).into_iter().chain([r.category.name]).filter(|n| !n.is_empty()).collect())
+    Some(r.category.parent.filter(|p| !is_level(&p.key)).map(|p| p.name).into_iter().chain([r.category.name]).filter(|n| !n.is_empty()).collect())
 }
 
 /// Vide le cache de 24 h (pour voir les nouveautés).

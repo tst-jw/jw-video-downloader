@@ -39,7 +39,9 @@ pub fn from_media(s: &Settings, videos: &[(Media, Vec<String>)], filter: Filter)
     let index = present::scan(&s.dossier);
     videos.iter().filter_map(|(m, path)| {
         let f = m.pick(&s.qualite, s.sous_titres)?;
-        let found = present::find(&index, &f.url, f.filesize);
+        let (video, sound) = present::locate(&index, m, f);
+        let found = video.or(sound);
+        let found = found.as_deref();
         if (filter == Filter::Present && found.is_none()) || (filter == Filter::Todo && found.is_some()) { return None; }
         let available = f.subtitles.as_ref().map_or(false, |x| !x.url.is_empty());
         Some(Entry {
@@ -57,6 +59,7 @@ pub fn from_folder(s: &Settings, c: &Catalog, cancel: &AtomicBool, status: &dyn 
     if !root.is_dir() { return Err(t("le dossier racine n'existe pas").into()); }
     // Ici les dossiers « _Retirées » et « _Non reconnues » comptent aussi.
     let mut videos = analyse::videos(&root).0;
+    videos.extend(analyse::audio_files(&root, c));
     for dir in analyse::lang_dirs(&root, analyse::RETIRED).into_iter().chain([root.join("_Non reconnues")]) { videos.extend(analyse::videos(&dir).0); }
 
     let mut order: HashMap<&str, (usize, usize)> = HashMap::new();
@@ -136,7 +139,7 @@ fn groups(entries: &[Entry], group: bool) -> Vec<(String, Vec<&Entry>)> {
 }
 
 fn html(entries: &[Entry], s: &Settings, description: &str, now: &str) -> String {
-    let title = if s.pdf_titre_texte.is_empty() { t("Liste des vidéos jw.org") } else { &s.pdf_titre_texte };
+    let title = if s.pdf_titre_texte.is_empty() { t("Liste des fichiers jw.org") } else { &s.pdf_titre_texte };
     let groups = groups(entries, s.export_groupe);
     let mut h = format!("<!DOCTYPE html><html lang=\"fr\"><head><meta charset=\"utf-8\"><title>{}</title><style>\
 @page{{size:A4 landscape;margin:12mm}}body{{font-family:'Segoe UI',Arial,sans-serif;font-size:9pt;color:#222}}h1{{font-size:18pt;color:#1f3a5f;margin:0 0 6px}}\
@@ -153,7 +156,7 @@ th,td{{text-align:left;padding:2px 6px;border-bottom:1px solid #ddd;vertical-ali
     h.push_str(&format!("<div class=\"meta\">{}</div>", meta.join("<br>")));
     if s.pdf_resume {
         let total: u64 = entries.iter().map(|e| e.size).sum();
-        h.push_str(&format!("<div class=\"box\"><b>{}</b> {} · <b>{}</b>", entries.len(), t("vidéo(s)"), size_text(total)));
+        h.push_str(&format!("<div class=\"box\"><b>{}</b> {} · <b>{}</b>", entries.len(), t("fichier(s)"), size_text(total)));
         for st in ["Présente", "À télécharger", "Différente", "Retirée de jw.org", "Non reconnue"] {
             let n = entries.iter().filter(|e| e.status == st).count();
             if n > 0 { h.push_str(&format!(" &nbsp; {} : <b>{n}</b>", t(st))); }
@@ -273,7 +276,7 @@ fn xlsx(entries: &[Entry], s: &Settings) -> Vec<u8> {
     zip(&[
         ("[Content_Types].xml", types),
         ("_rels/.rels", rels(format!("<Relationship Id=\"rId1\" Type=\"{REL}/officeDocument\" Target=\"xl/workbook.xml\"/>"))),
-        ("xl/workbook.xml", format!("{HEAD}<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"{REL}\"><sheets><sheet name=\"Vidéos\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>")),
+        ("xl/workbook.xml", format!("{HEAD}<workbook xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" xmlns:r=\"{REL}\"><sheets><sheet name=\"Fichiers\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>")),
         ("xl/_rels/workbook.xml.rels", rels(format!("<Relationship Id=\"rId1\" Type=\"{REL}/worksheet\" Target=\"worksheets/sheet1.xml\"/><Relationship Id=\"rId2\" Type=\"{REL}/styles\" Target=\"styles.xml\"/>"))),
         ("xl/worksheets/sheet1.xml", sheet),
         ("xl/styles.xml", styles),
@@ -309,7 +312,7 @@ pub(crate) fn pdf(page: &str, dest: &Path) -> Result<PathBuf, String> {
 pub fn write(entries: &[Entry], s: &Settings, description: &str, now: &str) -> Result<PathBuf, String> {
     let dir = PathBuf::from(if s.export_dossier.trim().is_empty() { s.dossier.trim() } else { s.export_dossier.trim() });
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let title = if s.pdf_titre_texte.is_empty() { t("Liste des vidéos jw.org") } else { &s.pdf_titre_texte };
+    let title = if s.pdf_titre_texte.is_empty() { t("Liste des fichiers jw.org") } else { &s.pdf_titre_texte };
     // « 2026-12-20 08:30:00 » -> « 2026-12-20 08h30 » (et les secondes, pour ne rien écraser)
     let stamp = now.replacen(':', "h", 1).replace(':', "m");
     let base = dir.join(format!("{} - {stamp}", names::safe_name(title, &s.regles)));

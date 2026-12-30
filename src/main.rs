@@ -17,6 +17,7 @@ mod extras;
 mod guide;
 mod journals;
 mod keys;
+mod m4a;
 mod md5;
 mod meta;
 mod names;
@@ -26,6 +27,7 @@ mod present;
 mod root;
 mod settings;
 mod settings_window;
+mod sound;
 mod subs;
 mod subgen;
 mod theme;
@@ -81,7 +83,13 @@ enum Msg {
 }
 
 /// `checked` : case cochée (à télécharger) ; `selected` : ligne surlignée (les actions portent sur elle).
-struct Row { m: Media, path: Vec<String>, checked: bool, selected: bool, found: Option<PathBuf>, subs: &'static str, size: u64 }
+/// `found` : le fichier présent (la vidéo, sinon son son) ; `sound` : le fichier son à part d'une vidéo.
+struct Row { m: Media, path: Vec<String>, checked: bool, selected: bool, found: Option<PathBuf>, sound: Option<PathBuf>, subs: &'static str, size: u64 }
+
+impl Row {
+    /// La vidéo (ou l'audio de jw.org) elle-même, pas un son seul.
+    fn file(&self) -> Option<&std::path::Path> { self.found.as_deref().filter(|p| self.m.is_audio() || !sound::is_sound(p)) }
+}
 
 struct App {
     s: Settings,
@@ -142,10 +150,12 @@ fn find<'a>(nodes: &'a mut [Node], key: &str) -> Option<&'a mut Node> {
 /// Noms des catégories menant à `key`.
 fn names_of(nodes: &[Node], key: &str) -> Vec<String> {
     for n in nodes {
-        if n.key == key { return vec![n.name.clone()]; }
+        // Les niveaux « Vidéo », « Audio » et « Musique » ne font pas partie du chemin.
+        let level = api::is_level(&n.key);
+        if n.key == key { return if level { vec![] } else { vec![n.name.clone()] }; }
         if let Some(c) = &n.children {
             let mut p = names_of(c, key);
-            if !p.is_empty() { p.insert(0, n.name.clone()); return p; }
+            if !p.is_empty() { if !level { p.insert(0, n.name.clone()); } return p; }
         }
     }
     vec![]
@@ -155,7 +165,7 @@ fn names_of(nodes: &[Node], key: &str) -> Vec<String> {
 fn picks_of(nodes: &[Node], path: &[String], out: &mut Vec<plan::Pick>) {
     for n in nodes {
         let mut p = path.to_vec();
-        p.push(n.name.clone());
+        if !api::is_level(&n.key) { p.push(n.name.clone()); }
         match &n.children {
             Some(c) => picks_of(c, &p, out),
             None => if n.checked { out.push(plan::Pick { key: n.key.clone(), path: p, container: n.container }); },
@@ -176,13 +186,13 @@ impl App {
         let mut a = App {
             s, langs: vec![], roots: vec![], rows: vec![], current: String::new(),
             status: t("Lecture de jw.org…").into(), sort: None, media_cache: HashMap::new(),
-            index: HashMap::new(), rows_key: String::new(), chosen: BTreeMap::new(), excluded: HashSet::new(), report: None, ui: extras::Panels::default(), tree: Default::default(), aside: Vec::new(), flagged: Vec::new(), aside_view: None, aside_sort: None, props: HashMap::new(), focused: true, last_download: String::new(), anchor: None, colors: HashMap::new(), sizes: HashMap::new(), checked: (0, 0, 0), busy: None, progress: (0.0, String::new()), tx, rx, ctx,
+            index: Default::default(), rows_key: String::new(), chosen: BTreeMap::new(), excluded: HashSet::new(), report: None, ui: extras::Panels::default(), tree: Default::default(), aside: Vec::new(), flagged: Vec::new(), aside_view: None, aside_sort: None, props: HashMap::new(), focused: true, last_download: String::new(), anchor: None, colors: HashMap::new(), sizes: HashMap::new(), checked: (0, 0, 0), busy: None, progress: (0.0, String::new()), tx, rx, ctx,
         };
         a.index = present::scan(&a.s.dossier);
         a.aside = actions::aside(&a.s);
         let (tx, c) = (a.tx.clone(), a.ctx.clone());
         thread::spawn(move || { let _ = tx.send(Msg::Languages(api::languages())); c.request_repaint(); });
-        a.load_children("VideoOnDemand");
+        a.plant();
         a.load_tree();
         update::clean();
         if update::renamed() {
@@ -203,15 +213,24 @@ impl App {
             let _ = self.s.save();
             if !notes.is_empty() { self.ui.whats_new = notes; return; }
         }
+        // Des vidéos rangées avant la 4.21.0 : proposer une fois de les déplacer.
+        if self.propose_move() { return; }
         if self.s.maj { self.check_update(false); }
         match self.s.scan_demarrage.as_str() { "toujours" => self.start_news(true), "demander" => self.ui.ask_news = true, _ => {} }
     }
 
+    /// Les deux branches de l'arbre, « Vidéo » et « Audio ».
+    fn plant(&mut self) {
+        self.roots = [api::VIDEO_ROOT, api::AUDIO_ROOT].map(|key| Node {
+            key: key.into(), name: String::new(), container: true, checked: false, children: None, loading: false, expand: false,
+        }).into();
+        self.load_children(api::VIDEO_ROOT);
+        self.load_children(api::AUDIO_ROOT);
+    }
+
     fn load_children(&mut self, key: &str) {
         let (tx, c, lang, ad, k) = (self.tx.clone(), self.ctx.clone(), self.s.langue.clone(), self.s.audiodescription, key.to_string());
-        if key != "VideoOnDemand" {
-            if let Some(n) = find(&mut self.roots, key) { if n.loading { return; } n.loading = true; }
-        }
+        if let Some(n) = find(&mut self.roots, key) { if n.loading { return; } n.loading = true; }
         thread::spawn(move || { let r = api::subcategories(&lang, &k, ad); let _ = tx.send(Msg::Children(k, r)); c.request_repaint(); });
     }
 
@@ -224,7 +243,7 @@ impl App {
     fn load_media(&mut self, key: &str) {
         self.current = key.to_string();
         if let Some(m) = self.media_cache.get(key).cloned() { self.show(m); return; }
-        self.status = t("Chargement des vidéos…").into();
+        self.status = t("Chargement de la liste…").into();
         let (tx, c, lang, k) = (self.tx.clone(), self.ctx.clone(), self.s.langue.clone(), key.to_string());
         thread::spawn(move || { let r = api::category_media(&lang, &k); let _ = tx.send(Msg::Media(k, r)); c.request_repaint(); });
     }
@@ -233,11 +252,12 @@ impl App {
         let path = self.path_of_current();
         self.set_rows(media.into_iter().map(|m| (m, path.clone())).collect());
         self.rows_key = self.current.clone();
-        self.status = tf("{0} vidéo(s) affichée(s)", &[&self.rows.len()]);
+        let audio = !self.rows.is_empty() && self.rows.iter().all(|r| r.m.is_audio());
+        self.status = tf(if audio { "{0} audio(s) affiché(s)" } else { "{0} vidéo(s) affichée(s)" }, &[&self.rows.len()]);
     }
 
     fn set_rows(&mut self, list: extras::Videos) {
-        self.rows = list.into_iter().map(|(m, path)| Row { m, path, checked: false, selected: false, found: None, subs: "", size: 0 }).collect();
+        self.rows = list.into_iter().map(|(m, path)| Row { m, path, checked: false, selected: false, found: None, sound: None, subs: "", size: 0 }).collect();
         self.refresh();
         self.sort = None;
         self.anchor = None;
@@ -259,7 +279,9 @@ impl App {
         self.colors = self.tree.states(&self.sizes);
         for r in &mut self.rows {
             let f = r.m.pick(&self.s.qualite, self.s.sous_titres);
-            r.found = f.and_then(|f| present::find(&self.index, &f.url, f.filesize).map(|p| p.to_path_buf()));
+            let (file, sound) = f.map_or((None, None), |f| present::locate(&self.index, &r.m, f));
+            r.found = file.or_else(|| sound.clone());
+            r.sound = sound;
             let available = r.m.files.iter().any(|f| f.subtitles.as_ref().map_or(false, |s| !s.url.is_empty()));
             let file = r.found.as_deref().and_then(convert::subtitle_of);
             r.subs = if let Some(f) = file { if whisper::is_generated(&f) { "Générés" } else { "Téléchargés" } }
@@ -304,8 +326,8 @@ impl App {
     fn reset_language(&mut self) {
         if let Some(n) = self.s.noms_langues.get(&self.s.langue) { self.s.nom_langue = n.clone(); }
         self.flagged.clear();
-        self.roots.clear(); self.rows.clear(); self.media_cache.clear(); self.current.clear(); self.chosen.clear(); self.excluded.clear();
-        self.load_children("VideoOnDemand");
+        self.rows.clear(); self.media_cache.clear(); self.current.clear(); self.chosen.clear(); self.excluded.clear();
+        self.plant();
         self.tree = Default::default();
         self.colors.clear();
         self.sizes.clear();
@@ -351,8 +373,12 @@ impl App {
                         key: s.key, name: s.name, container: s.kind == "container",
                         checked: parent_checked, children: None, loading: false, expand: false,
                     }).collect();
-                    if key == "VideoOnDemand" { self.roots = nodes; if self.status == t("Lecture de jw.org…") { self.status.clear(); } }
-                    else if let Some(n) = find(&mut self.roots, &key) { n.children = Some(nodes); n.loading = false; }
+                    if key == api::VIDEO_ROOT && self.status == t("Lecture de jw.org…") { self.status.clear(); }
+                    if let Some(n) = find(&mut self.roots, &key) {
+                        // Branche principale illisible : elle sera relue à la prochaine ouverture.
+                        n.children = (!nodes.is_empty() || !api::is_level(&key)).then_some(nodes);
+                        n.loading = false;
+                    }
                 }
                 Msg::Media(key, r) => match r {
                     Ok(m) => {

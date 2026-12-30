@@ -1,7 +1,7 @@
 //! Parcours des catégories et préparation de la liste des téléchargements.
 use crate::i18n::{t, tf};
-use crate::{after::Subs, analyse, api::{self, Media}, catalog::{self, Catalog}, convert, download::Job, names, present, settings::Settings};
-use std::{collections::{HashMap, HashSet}, path::Path, sync::atomic::{AtomicBool, Ordering}};
+use crate::{after::Subs, analyse, api::{self, Media}, catalog::{self, Catalog}, convert, download::{Job, SoundJob}, names, present, settings::Settings, sound::{Format, Tags}};
+use std::{collections::{HashMap, HashSet}, path::{Path, PathBuf}, sync::atomic::{AtomicBool, Ordering}};
 
 /// Une branche cochée (ou partiellement cochée) de l'arbre.
 pub struct Pick { pub key: String, pub path: Vec<String>, pub container: bool }
@@ -14,7 +14,7 @@ pub fn leaves(lang: &str, key: &str, path: &[String], ad: bool, cancel: &AtomicB
     for s in api::subcategories(lang, key, ad)? {
         if cancel.load(Ordering::Relaxed) { return Err(t("interrompu").into()); }
         let mut p = path.to_vec();
-        p.push(s.name.clone());
+        if !api::is_level(&s.key) { p.push(s.name.clone()); }
         if s.kind == "container" { leaves(lang, &s.key, &p, ad, cancel, out)?; } else { out.push((s.key, two(&p))); }
     }
     Ok(())
@@ -38,25 +38,75 @@ pub fn collect(s: &Settings, picks: Vec<Pick>, chosen: Vec<(Media, Vec<String>)>
     Ok(out)
 }
 
-pub fn jobs(s: &Settings, videos: Vec<(Media, Vec<String>)>) -> Vec<Job> {
+/// Ce que l'on veut obtenir pour une vidéo (un audio de jw.org est toujours pris tel quel).
+#[derive(Clone, Copy)]
+pub struct Want {
+    pub video: bool,
+    pub sound: bool,
+    /// Demandé ligne par ligne (clic droit) : la vidéo d'un son seul est alors téléchargée aussi.
+    pub explicit: bool,
+}
+
+impl Want {
+    /// D'après le réglage « Son ».
+    pub fn settings(s: &Settings) -> Self { Want { video: s.son != "son", sound: s.son != "video", explicit: false } }
+    /// « Télécharger le son seul ».
+    pub const SOUND: Want = Want { video: false, sound: true, explicit: true };
+
+    /// Ce qui manque : (la vidéo, le son).
+    pub fn missing(self, video: bool, sound: bool, audio: bool) -> (bool, bool) {
+        // Un audio est un fichier à lui seul.
+        if audio { return (!video, false); }
+        // Sans demande précise, un son seul compte comme téléchargé quand le réglage est « Vidéo ».
+        (self.video && !video && !(sound && !self.sound && !self.explicit), self.sound && !sound)
+    }
+}
+
+pub fn jobs(s: &Settings, videos: Vec<(Media, Vec<String>)>) -> Vec<Job> { jobs_for(s, videos, Want::settings(s)) }
+
+pub fn jobs_for(s: &Settings, videos: Vec<(Media, Vec<String>)>, want: Want) -> Vec<Job> {
     let index = present::scan(&s.dossier);
     let mut seen = HashSet::new();
     let mut jobs = Vec::new();
     for (m, path) in videos {
         let Some(f) = m.pick(&s.qualite, s.sous_titres) else { continue };
         if !seen.insert(f.url.clone()) { continue; }
-        let sub_url = f.subtitles.as_ref().map(|x| x.url.clone()).filter(|u| s.sous_titres_fichier && !u.is_empty());
-        let found = present::find(&index, &f.url, f.filesize);
-        let subs_only = found.is_some();
-        let target = found.map(Path::to_path_buf).unwrap_or_else(|| names::target(&m, f, &path, s));
-        if subs_only && (sub_url.is_none() || target.with_extension(&s.format_sous_titres).exists()) { continue; }
-        jobs.push(Job { title: m.title.clone(), category: path.join(", "), url: f.url.clone(), size: f.filesize, target, sub_url, subs_only, replace: false, old: None });
+        let audio = m.is_audio();
+        let (video, sound) = present::locate(&index, &m, f);
+        let (need_video, need_sound) = want.missing(video.is_some(), sound.is_some(), audio);
+        let sound_job = |keep_video: bool| SoundJob {
+            format: s.sound_format(), keep_video, lang: s.langue.clone(), duration: m.duration,
+            tags: Tags { title: m.title.clone(), album: path.last().cloned().unwrap_or_default(), image: m.image() },
+        };
+        let sub_url = f.subtitles.as_ref().map(|x| x.url.clone()).filter(|u| s.sous_titres_fichier && !u.is_empty() && want.video);
+        let mut job = Job { title: m.title.clone(), category: path.join(", "), url: f.url.clone(), size: f.filesize, target: PathBuf::new(),
+            sub_url, subs_only: false, replace: false, old: None, sound: None };
+        if need_video {
+            job.target = names::target(&m, f, &path, s);
+            job.sound = need_sound.then(|| sound_job(true));
+        } else if let Some(video) = video {
+            // La vidéo est là : seuls son son et ses sous-titres peuvent manquer, rien n'est retéléchargé.
+            if job.sub_url.as_ref().is_some_and(|_| video.with_extension(&s.format_sous_titres).exists()) { job.sub_url = None; }
+            if !need_sound && job.sub_url.is_none() { continue; }
+            (job.target, job.subs_only) = (video, true);
+            job.sound = need_sound.then(|| sound_job(true));
+        } else if need_sound {
+            // Le son seul : tiré d'une vidéo légère, qui n'est pas gardée.
+            let light = s.sound_format() == Format::Mp3(64);
+            let source = m.pick(if light { "240p" } else { "480p" }, false).unwrap_or(f);
+            (job.url, job.size, job.sub_url) = (source.url.clone(), source.filesize, None);
+            job.target = names::target(&m, f, &path, s);
+            job.sound = Some(sound_job(false));
+        } else {
+            continue;
+        }
+        jobs.push(job);
     }
     jobs
 }
 
 /// Vidéo présente, sans fichier de sous-titres à côté, alors que jw.org en propose.
-pub(crate) fn lacks_subs(r: &crate::Row) -> bool { r.found.is_some() && r.subs == "Disponibles" }
+pub(crate) fn lacks_subs(r: &crate::Row) -> bool { !r.m.is_audio() && r.file().is_some() && r.subs == "Disponibles" }
 
 /// Le fichier de sous-titres d'une vidéo déjà sur le disque (à `video`), sans retélécharger la vidéo.
 pub fn subs_job(m: &Media, path: &[String], video: &Path) -> Option<Job> {
@@ -65,14 +115,14 @@ pub fn subs_job(m: &Media, path: &[String], video: &Path) -> Option<Job> {
     // La version du fichier présent ; à défaut (renommé), une autre version de la même vidéo.
     let f = with_subs().find(|f| stem.contains(&catalog::orig_code(&f.url))).or_else(|| with_subs().next())?;
     Some(Job { title: m.title.clone(), category: path.join(", "), url: f.url.clone(), size: f.filesize, target: video.into(),
-        sub_url: f.subtitles.as_ref().map(|x| x.url.clone()), subs_only: true, replace: false, old: None })
+        sub_url: f.subtitles.as_ref().map(|x| x.url.clone()), subs_only: true, replace: false, old: None, sound: None })
 }
 
 /// Les vidéos du dossier racine sans sous-titres à côté, alors que jw.org en propose.
 pub fn missing_subs(s: &Settings, c: &Catalog) -> Subs {
     let by_code: HashMap<String, _> = c.media.values().flat_map(|m| m.files.iter().map(move |f| (catalog::orig_code(&f.url), (m, f)))).collect();
     let mut out = Subs::default();
-    for (stem, files) in present::scan(&s.dossier) {
+    for (stem, files) in present::scan(&s.dossier).files {
         let Some((m, f)) = analyse::codes(&stem).iter().find_map(|x| by_code.get(&x.to_lowercase())).copied() else { continue };
         for (size, target) in files {
             if f.filesize > 0 && f.filesize != size { continue; }
@@ -80,7 +130,7 @@ pub fn missing_subs(s: &Settings, c: &Catalog) -> Subs {
             if convert::subtitle_of(&target).is_some() { out.have += 1; continue; }
             let Some(url) = f.subtitles.as_ref().map(|x| x.url.clone()).filter(|u| !u.is_empty()) else { out.none += 1; continue };
             let category = c.paths(&m.key).first().map_or(String::new(), |p| p.join(", "));
-            out.jobs.push(Job { title: m.title.clone(), category, url: f.url.clone(), size: f.filesize, target, sub_url: Some(url), subs_only: true, replace: false, old: None });
+            out.jobs.push(Job { title: m.title.clone(), category, url: f.url.clone(), size: f.filesize, target, sub_url: Some(url), subs_only: true, replace: false, old: None, sound: None });
         }
     }
     out.jobs.sort_by(|a, b| a.target.cmp(&b.target));

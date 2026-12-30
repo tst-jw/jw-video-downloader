@@ -37,7 +37,10 @@ fn walk(s: &Settings, key: &str, t: &mut TreeData) -> Vec<String> {
 
 pub fn load(s: &Settings) -> TreeData {
     let mut t = TreeData::default();
-    walk(s, "VideoOnDemand", &mut t);
+    for root in [api::VIDEO_ROOT, api::AUDIO_ROOT] {
+        let keys = walk(s, root, &mut t);
+        t.nodes.insert(root.into(), keys);
+    }
     t
 }
 
@@ -53,7 +56,8 @@ impl TreeData {
     pub fn sizes(&self, s: &Settings, index: &present::Index) -> HashMap<String, (u64, bool)> {
         self.media.iter().filter_map(|(k, m)| {
             let f = m.pick(&s.qualite, s.sous_titres)?;
-            Some((k.clone(), (f.filesize, present::find(index, &f.url, f.filesize).is_some())))
+            let (file, sound) = present::locate(index, m, f);
+            Some((k.clone(), (f.filesize, file.is_some() || sound.is_some())))
         }).collect()
     }
 

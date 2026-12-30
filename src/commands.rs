@@ -2,7 +2,7 @@
 //! clic droit ou raccourci clavier. Les actions sur la sélection portent sur les lignes surlignées.
 use crate::i18n::{t, tf};
 use crate::icons::{Icon, Kind};
-use crate::{actions, convert, extras, keys, plan, set_checked, theme, App};
+use crate::{actions, api, convert, extras, keys, plan, set_checked, sound, theme, App};
 use eframe::egui;
 use std::path::PathBuf;
 
@@ -17,13 +17,13 @@ pub enum Cmd {
     // Paramètres, aide
     Settings, Guide, FocusFilter, SearchAll,
     // Lignes sélectionnées : plusieurs à la fois
-    ToggleSel, DownloadSel, CopyLinks, CopyLibraryLinks, EmailLinks, DeleteSel, GenerateSubs, DownloadSubs,
+    ToggleSel, DownloadSel, DownloadSound, CopyLinks, CopyLibraryLinks, EmailLinks, DeleteSel, GenerateSubs, DownloadSubs,
     // Lignes sélectionnées : une seule
     OpenVideo, OpenJw, OpenLibrary, ShowInFolder, CopyFile, OpenSubs, ConvertSubs,
 }
 
 /// Identifiants de toutes les fenêtres (pour Échap).
-const WINDOWS: [&str; 26] = ["report", "video_title", "confirm", "news_ask", "news_result", "activity", "settings", "notice", "guide", "about",
+const WINDOWS: [&str; 27] = ["move_videos", "report", "video_title", "confirm", "news_ask", "news_result", "activity", "settings", "notice", "guide", "about",
     "links", "export", "delete", "many", "convert", "feedback", "update", "journal_delete", "journal_convert", "transcribe", "history", "cache",
     "library", "reorder", "subs", "whats_new"];
 
@@ -35,8 +35,12 @@ pub struct Sel {
     pub present: usize,
     /// Toutes les lignes sélectionnées sont déjà sur le disque.
     pub all_present: bool,
+    /// Vidéos sélectionnées dont le son n'est pas sur le disque.
+    pub no_sound: usize,
     /// Une seule ligne, présente sur le disque.
     pub one_file: bool,
+    /// Une seule ligne, dont le fichier présent est un son (audio ou son seul).
+    pub audio: bool,
     /// Une seule ligne, présente, avec un fichier de sous-titres.
     pub one_subs: bool,
     /// Sélectionnées, présentes et sans aucun sous-titre (ni sur jw.org ni sur le PC) : Whisper peut en générer.
@@ -50,20 +54,22 @@ impl Cmd {
     pub fn allowed(self, s: &Sel) -> Result<(), &'static str> {
         use Cmd::*;
         match self {
-            DownloadSel => if s.n == 0 { Err("Sélectionnez une ou plusieurs vidéos dans la liste") }
+            DownloadSel => if s.n == 0 { Err("Sélectionnez un ou plusieurs fichiers dans la liste") }
                 else if s.all_present { Err("Déjà téléchargée : rien à télécharger") } else { Ok(()) },
+            DownloadSound => if s.n == 0 { Err("Sélectionnez un ou plusieurs fichiers dans la liste") }
+                else if s.no_sound == 0 { Err("Le son est déjà sur le disque") } else { Ok(()) },
             ToggleSel | CopyLinks | CopyLibraryLinks | EmailLinks =>
-                if s.n == 0 { Err("Sélectionnez une ou plusieurs vidéos dans la liste") } else { Ok(()) },
-            DeleteSel => if s.n == 0 { Err("Sélectionnez une ou plusieurs vidéos dans la liste") }
-                else if s.present == 0 { Err("Aucune des vidéos sélectionnées n'est sur le disque") } else { Ok(()) },
-            OpenJw | OpenLibrary => if s.n == 1 { Ok(()) } else { Err("Sélectionnez une seule vidéo") },
-            OpenVideo | ShowInFolder | CopyFile => if s.n != 1 { Err("Sélectionnez une seule vidéo") }
-                else if !s.one_file { Err("Cette vidéo n'est pas encore téléchargée") } else { Ok(()) },
-            OpenSubs | ConvertSubs => if s.n != 1 { Err("Sélectionnez une seule vidéo") }
+                if s.n == 0 { Err("Sélectionnez un ou plusieurs fichiers dans la liste") } else { Ok(()) },
+            DeleteSel => if s.n == 0 { Err("Sélectionnez un ou plusieurs fichiers dans la liste") }
+                else if s.present == 0 { Err("Aucun des fichiers sélectionnés n'est sur le disque") } else { Ok(()) },
+            OpenJw | OpenLibrary => if s.n == 1 { Ok(()) } else { Err("Sélectionnez un seul fichier") },
+            OpenVideo | ShowInFolder | CopyFile => if s.n != 1 { Err("Sélectionnez un seul fichier") }
+                else if !s.one_file { Err("Ce fichier n'est pas encore téléchargé") } else { Ok(()) },
+            OpenSubs | ConvertSubs => if s.n != 1 { Err("Sélectionnez un seul fichier") }
                 else if !s.one_subs { Err("Pas de fichier de sous-titres pour cette vidéo") } else { Ok(()) },
-            DownloadSubs => if s.n == 0 { Err("Sélectionnez une ou plusieurs vidéos dans la liste") }
+            DownloadSubs => if s.n == 0 { Err("Sélectionnez un ou plusieurs fichiers dans la liste") }
                 else if s.missing_subs == 0 { Err("Seulement pour une vidéo téléchargée sans fichier de sous-titres, quand jw.org en propose") } else { Ok(()) },
-            GenerateSubs => if s.n == 0 { Err("Sélectionnez une ou plusieurs vidéos dans la liste") }
+            GenerateSubs => if s.n == 0 { Err("Sélectionnez un ou plusieurs fichiers dans la liste") }
                 else if s.gen == 0 { Err("Seulement pour une vidéo téléchargée qui n'a aucun sous-titre, ni sur jw.org ni sur le PC") } else { Ok(()) },
             _ => Ok(()),
         }
@@ -92,11 +98,11 @@ impl Cmd {
             ShowSelection => "Voir la sélection", SelectRows => "Sélectionner toutes les lignes",
             ExpandAll => "Tout déplier", CollapseAll => "Tout replier",
             Download => "Télécharger la sélection", Analyse => "Analyser le dossier racine", Verify => "Contrôler mes fichiers",
-            News => "Nouvelles vidéos", Links => "Télécharger un lien jw.org", Transcribe => "Transcription d'une vidéo…", Convert => "Convertir des sous-titres…",
+            News => "Nouveautés", Links => "Télécharger un lien jw.org", Transcribe => "Transcription d'une vidéo…", Convert => "Convertir des sous-titres…",
             Reread => "Relire le dossier", Stop => "Arrêter", Activity => "Activité", Settings => "Paramètres…", Guide => "Guide",
-            FocusFilter => "Filtrer la liste", SearchAll => "Chercher dans toutes les vidéos",
+            FocusFilter => "Filtrer la liste", SearchAll => "Chercher partout",
             ToggleSel => "Cocher ou décocher",
-            DownloadSel => "Télécharger", CopyLinks => "Copier les liens jw.org", CopyLibraryLinks => "Copier les liens JW Library",
+            DownloadSel => "Télécharger", DownloadSound => "Télécharger le son seul", CopyLinks => "Copier les liens jw.org", CopyLibraryLinks => "Copier les liens JW Library",
             EmailLinks => "Envoyer les liens par e-mail", DeleteSel => "Supprimer…",
             OpenVideo => "Ouvrir la vidéo", OpenJw => "Ouvrir sur jw.org", OpenLibrary => "Ouvrir dans JW Library",
             ShowInFolder => "Afficher dans le dossier", CopyFile => "Copier le fichier (pour l'envoyer)",
@@ -113,7 +119,7 @@ impl Cmd {
             Export => Icon::Upload, OpenRoot => Icon::Folder, Quit => Icon::Exit,
             CheckAll | CheckList | ToggleSel => Icon::BoxCheck, UncheckAll | UncheckList => Icon::BoxX, CheckMissing => Icon::Download,
             ShowSelection => Icon::Eye, SelectRows => Icon::Log, ExpandAll => Icon::Expand, CollapseAll => Icon::Collapse,
-            Download | DownloadSel | DownloadSubs => Icon::Download, Analyse => Icon::Search, Verify => Icon::Check, News => Icon::Star, Links | CopyLinks => Icon::Link,
+            Download | DownloadSel | DownloadSound | DownloadSubs => Icon::Download, Analyse => Icon::Search, Verify => Icon::Check, News => Icon::Star, Links | CopyLinks => Icon::Link,
             Transcribe => Icon::Mic, Convert | ConvertSubs => Icon::Swap, Reread => Icon::Refresh, Stop => Icon::Stop, Activity => Icon::Log,
             Settings => Icon::Gear, Guide | OpenLibrary => Icon::Book, FocusFilter => Icon::Filter, SearchAll => Icon::SearchAll,
             CopyLibraryLinks => Icon::CopyBook, EmailLinks => Icon::Mail, DeleteSel => Icon::Trash, GenerateSubs => Icon::Mic,
@@ -130,7 +136,8 @@ impl Cmd {
 /// Entrée de menu : grisée (avec la raison en bulle) si l'action n'est pas possible, raccourci à droite.
 pub fn item(ui: &mut egui::Ui, cmd: Cmd, sel: &Sel, enabled: bool, out: &mut Vec<Cmd>) {
     let allowed = cmd.allowed(sel);
-    let r = theme::menu_item(ui, cmd.icon(), &cmd.label(sel.n), cmd.shortcut().map(|k| keys::text(&k)), enabled && allowed.is_ok(), cmd.kind());
+    let label = if cmd == Cmd::OpenVideo && sel.audio { t("Ouvrir l'audio").to_string() } else { cmd.label(sel.n) };
+    let r = theme::menu_item(ui, cmd.icon(), &label, cmd.shortcut().map(|k| keys::text(&k)), enabled && allowed.is_ok(), cmd.kind());
     let r = match allowed { Err(why) => r.on_disabled_hover_text(t(why)), Ok(()) => r };
     if r.clicked() { out.push(cmd); ui.close_menu(); }
 }
@@ -143,6 +150,7 @@ pub fn row_menu(ui: &mut egui::Ui, sel: &Sel, idle: bool, out: &mut Vec<Cmd>) {
     for c in [Cmd::OpenVideo, Cmd::OpenLibrary, Cmd::OpenJw] { item(ui, c, sel, true, out); }
     ui.separator();
     item(ui, Cmd::DownloadSel, sel, idle, out);
+    item(ui, Cmd::DownloadSound, sel, idle, out);
     ui.separator();
     for c in [Cmd::CopyLinks, Cmd::CopyLibraryLinks, Cmd::EmailLinks] { item(ui, c, sel, true, out); }
     ui.separator();
@@ -165,7 +173,13 @@ impl App {
         Sel {
             n: s.len(),
             present: s.iter().filter(|&&i| self.rows[i].found.is_some()).count(),
-            all_present: !s.is_empty() && s.iter().all(|&i| self.rows[i].found.is_some()),
+            all_present: !s.is_empty() && s.iter().all(|&i| {
+                let r = &self.rows[i];
+                let want = plan::Want { explicit: true, ..plan::Want::settings(&self.s) };
+                want.missing(r.file().is_some(), r.sound.is_some(), r.m.is_audio()) == (false, false)
+            }),
+            no_sound: s.iter().filter(|&&i| !self.rows[i].m.is_audio() && self.rows[i].sound.is_none()).count(),
+            audio: one.map_or(false, |r| r.m.is_audio() || r.found.as_deref().is_some_and(sound::is_sound)),
             one_file: one.map_or(false, |r| r.found.is_some()),
             one_subs: one.and_then(|r| r.found.as_deref()).and_then(convert::subtitle_of).is_some(),
             gen: s.iter().filter(|&&i| crate::subgen::eligible(&self.rows[i])).count(),
@@ -215,7 +229,7 @@ impl App {
     /// Une fenêtre attend une réponse (toutes, sauf le Guide et l'Activité).
     pub(crate) fn asking(&self, ctx: &egui::Context) -> bool {
         let u = &self.ui;
-        u.settings || !u.whats_new.is_empty() || u.reorder.is_some() || u.subs.is_some() || u.cache.is_some() || u.about || u.history || u.confirm.is_some() || u.news.is_some() || u.ask_news || u.many.is_some() || u.journal_delete.is_some() || u.journal_convert.is_some() || u.transcribe.is_some()
+        u.settings || !u.whats_new.is_empty() || u.reorder.is_some() || u.move_videos.is_some() || u.subs.is_some() || u.cache.is_some() || u.about || u.history || u.confirm.is_some() || u.news.is_some() || u.ask_news || u.many.is_some() || u.journal_delete.is_some() || u.journal_convert.is_some() || u.transcribe.is_some()
             || u.update.is_some() || u.feedback.is_some() || u.notice.is_some() || u.links.is_some() || u.convert.is_some()
             || u.export.is_some() || (u.report_open && self.report.is_some())
             // Suppression d'une seule vidéo : la demande est gardée dans egui (voir delete_window).
@@ -248,10 +262,12 @@ impl App {
             Quit => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
             CheckAll => {
                 // Toutes les vidéos de toutes les catégories (même celles pas encore ouvertes).
-                for n in &mut self.roots { set_checked(n, true); }
+                // La branche « Audio » seulement si le réglage le demande.
+                let audio = self.s.inclure_audio;
+                for n in &mut self.roots { if audio || n.key != api::AUDIO_ROOT { set_checked(n, true); } }
                 self.excluded.clear();
                 // Une liste libre (recherche, liens…) : ses vidéos sont cochées une à une.
-                if self.rows_key.is_empty() { for r in &self.rows { self.chosen.insert(r.m.key.clone(), (r.m.clone(), r.path.clone())); } }
+                if self.rows_key.is_empty() { for r in self.rows.iter().filter(|r| audio || !r.m.is_audio()) { self.chosen.insert(r.m.key.clone(), (r.m.clone(), r.path.clone())); } }
                 self.sync_rows();
                 self.status.clear();
             }
@@ -284,9 +300,10 @@ impl App {
                 let v = !sel.iter().all(|&i| self.rows[i].checked);
                 for &i in &sel { self.rows[i].checked = v; }
             }
-            DownloadSel => if idle {
-                let videos = sel.iter().map(|&i| (self.rows[i].m.clone(), self.rows[i].path.clone())).collect();
-                let jobs = plan::jobs(&self.s, videos);
+            DownloadSel | DownloadSound => if idle {
+                let videos = sel.iter().map(|&i| (self.rows[i].m.clone(), self.rows[i].path.clone())).filter(|v| c == DownloadSel || !v.0.is_audio()).collect();
+                let want = if c == DownloadSel { plan::Want { explicit: true, ..plan::Want::settings(&self.s) } } else { plan::Want::SOUND };
+                let jobs = plan::jobs_for(&self.s, videos, want);
                 self.planned(jobs);
             },
             CopyLinks | CopyLibraryLinks => {
@@ -300,14 +317,14 @@ impl App {
             EmailLinks => {
                 let (subject, body) = match sel.as_slice() {
                     [i] => (self.rows[*i].m.title.clone(), actions::library_link(&lang, &self.rows[*i].m.key)),
-                    _ => (t("Vidéos de jw.org").to_string(), sel.iter().map(|&i| format!("{}\n{}", self.rows[i].m.title, actions::library_link(&lang, &self.rows[i].m.key))).collect::<Vec<_>>().join("\n\n")),
+                    _ => (t("Fichiers de jw.org").to_string(), sel.iter().map(|&i| format!("{}\n{}", self.rows[i].m.title, actions::library_link(&lang, &self.rows[i].m.key))).collect::<Vec<_>>().join("\n\n")),
                 };
                 actions::launch(&format!("mailto:?subject={}&body={}", actions::encode(&subject), actions::encode(&body)));
             }
             DeleteSel => if idle {
                 let files: Vec<PathBuf> = sel.iter().filter_map(|&i| self.rows[i].found.clone()).collect();
                 match files.as_slice() {
-                    [] => self.status = t("Aucune des vidéos sélectionnées n'est sur le disque.").into(),
+                    [] => self.status = t("Aucun des fichiers sélectionnés n'est sur le disque.").into(),
                     [one] => ctx.data_mut(|d| d.insert_temp(actions::delete_id(), one.clone())),
                     _ => self.ui.many = Some((files, 0)),
                 }

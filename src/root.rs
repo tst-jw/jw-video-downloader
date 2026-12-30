@@ -64,10 +64,10 @@ fn choice(ui: &mut egui::Ui, value: &mut String, key: &str, name: &str, help: &s
 fn step_folder(ui: &mut egui::Ui, dir: &mut String) -> bool {
     let mut browse = false;
     card(ui, t("Dossier racine"), |ui| {
-        ui.add(egui::Label::new(t("Toutes vos vidéos seront dans ce dossier, avec un sous-dossier par langue. L'application s'en souviendra pour les prochaines versions.")).wrap());
+        ui.add(egui::Label::new(t("Tous vos fichiers seront dans ce dossier, avec un sous-dossier par langue. L'application s'en souviendra pour les prochaines versions.")).wrap());
         theme::right_row(ui, |ui| {
             browse = theme::small_button(ui, true, Icon::Folder, t("Parcourir…")).clicked();
-            ui.add(egui::TextEdit::singleline(dir).desired_width(f32::INFINITY)).on_hover_text(t("Dossier racine où enregistrer toutes les vidéos"));
+            ui.add(egui::TextEdit::singleline(dir).desired_width(f32::INFINITY)).on_hover_text(t("Dossier racine où enregistrer tous les fichiers"));
         });
         if let Some((free, _)) = extras::free_space(Path::new(dir.trim())) { hint(ui, tf("Espace libre sur ce disque : {0}", &[&extras::size_text(free)])); }
     });
@@ -99,7 +99,7 @@ fn step_layout(ui: &mut egui::Ui, s: &mut Settings, dir: &str) {
     card(ui, t("Ce que cela donne"), |ui| {
         let top = dir.trim().rsplit(['\\', '/']).find(|x| !x.is_empty()).unwrap_or_default().to_string();
         let path = ["JW Télédiffusion".to_string(), "Émissions mensuelles".to_string()];
-        let mut names = vec![top, s.lang_dir(&s.langue)];
+        let mut names = vec![top, s.lang_dir(&s.langue), s.kind_dir(false).to_string()];
         names.extend(crate::names::target_dir(&path, s, "2026-05-01").iter().map(|x| x.to_string_lossy().into_owned()));
         names.push(crate::names::file_name("Émission de mai 2026", "jwb-142_F_05_r720P", "mp4", &s.regles));
         ui.spacing_mut().item_spacing.y = 4.0;
@@ -123,7 +123,7 @@ fn step_download(ui: &mut egui::Ui, s: &mut Settings) {
     });
     card(ui, "", |ui| {
         ui.add(egui::Label::new(theme::bold(ui, t("Rien n'est téléchargé maintenant."))).wrap());
-        ui.add(egui::Label::new(t("Vous cocherez ensuite les vidéos que vous voulez.")).wrap());
+        ui.add(egui::Label::new(t("Vous cocherez ensuite ce que vous voulez.")).wrap());
     });
 }
 
@@ -135,7 +135,7 @@ impl App {
             ask.library = false;
             match answer {
                 Answer::Back => {}
-                Answer::Other => extras::browse(&mut ask.dir, t("Dossier racine où enregistrer toutes les vidéos")),
+                Answer::Other => extras::browse(&mut ask.dir, t("Dossier racine où enregistrer tous les fichiers")),
                 Answer::Keep => { self.s.noms_origine = true; if ask.missing.is_none() { ask.step = 1; } else { self.use_root(); } }
             }
             return;
@@ -149,7 +149,7 @@ impl App {
         let s = &mut self.s;
         let step = ask.step;
         let (mut open, mut next, mut back, mut help, mut browse) = (true, false, false, false, false);
-        let head = [t("Où ranger vos vidéos ?"), t("Comment classer vos vidéos ?"), t("Comment télécharger vos vidéos ?")][step];
+        let head = [t("Où ranger vos fichiers ?"), t("Comment classer vos fichiers ?"), t("Comment télécharger ?")][step];
         let look = Look { id: "root", icon: Icon::Folder, title: "", head, size: [820.0, 580.0], scroll: true };
         panel::window(ctx, look, &mut open, |ui| {
             panel::welcome(ui, t("Bienvenue"), crate::APP_NAME);
@@ -169,7 +169,7 @@ impl App {
             if step > 0 { back = extras::big(ui, true, Icon::Back, t("Précédent")); } else { help = extras::big(ui, true, Icon::Book, t("En savoir plus")); }
             extras::foot(ui, &tf("Étape {0} sur 3", &[&(step + 1)]));
         });
-        if browse { extras::browse(&mut ask.dir, t("Dossier racine où enregistrer toutes les vidéos")); }
+        if browse { extras::browse(&mut ask.dir, t("Dossier racine où enregistrer tous les fichiers")); }
         if back { ask.step -= 1; }
         if next {
             ask.message.clear();
@@ -218,7 +218,7 @@ impl App {
         });
         if browse {
             let before = ask.dir.clone();
-            extras::browse(&mut ask.dir, t("Dossier racine où enregistrer toutes les vidéos"));
+            extras::browse(&mut ask.dir, t("Dossier racine où enregistrer tous les fichiers"));
             if ask.dir != before {
                 if !after::is_library(&ask.dir) { self.s.noms_origine = false; }
                 if after::is_library(&ask.dir) && !self.s.noms_origine { ask.library = true; } else { use_it = true; }

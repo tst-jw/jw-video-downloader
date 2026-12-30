@@ -1,7 +1,7 @@
 //! Menu du clic droit sur une vidéo, et dossiers « à part » (retirées, doublons…).
 use crate::i18n::t;
 use crate::icons::{Icon, Kind};
-use crate::{convert, analyse, extras, settings::Settings, theme};
+use crate::{convert, analyse, extras, settings::Settings, sound, theme};
 use eframe::egui;
 use std::path::{Path, PathBuf};
 
@@ -43,7 +43,7 @@ fn entry(ui: &mut egui::Ui, icon: Icon, text: &'static str, kind: Kind) -> bool 
 }
 
 fn file_entries(ui: &mut egui::Ui, p: &Path) {
-    if entry(ui, Icon::Play, "Ouvrir la vidéo", Kind::Normal) { extras::open(p); }
+    if entry(ui, Icon::Play, if sound::is_sound(p) { "Ouvrir l'audio" } else { "Ouvrir la vidéo" }, Kind::Normal) { extras::open(p); }
     let subtitle = convert::subtitle_of(p);
     ui.add_enabled_ui(subtitle.is_some(), |ui| {
         if entry(ui, Icon::Cc, "Ouvrir les sous-titres", Kind::Normal) { ui.ctx().data_mut(|d| d.insert_temp(edit_id(), subtitle.clone().unwrap_or_default())); }
@@ -133,7 +133,8 @@ fn to_bin(files: &[std::path::PathBuf], root: &Path) {
 pub fn delete(videos: &[std::path::PathBuf], video: bool, subtitles: bool, forever: bool, root: &str) -> usize {
     let mut files = Vec::new();
     for p in videos {
-        if video { files.push(p.clone()); }
+        // Le son suit sa vidéo.
+        if video { files.push(p.clone()); files.extend(sound::siblings(p).filter(|x| x != p)); }
         if subtitles { files.extend(["srt", "vtt"].iter().map(|x| p.with_extension(x))); }
     }
     files.retain(|f| f.is_file());

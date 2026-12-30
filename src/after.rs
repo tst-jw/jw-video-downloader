@@ -6,6 +6,16 @@ use crate::{catalog::Catalog, download, extras, names, plan, settings::Settings,
 use eframe::egui;
 use std::path::Path;
 
+/// Nombre de vidéos de jw.org de la langue choisie qui ne sont pas dans le dossier « Vidéo ».
+fn old_place(s: &Settings) -> usize {
+    let root = s.lang_root();
+    let (new, off) = (root.join(s.kind_dir(false)), root.join(crate::analyse::OFF_CATALOG));
+    crate::analyse::videos(&root).0.iter()
+        .filter(|(p, _)| !p.starts_with(&new) && !p.starts_with(&off))
+        .filter(|(p, _)| p.file_stem().is_some_and(|x| !crate::analyse::codes(&x.to_string_lossy()).is_empty()))
+        .count()
+}
+
 /// Ce dossier semble être celui des vidéos de JW Library, ou le contient.
 pub(crate) fn is_library(dir: &str) -> bool {
     let named = |x: &str| ["jwlibrary", "jwlibrarysignlanguage"].contains(&x.replace(' ', "").to_lowercase().as_str());
@@ -77,7 +87,51 @@ impl Reorder {
 pub(crate) struct Subs { pub present: usize, pub have: usize, pub none: usize, pub jobs: Vec<download::Job> }
 
 impl App {
+    /// Une seule fois : des vidéos rangées avant la 4.21.0, hors du dossier « Vidéo ». Rend vrai si la question s'affiche.
+    pub(crate) fn propose_move(&mut self) -> bool {
+        if self.s.dossiers_vus { return false; }
+        self.s.dossiers_vus = true;
+        let _ = self.s.save();
+        if self.s.noms_origine { return false; }
+        let count = old_place(&self.s);
+        if count > 0 { self.ui.move_videos = Some(count); }
+        count > 0
+    }
+
+    fn move_window(&mut self, ctx: &egui::Context) {
+        let Some(count) = self.ui.move_videos else { return };
+        let (mut open, mut go, mut later) = (true, false, false);
+        let look = Look { id: "move_videos", icon: Icon::Folder, title: t("Dossiers « Vidéo » et « Audio »"),
+            head: &tf("{0} vidéo(s) à déplacer", &[&count]), size: [720.0, 390.0], scroll: true };
+        let lang = self.s.lang_dir(&self.s.langue);
+        let (root, folder) = (self.s.lang_root(), self.s.kind_dir(false));
+        let idle = self.busy.is_none();
+        panel::window(ctx, look, &mut open, |ui| {
+            panel::note(ui, t("Vos vidéos sont désormais rangées dans"));
+            panel::strong(ui, extras::fold(&root.join(folder).display().to_string()));
+        }, |ui| {
+            card(ui, "", |ui| {
+                ui.add(egui::Label::new(t("L'analyse du dossier racine vous propose de les y déplacer, avec leurs sous-titres. Rien n'est retéléchargé.")).wrap());
+                ui.add(egui::Label::new(theme::bold(ui, t("Rien ne change avant votre accord."))).wrap());
+                hint(ui, t("Avec « Plus tard », elles restent à leur place, toujours reconnues ; chaque analyse pourra le proposer."));
+                hint(ui, tf("Elle porte sur la langue choisie : {0}. Pour une autre langue, changez de langue puis relancez l'analyse.", &[&lang]));
+            });
+        }, |ui| {
+            later = extras::big(ui, true, Icon::Undo, t("Plus tard"));
+            go = theme::primary(ui, idle, Icon::Search, t("Analyser maintenant")).clicked();
+        });
+        if !(go || later || !open) { return; }
+        self.ui.move_videos = None;
+        if go {
+            self.start_analysis();
+            self.ui.show_report = true;
+        } else {
+            self.startup();
+        }
+    }
+
     pub(crate) fn after_windows(&mut self, ctx: &egui::Context) {
+        self.move_window(ctx);
         self.reorder_window(ctx);
         self.subs_window(ctx);
     }
@@ -85,8 +139,8 @@ impl App {
     fn reorder_window(&mut self, ctx: &egui::Context) {
         let Some(r) = &self.ui.reorder else { return };
         let (mut open, mut go, mut later) = (true, false, false);
-        let look = Look { id: "reorder", icon: if r.layout { Icon::Refresh } else { Icon::Pencil }, title: t("Analyser vos vidéos ?"),
-            head: &tf("{0} vidéo(s) déjà présente(s)", &[&r.count]), size: [700.0, if r.examples.len() > 1 { 410.0 } else { 350.0 }], scroll: true };
+        let look = Look { id: "reorder", icon: if r.layout { Icon::Refresh } else { Icon::Pencil }, title: t("Analyser vos fichiers ?"),
+            head: &tf("{0} fichier(s) déjà présent(s)", &[&r.count]), size: [700.0, if r.examples.len() > 1 { 410.0 } else { 350.0 }], scroll: true };
         let lang = self.s.lang_dir(&self.s.langue);
         let idle = self.busy.is_none();
         panel::window(ctx, look, &mut open, |ui| {
@@ -100,7 +154,7 @@ impl App {
                 });
             }
             card(ui, "", |ui| {
-                ui.add(egui::Label::new(t("L'analyse cherche les vidéos à renommer ou à déplacer, puis vous montre la liste.")).wrap());
+                ui.add(egui::Label::new(t("L'analyse cherche les fichiers à renommer ou à déplacer, puis vous montre la liste.")).wrap());
                 ui.add(egui::Label::new(theme::bold(ui, t("Rien ne change avant votre accord."))).wrap());
                 hint(ui, tf("Elle porte sur la langue choisie : {0}. Pour une autre langue, changez de langue puis relancez l'analyse.", &[&lang]));
             });
@@ -115,7 +169,7 @@ impl App {
             self.start_analysis();
             self.ui.show_report = true;
         } else {
-            self.status = t("Règles de nommage ou rangement modifiés. Cliquez sur « Analyser le dossier racine » pour renommer ou déplacer les vidéos déjà présentes.").into();
+            self.status = t("Règles de nommage ou rangement modifiés. Cliquez sur « Analyser le dossier racine » pour renommer ou déplacer les fichiers déjà présents.").into();
             if subs { self.start_subs(); }
         }
     }
@@ -175,6 +229,18 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn move_once() {
+        let dir = std::env::temp_dir().join(format!("jw-move-{}", std::process::id()));
+        let s = Settings { dossier: dir.to_string_lossy().into_owned(), ..Default::default() };
+        for d in ["Français/Enfants", "Français/Vidéo/Enfants", "Français/_Remplacées", "Français/_Hors catalogue"] {
+            std::fs::create_dir_all(dir.join(d)).unwrap();
+            std::fs::write(dir.join(d).join("A (bhtv_F_01_r720P).mp4"), "x").unwrap();
+        }
+        std::fs::write(dir.join("Français/mes vacances.mp4"), "x").unwrap();
+        assert_eq!(old_place(&s), 1);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
     #[test]
     fn library() {
         for d in ["C:\\Users\\x\\Videos\\JW Library", "D:/videos/jwlibrary/", "C:\\JW Library\\Français"] { assert!(is_library(d), "{d}"); }

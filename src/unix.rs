@@ -120,6 +120,8 @@ pub fn words(text: &'static str) -> &'static str {
 
 /// Une ligne du Guide pour ce système ; None : elle ne concerne que Windows.
 pub fn guide_line(line: &str) -> Option<String> {
+    // Les captures de SmartScreen ne concernent que Windows.
+    if line.contains("assets/smartscreen") { return None; }
     if line.contains("SmartScreen") {
         return Some(if MAC { "- **macOS refuse d'ouvrir l'application** : elle n'est pas enregistrée chez Apple. Après ce premier essai, ouvrez **Réglages Système › Confidentialité et sécurité**, descendez jusqu'au message sur l'application, puis cliquez sur **Ouvrir quand même**, encore **Ouvrir quand même**, et confirmez avec Touch ID ou votre mot de passe." }
             else { "- **L'application ne s'ouvre pas ?** Clic droit sur le fichier › **Propriétés**, puis autorisez son **exécution comme un programme**." }.into());

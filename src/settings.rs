@@ -1,5 +1,6 @@
 //! Paramètres (repris de la v3.9.0 PowerShell). Fichier : %APPDATA%\JW-Video-Downloader\reglages.json
 //! Les clés gardent les mêmes noms que la v3 pour relire ses réglages.
+use crate::sound::Format;
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, fs, path::PathBuf};
 
@@ -61,6 +62,16 @@ pub struct Settings {
     pub whisper_puissance: String,
     /// Mots à privilégier (orthographe reprise par Whisper), séparés par des virgules.
     pub whisper_mots: String,
+    /// Son des vidéos : « video » (vidéo seule), « les_deux » ou « son » (son seul).
+    pub son: String,
+    /// « mp3 » ou « m4a ».
+    pub format_son: String,
+    /// Débit des MP3 : 64 (mono), 128 ou 192 kbit/s.
+    pub qualite_mp3: u32,
+    /// « Tout cocher » prend aussi la branche « Audio ».
+    pub inclure_audio: bool,
+    /// Le déplacement des vidéos vers le dossier « Vidéo » a été proposé.
+    pub dossiers_vus: bool,
     /// Dernière version dont les nouveautés ont été montrées ; vide : réglages d'avant la 4.19.0.
     pub version_vue: String,
     /// Dossier racine pas encore choisi : rien n'est enregistré avant (la question revient au prochain lancement).
@@ -91,7 +102,7 @@ impl Default for Settings {
             export_format: "pdf".into(),
             ouvrir_export: true,
             pdf_titre: true,
-            pdf_titre_texte: "Liste des vidéos jw.org".into(),
+            pdf_titre_texte: "Liste des fichiers jw.org".into(),
             pdf_date: true,
             pdf_racine: true,
             pdf_resume: true,
@@ -118,6 +129,11 @@ impl Default for Settings {
             whisper_modele: "small".into(),
             whisper_puissance: "equilibre".into(),
             whisper_mots: crate::subgen::WORDS.into(),
+            son: "video".into(),
+            format_son: "mp3".into(),
+            qualite_mp3: 128,
+            inclure_audio: false,
+            dossiers_vus: false,
             version_vue: String::new(),
             noms_langues: BTreeMap::new(),
             pending: false,
@@ -152,7 +168,14 @@ impl Settings {
         let name: String = c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default();
         crate::names::safe_name(&name, &self.regles)
     }
-    /// Dossier des vidéos de la langue choisie.
+    pub fn sound_format(&self) -> Format {
+        if self.format_son == "m4a" { Format::M4a } else { Format::Mp3(self.qualite_mp3) }
+    }
+    /// Le dossier des vidéos, ou des audios, sous celui de la langue.
+    pub fn kind_dir(&self, audio: bool) -> &'static str {
+        if audio { "Audio" } else if self.langue == "F" { "Vidéo" } else { "Video" }
+    }
+    /// Dossier de la langue choisie.
     pub fn lang_root(&self) -> PathBuf { PathBuf::from(self.dossier.trim()).join(self.lang_dir(&self.langue)) }
     pub fn save(&self) -> std::io::Result<()> {
         if self.pending { return Ok(()); }

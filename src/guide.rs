@@ -67,7 +67,9 @@ fn paragraph(ui: &mut egui::Ui, line: &str) {
 }
 
 /// Les captures du Guide, incluses dans le programme.
-const PICTURES: [(&str, &[u8]); 5] = [
+const PICTURES: [(&str, &[u8]); 7] = [
+    ("assets/smartscreen-1.png", include_bytes!("../assets/smartscreen-1.png")),
+    ("assets/smartscreen-2.png", include_bytes!("../assets/smartscreen-2.png")),
     ("assets/macos-1-bloque.png", include_bytes!("../assets/macos-1-bloque.png")),
     ("assets/macos-2-reglages.png", include_bytes!("../assets/macos-2-reglages.png")),
     ("assets/macos-3-confirmer.png", include_bytes!("../assets/macos-3-confirmer.png")),
@@ -101,7 +103,7 @@ fn show_picture(ui: &mut egui::Ui, alt: &str, file: &str) {
 fn look(icon: &str) -> (Icon, &'static str) {
     match icon {
         "🚀" => (Icon::Play, "Commencer"), "🖱" => (Icon::Screen, ""), "☑" => (Icon::BoxCheck, ""), "🔍" => (Icon::Search, ""), "🎨" => (Icon::Theme, ""),
-        "⬇" => (Icon::Download, "Télécharger"), "🌐" => (Icon::SearchAll, ""), "⭐" => (Icon::Star, ""), "💾" => (Icon::Save, ""),
+        "⬇" => (Icon::Download, "Télécharger"), "🌐" => (Icon::SearchAll, ""), "🎵" => (Icon::Play, ""), "⭐" => (Icon::Star, ""), "💾" => (Icon::Save, ""),
         "📂" => (Icon::Folder, "Vérifier et ranger"), "✔" => (Icon::Check, ""), "📜" => (Icon::Log, ""), "🗂" => (Icon::ShowFolder, ""),
         "📝" => (Icon::Cc, "Sous-titres"), "🎙" => (Icon::Mic, ""),
         "🗑" => (Icon::Trash, "Supprimer, exporter"), "📤" => (Icon::Upload, ""),
@@ -179,7 +181,8 @@ mod tests {
         for x in &s { for l in &x.lines { assert_eq!(l.matches("**").count() % 2, 0, "{l}"); } }
         // Chaque capture est incluse et lisible.
         let shown: Vec<_> = s.iter().flat_map(|x| &x.lines).filter_map(|l| super::picture(l)).collect();
-        assert_eq!(shown.len(), super::PICTURES.len());
+        // Hors de Windows, les deux captures de SmartScreen ne sont pas montrées.
+        assert_eq!(shown.len(), super::PICTURES.len() - if cfg!(windows) { 0 } else { 2 });
         for (_, file) in shown { assert!(image::load_from_memory(super::PICTURES.iter().find(|p| p.0 == file).unwrap().1).is_ok()); }
     }
 }

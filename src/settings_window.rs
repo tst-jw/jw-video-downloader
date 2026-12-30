@@ -30,7 +30,7 @@ impl App {
             self.ui.library = false;
             match answer {
                 Answer::Back => return,
-                Answer::Other => { browse(&mut self.s.dossier, t("Dossier racine où enregistrer toutes les vidéos")); return; }
+                Answer::Other => { browse(&mut self.s.dossier, t("Dossier racine où enregistrer tous les fichiers")); return; }
                 Answer::Keep => { self.s.noms_origine = true; kept = true; }
             }
         }
@@ -94,7 +94,7 @@ impl App {
         if old.audiodescription != self.s.audiodescription { self.reset_language(); } else { self.load_tree(); }
         self.status = t("Paramètres enregistrés.").into();
         // Les vidéos déjà présentes : proposer de les analyser, ou de télécharger leurs sous-titres.
-        let count = self.index.values().map(Vec::len).sum();
+        let count = self.index.files.values().map(Vec::len).sum();
         let subs = !old.sous_titres_fichier && self.s.sous_titres_fichier && count > 0;
         self.ui.reorder = after::Reorder::new(&old, &self.s, count).map(|r| after::Reorder { subs, ..r });
         if subs && self.ui.reorder.is_none() { self.start_subs(); }
@@ -104,14 +104,37 @@ impl App {
 }
 
 fn downloads(ui: &mut egui::Ui, s: &mut Settings) {
+    card(ui, t("Son"), |ui| {
+        let help = match s.son.as_str() {
+            "son" => t("Seul le son est gardé. La vidéo qui sert à le préparer est effacée ensuite."),
+            "les_deux" => t("La vidéo, et son son dans un fichier à côté."),
+            _ => t("La vidéo seule. Le son seul reste possible par clic droit."),
+        };
+        setting(ui, t("Ce que je garde"), help, 280.0, |ui| panel::segments(ui, &mut s.son,
+            &[("video".to_string(), t("Vidéo")), ("les_deux".to_string(), t("Vidéo + son")), ("son".to_string(), t("Son seul"))]));
+        setting(ui, t("Format du son"), t("MP3 : lu partout. M4A : son d'origine copié tel quel, sans perte."), 130.0, |ui| panel::segments(ui, &mut s.format_son,
+            &[("mp3".to_string(), "MP3"), ("m4a".to_string(), "M4A")]));
+        let help = match s.qualite_mp3 {
+            0..=64 => t("Léger : 64 kbit/s, mono, environ 5 Mo pour 10 minutes. Sans effet avec M4A."),
+            65..=128 => t("Normal : 128 kbit/s, environ 10 Mo pour 10 minutes. Sans effet avec M4A."),
+            _ => t("Élevé : 192 kbit/s, environ 14 Mo pour 10 minutes. Sans effet avec M4A."),
+        };
+        ui.add_enabled_ui(s.format_son != "m4a", |ui| setting(ui, t("Qualité du MP3"), help, 220.0, |ui| panel::segments(ui, &mut s.qualite_mp3,
+            &[(64, t("Léger")), (128, t("Normal")), (192, t("Élevé"))])));
+    });
     card(ui, t("Vidéo"), |ui| {
-        setting(ui, t("Qualité"), "", 160.0, |ui| {
+        let only = s.son == "son";
+        let unused = if only { t("Ne sert pas avec « Son seul ».") } else { "" };
+        ui.add_enabled_ui(!only, |ui| setting(ui, t("Qualité"), unused, 160.0, |ui| {
             egui::ComboBox::from_id_salt("s_quality").width(150.0).selected_text(if s.qualite == "Meilleure dispo" { t("Meilleure dispo").to_string() } else { s.qualite.clone() }).show_ui(ui, |ui| {
                 for q in crate::QUALITIES { ui.selectable_value(&mut s.qualite, q.to_string(), t(q)); }
             });
-        });
-        toggle(ui, &mut s.sous_titres, t("Sous-titres incrustés"), t("Si jw.org les propose."));
+        }));
+        ui.add_enabled_ui(!only, |ui| toggle(ui, &mut s.sous_titres, t("Sous-titres incrustés"), t("Si jw.org les propose.")));
         toggle(ui, &mut s.audiodescription, t("Inclure la catégorie « Audiodescription »"), t("Dans la colonne Catégories, « Tout cocher » et les téléchargements."));
+    });
+    card(ui, t("Audio"), |ui| {
+        toggle(ui, &mut s.inclure_audio, t("Inclure l'audio dans « Tout cocher »"), t("Désactivé, « Tout cocher » ne prend que les vidéos. La branche « Audio » se coche toujours à la main."));
     });
     card(ui, t("Vitesse"), |ui| {
         setting(ui, t("Téléchargements simultanés"), "", 60.0, |ui| ui.add_sized([52.0, 27.0], egui::DragValue::new(&mut s.simultanes).range(1..=4)));
@@ -124,9 +147,9 @@ fn downloads(ui: &mut egui::Ui, s: &mut Settings) {
 }
 
 fn folders(ui: &mut egui::Ui, s: &mut Settings) {
-    card(ui, t("Où sont rangées les vidéos"), |ui| {
+    card(ui, t("Où sont rangés les fichiers"), |ui| {
         wide(ui, t("Dossier racine"), "", |ui| theme::right_row(ui, |ui| {
-            if big(ui, true, Icon::Folder, t("Parcourir…")) { browse(&mut s.dossier, t("Dossier racine où enregistrer toutes les vidéos")); }
+            if big(ui, true, Icon::Folder, t("Parcourir…")) { browse(&mut s.dossier, t("Dossier racine où enregistrer tous les fichiers")); }
             ui.add(egui::TextEdit::singleline(&mut s.dossier).desired_width(f32::INFINITY));
         }));
         if s.noms_origine || after::is_library(&s.dossier) {
@@ -146,10 +169,10 @@ fn folders(ui: &mut egui::Ui, s: &mut Settings) {
         }
         s.sous_dossier = s.rangement != "racine";
         let path = ["JW Télédiffusion".to_string(), "Émissions mensuelles".to_string()];
-        let example = s.lang_root().join(names::target_dir(&path, s, "2024-01-01"));
+        let example = s.lang_root().join(s.kind_dir(false)).join(names::target_dir(&path, s, "2024-01-01"));
         ui.colored_label(theme::tone(ui, Tone::Link), tf("Exemple : {0}", &[&example.display()]));
     });
-    card(ui, t("Bon à savoir"), |ui| hint(ui, t("« Analyser le dossier racine » vérifie toutes les vidéos, y compris les vidéos à part, et propose de les renommer ou de les déplacer selon vos réglages. Les vidéos à part restent dans leur dossier et ne comptent pas comme déjà téléchargées.")));
+    card(ui, t("Bon à savoir"), |ui| hint(ui, t("« Analyser le dossier racine » vérifie tous les fichiers, y compris les fichiers à part, et propose de les renommer ou de les déplacer selon vos réglages. Les fichiers à part restent dans leur dossier et ne comptent pas comme déjà téléchargés.")));
 }
 
 /// Règles de nommage : clé, nom, exemple.
@@ -220,7 +243,7 @@ fn general(ui: &mut egui::Ui, s: &mut Settings) {
             let list = [("systeme".to_string(), t("Comme Windows")), ("clair".to_string(), t("Clair")), ("sombre".to_string(), t("Sombre"))];
             if panel::segments(ui, &mut s.theme, &list) { theme::choose(ui.ctx(), &s.theme); }
         });
-        setting(ui, t("Langue de l'application"), t("La langue des vidéos se choisit avec le bouton « Langue » en haut de la fenêtre principale."), 180.0, |ui| {
+        setting(ui, t("Langue de l'application"), t("La langue des vidéos et des audios se choisit avec le bouton « Langue » en haut de la fenêtre principale."), 180.0, |ui| {
             let current = if s.langue_interface == "auto" { t("Comme Windows") } else { i18n::LANGUAGES.iter().find(|l| l.0 == s.langue_interface).map_or("", |l| l.1) };
             egui::ComboBox::from_id_salt("s_ui_lang").selected_text(current).width(170.0).show_ui(ui, |ui| {
                 for (code, name) in std::iter::once(("auto", t("Comme Windows"))).chain(i18n::LANGUAGES) {
@@ -231,8 +254,8 @@ fn general(ui: &mut egui::Ui, s: &mut Settings) {
     });
     card(ui, t("Au démarrage"), |ui| {
         toggle(ui, &mut s.maj, t("Rechercher une nouvelle version de l'application"), "");
-        toggle(ui, &mut s.nouveautes, t("Signaler les nouvelles vidéos"), t("Celles parues sur jw.org depuis la dernière visite."));
-        setting(ui, t("Rechercher les nouvelles vidéos sur jw.org"), "", 200.0, |ui| {
+        toggle(ui, &mut s.nouveautes, t("Signaler les nouveautés"), t("Celles parues sur jw.org depuis la dernière visite."));
+        setting(ui, t("Rechercher les nouveautés sur jw.org"), "", 200.0, |ui| {
             let choices = [("demander", t("Toujours demander")), ("toujours", t("Toujours")), ("jamais", t("Jamais"))];
             let current = choices.iter().find(|c| c.0 == s.scan_demarrage).map_or("", |c| c.1);
             egui::ComboBox::from_id_salt("s_scan").width(190.0).selected_text(current).show_ui(ui, |ui| {
