@@ -1,6 +1,10 @@
-//! ÉTUDE : remplir un modèle Word (.docx ou .dotx) de l'utilisateur avec des codes
-//! {TITRE}, {DUREE}, {REFERENCE}, {LIEN}, {COPYRIGHT} et {TEXTE}. Pas encore relié à l'interface.
-use crate::export::{self, esc};
+//! Remplir un modèle Word (.docx ou .dotx) avec des codes : {TITRE}, {DUREE}, {REFERENCE}, {DATE},
+//! {CATEGORIE}, {SOUSCATEGORIE}, {LIEN}, {COPYRIGHT} et {TEXTE}. Les modèles fournis passent par le même chemin.
+use crate::{export::{self, esc}, i18n::t};
+
+/// Modèles fournis avec l'application.
+pub const LIVRET: &[u8] = include_bytes!("../assets/modele-livret.docx");
+pub const BANDEAU: &[u8] = include_bytes!("../assets/modele-bandeau.docx");
 
 /// Valeurs des codes. `paragraphs` : (minutage éventuel, texte), un par paragraphe du script.
 pub struct Fill<'a> { pub codes: &'a [(&'a str, String)], pub link: &'a str, pub paragraphs: &'a [(String, String)] }
@@ -128,12 +132,12 @@ fn splice(xml: &str, a: usize, b: usize, group: &[(usize, usize)], parts: &[Stri
 
 /// Nouveau document à partir du modèle. Le modèle doit contenir {TEXTE}.
 pub fn fill(template: &[u8], fill: &Fill) -> Result<Vec<u8>, String> {
-    let bad = || "Ce fichier n'est pas un modèle Word lisible.".to_string();
+    let bad = || t("Ce fichier n'est pas un modèle Word lisible.").to_string();
     let files = unzip(template).ok_or_else(bad)?;
     let document = files.iter().find(|f| f.0 == "word/document.xml").ok_or_else(bad)?;
     let found = String::from_utf8_lossy(&document.1);
     if !texts(&found).iter().any(|g| g.iter().map(|&(a, b)| &found[a..b]).collect::<String>().contains("{TEXTE}")) {
-        return Err("Le modèle ne contient pas le code {TEXTE}.".into());
+        return Err(t("Le modèle ne contient pas le code {TEXTE}.").into());
     }
     let out: Vec<(&str, Vec<u8>)> = files.iter().map(|(name, data)| {
         let text_part = name == "word/document.xml" || name.starts_with("word/header") || name.starts_with("word/footer");
@@ -146,6 +150,17 @@ pub fn fill(template: &[u8], fill: &Fill) -> Result<Vec<u8>, String> {
         (name.as_str(), data)
     }).collect();
     Ok(export::zip_bytes(&out))
+}
+
+/// Codes restés dans un document (essais).
+#[cfg(test)]
+pub fn leftovers(docx: &[u8]) -> Vec<String> {
+    unzip(docx).unwrap_or_default().iter().filter(|f| f.0.ends_with(".xml") && f.0.starts_with("word/")).flat_map(|(_, data)| {
+        let xml = String::from_utf8_lossy(data);
+        texts(&xml).iter().map(|g| g.iter().map(|&(a, b)| &xml[a..b]).collect::<String>())
+            .filter(|p| p.split('{').skip(1).any(|x| x.split_once('}').is_some_and(|c| !c.0.is_empty() && c.0.chars().all(|c| c.is_ascii_uppercase()))))
+            .collect::<Vec<_>>()
+    }).collect()
 }
 
 #[cfg(test)]
@@ -173,16 +188,4 @@ mod tests {
         assert!(fill(&zip, &Fill { codes: &[], link: "", paragraphs: &[] }).is_err());
     }
 
-    /// Essai manuel : JW_MODELE=modele.docx JW_SORTIE=sortie.docx cargo test essai_modele -- --ignored
-    #[test]
-    #[ignore]
-    fn essai_modele() {
-        let template = std::fs::read(std::env::var("JW_MODELE").unwrap()).unwrap();
-        let codes = [("{TITRE}", "Geoffrey Jackson : Anciens, donnez l’exemple ! (Luc 8:1)".to_string()), ("{DUREE}", "7:39".into()),
-            ("{REFERENCE}", "jwb.201710-8.v".into()),
-            ("{CATEGORIE}", "JW Télédiffusion".into()), ("{SOUSCATEGORIE}", "Discours".into()), ("{DATE}", "12/10/2017".into()), ("{LANGUE}", "Français".into()), ("{COPYRIGHT}", "www.jw.org © 2026 Watch Tower Bible and Tract Society of Pennsylvania".into())];
-        let paragraphs: Vec<(String, String)> = (0..4).map(|i| (String::new(), format!("Paragraphe d’essai numéro {}. Il sert à vérifier que la mise en page du modèle est reprise sur chaque paragraphe du script, avec la même police, le même espacement et les mêmes marges.", i + 1))).collect();
-        let out = fill(&template, &Fill { codes: &codes, link: "https://www.jw.org/finder?srcid=jwlshare&wtlocale=F&lank=pub-jwb_201710_8_VIDEO", paragraphs: &paragraphs }).unwrap();
-        std::fs::write(std::env::var("JW_SORTIE").unwrap(), out).unwrap();
-    }
 }

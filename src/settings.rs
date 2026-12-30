@@ -61,6 +61,10 @@ pub struct Settings {
     pub whisper_puissance: String,
     /// Mots à privilégier (orthographe reprise par Whisper), séparés par des virgules.
     pub whisper_mots: String,
+    /// Mise en page des transcriptions : actuel / livret / bandeau / perso.
+    pub modele: String,
+    /// Fichier Word de « Mon modèle ».
+    pub modele_perso: String,
     /// Dernière version dont les nouveautés ont été montrées ; vide : réglages d'avant la 4.19.0.
     pub version_vue: String,
     /// Dossier racine pas encore choisi : rien n'est enregistré avant (la question revient au prochain lancement).
@@ -118,6 +122,8 @@ impl Default for Settings {
             whisper_modele: "small".into(),
             whisper_puissance: "equilibre".into(),
             whisper_mots: crate::subgen::WORDS.into(),
+            modele: "actuel".into(),
+            modele_perso: String::new(),
             version_vue: String::new(),
             noms_langues: BTreeMap::new(),
             pending: false,

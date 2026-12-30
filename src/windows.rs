@@ -60,6 +60,47 @@ fn version_lines(ui: &mut egui::Ui, notes: &[(String, Vec<String>)]) {
     }
 }
 
+/// Les modèles de transcription proposés : (réglage, aperçu, nom, précision).
+const MODELS: [(&str, Option<&[u8]>, &str, &str); 4] = [
+    ("actuel", Some(include_bytes!("../assets/modele-actuel.png")), "Actuel", "mise en page simple"),
+    ("livret", Some(include_bytes!("../assets/modele-livret.png")), "Livret", "repères en marge"),
+    ("bandeau", Some(include_bytes!("../assets/modele-bandeau.png")), "Bandeau", "titre sur fond foncé"),
+    ("perso", None, "Mon modèle", "un fichier Word"),
+];
+
+/// Choix du modèle, enregistré aussitôt. Vrai si quelque chose a changé.
+fn models(ui: &mut egui::Ui, s: &mut crate::settings::Settings) -> bool {
+    let mut changed = false;
+    ui.columns(MODELS.len(), |cols| for (col, (key, picture, name, under)) in cols.iter_mut().zip(MODELS) {
+        let on = s.modele == key || (key == "actuel" && !MODELS.iter().any(|m| m.0 == s.modele));
+        if panel::thumbnail(col, key, picture, t(name), t(under), on) && !on { s.modele = key.into(); changed = true; }
+    });
+    if s.modele == "perso" {
+        theme::right_row(ui, |ui| {
+            if big(ui, true, Icon::Doc, t("Créer un modèle à modifier")) {
+                let chosen = rfd::FileDialog::new().add_filter("Word", &["docx"]).set_file_name(format!("{}.docx", t("Mon modèle"))).save_file();
+                if let Some(p) = chosen {
+                    if std::fs::write(&p, convert::starter()).is_ok() {
+                        s.modele_perso = p.display().to_string();
+                        changed = true;
+                        open(&p);
+                    }
+                }
+            }
+            if big(ui, true, Icon::Folder, t("Choisir…")) {
+                let mut d = rfd::FileDialog::new().add_filter("Word", &["docx", "dotx"]);
+                if let Some(parent) = Path::new(&s.modele_perso).parent().filter(|p| p.is_dir()) { d = d.set_directory(parent); }
+                if let Some(p) = d.pick_file() { s.modele_perso = p.display().to_string(); changed = true; }
+            }
+            let mut shown = if s.modele_perso.is_empty() { t("Aucun fichier choisi").to_string() } else { s.modele_perso.clone() };
+            ui.add(egui::TextEdit::singleline(&mut shown).interactive(false).desired_width(f32::INFINITY));
+        });
+        ui.label(egui::RichText::new(t("Codes reconnus : {TITRE} {DUREE} {REFERENCE} {DATE} {CATEGORIE} {SOUSCATEGORIE} {LIEN} {COPYRIGHT} {TEXTE} (obligatoire).")).size(12.0));
+    }
+    if changed { let _ = s.save(); }
+    changed
+}
+
 impl App {
     pub(crate) fn windows(&mut self, ctx: &egui::Context) {
         self.report_window(ctx);
@@ -431,7 +472,8 @@ impl App {
         let Some((file, word, clean, message)) = self.ui.convert.as_mut() else { return };
         let (mut go, mut close, mut open_flag) = (false, false, true);
         let ready = Path::new(file.as_str()).is_file();
-        let look = Look { id: "convert", icon: Icon::Swap, title: t("Convertir des sous-titres"), head: "", size: [660.0, 325.0], scroll: true };
+        let look = Look { id: "convert", icon: Icon::Swap, title: t("Convertir des sous-titres"), head: "", size: [860.0, 600.0], scroll: true };
+        let s = &mut self.s;
         panel::window(ctx, look, &mut open_flag, |ui| panel::note(ui, t("Un fichier .srt ou .vtt devient un document.")), |ui| {
             card(ui, t("Fichier de sous-titres"), |ui| {
                 // Le bouton d'abord, à droite : le champ prend la place qui reste, rien n'est coupé.
@@ -449,6 +491,7 @@ impl App {
                 if panel::option(&mut cols[0], Icon::Doc, "Word (.docx)", "", *word) { *word = true; }
                 if panel::option(&mut cols[1], Icon::Doc, "PDF", "", !*word) { *word = false; }
             });
+            card(ui, t("Modèle de mise en page"), |ui| if models(ui, s) { message.clear(); });
             card(ui, "", |ui| theme::checkbox(ui, clean, t("Retirer les minutages")));
             if !message.is_empty() { ui.label(message.as_str()); }
         }, |ui| {
@@ -457,9 +500,14 @@ impl App {
         });
         let mut done = None;
         if go {
-            match convert::convert(Path::new(file.as_str()), *word, !*clean) {
+            match convert::convert(&self.s, Path::new(file.as_str()), *word, !*clean) {
                 // Le document est créé et ouvert : la fenêtre se referme et la sélection est vidée (pas de second fichier par erreur).
-                Ok(dest) => { open(&dest); done = Some(tf("Document créé : {0}", &[&dest.display()])); }
+                Ok((dest, ignored)) => {
+                    open(&dest);
+                    let mut m = tf("Document créé : {0}", &[&dest.display()]);
+                    if ignored { m = format!("{m} {}", t("Le PDF n'a pas pu suivre le modèle : il faut Word ou LibreOffice.")); }
+                    done = Some(m);
+                }
                 Err(e) => *message = tf("Conversion impossible : {0}", &[&e]),
             }
         }

@@ -320,7 +320,16 @@ Les sous-titres peuvent être téléchargés dans un fichier séparé.
 - Clic droit : **Ouvrir les sous-titres** les ouvre dans l'éditeur de votre choix. Il se règle dans **Paramètres › Sous-titres**.
 - Clic droit : **Convertir les sous-titres…**, ou **Outils › Convertir des sous-titres…** (**Ctrl+T**).
 - **Choisissez un fichier** .srt ou .vtt, puis Word ou PDF. Le document est créé à côté du fichier.
+- **Choisissez le modèle de mise en page** : **Actuel**, **Livret** (repères de la vidéo dans la marge), **Bandeau** (titre sur fond foncé) ou **Mon modèle**. Le choix est retenu.
 - **Cochez « Retirer les minutages »** si vous voulez seulement le texte.
+
+### Votre propre modèle Word
+
+- Choisissez **Mon modèle**, puis **Créer un modèle à modifier** : un fichier Word est créé avec des codes. Mettez-le en forme à votre goût (polices, couleurs, marges, en-tête, pied de page) et enregistrez-le.
+- Vous pouvez aussi prendre un de vos documents (.docx ou .dotx) avec **Choisir…** et y écrire les codes vous-même.
+- Les codes : **{TITRE}**, **{DUREE}**, **{REFERENCE}**, **{DATE}** (publication), **{CATEGORIE}**, **{SOUSCATEGORIE}**, **{LIEN}** (cliquable s'il est seul sur sa ligne), **{COPYRIGHT}** et **{TEXTE}**.
+- **{TEXTE}** est obligatoire : son paragraphe, avec sa mise en forme, est repris pour chaque paragraphe de la transcription.
+- En **PDF**, le modèle demande Microsoft Word, ou LibreOffice sur Mac et Linux. Sinon, le PDF garde la présentation habituelle et l'application vous le dit.
 
 ## 🎙 | Sous-titres automatiques
 
