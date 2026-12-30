@@ -24,13 +24,18 @@ pub struct SubCat {
     #[serde(default)] pub tags: Vec<String>,
 }
 
+fn or_empty<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::Error> {
+    Ok(Option::<String>::deserialize(d)?.unwrap_or_default())
+}
+
 #[derive(Deserialize, Clone, Debug)]
 pub struct VFile {
     #[serde(default, rename = "progressiveDownloadURL")] pub url: String,
     #[serde(default)] pub filesize: u64,
     /// Date de la dernière mise à jour du fichier sur jw.org.
     #[serde(default, rename = "modifiedDatetime")] pub modified: String,
-    #[serde(default)] pub label: String,
+    /// Nul pour les audios.
+    #[serde(default, deserialize_with = "or_empty")] pub label: String,
     #[serde(default)] pub mimetype: String,
     #[serde(default)] pub checksum: String,
     #[serde(default)] pub subtitled: bool,
@@ -238,5 +243,14 @@ mod tests {
         assert!(!subcategories("F", "VideoOnDemand", false).unwrap().iter().any(|s| s.key == "VODAudioDescriptions"));
         let m = category_media("F", "ChildrenSongs").unwrap();
         assert!(m.len() > 80 && m[0].pick("720p", false).is_some());
+    }
+}
+
+#[cfg(test)]
+mod audio_tests {
+    #[test]
+    fn audio_without_label() {
+        let m: super::Media = serde_json::from_str(r#"{"files":[{"label":null,"mimetype":"audio/mpeg","progressiveDownloadURL":"https://x/a.mp3"}]}"#).unwrap();
+        assert!(m.is_audio() && m.pick("720p", false).unwrap().label.is_empty());
     }
 }
