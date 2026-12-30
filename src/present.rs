@@ -9,6 +9,8 @@ pub struct Index {
     pub files: HashMap<String, Vec<(u64, PathBuf)>>,
     /// Fichiers son, par nom d'origine sans la qualité : « jwb-142_f_04 ».
     sounds: HashMap<String, PathBuf>,
+    /// Fichiers de sous-titres, par nom entier et par nom d'origine sans la qualité.
+    subtitles: HashMap<String, PathBuf>,
 }
 
 pub fn scan(root: &str) -> Index {
@@ -26,6 +28,10 @@ fn walk(dir: &Path, m: &mut Index, depth: u32) {
         let p = e.path();
         if p.is_dir() {
             if depth < 8 && !ASIDE.iter().any(|a| e.file_name() == *a) { walk(&p, m, depth + 1); }
+        } else if p.extension().is_some_and(|x| x.eq_ignore_ascii_case("srt") || x.eq_ignore_ascii_case("vtt")) {
+            if let Some(stem) = p.file_stem() {
+                for key in keys(&stem.to_string_lossy().to_lowercase()) { m.subtitles.entry(key).or_insert_with(|| p.clone()); }
+            }
         } else if sound::is_sound(&p) || p.extension().map_or(false, |x| x.eq_ignore_ascii_case("mp4")) {
             if let (Some(s), Ok(md)) = (p.file_stem(), e.metadata()) {
                 let stem = s.to_string_lossy().to_lowercase();
@@ -64,6 +70,19 @@ pub fn keys(stem: &str) -> Vec<String> {
 pub fn sound_of<'a>(idx: &'a Index, url: &str) -> Option<&'a Path> {
     let code = url.rsplit('/').next().unwrap_or("").rsplit_once('.').map_or("", |x| x.0).to_lowercase();
     idx.sounds.get(without_quality(&code)).map(PathBuf::as_path)
+}
+
+impl Index {
+    /// Le fichier de sous-titres d'une vidéo absente : d'après son nom d'origine, ou le nom qu'elle aurait (`target`).
+    pub fn subtitle(&self, url: &str, target: &Path) -> Option<&Path> {
+        let code = url.rsplit('/').next().unwrap_or("").rsplit_once('.').map_or("", |x| x.0).to_lowercase();
+        let name = target.file_stem().unwrap_or_default().to_string_lossy().to_lowercase();
+        // Les numéros seuls, entre parenthèses, ne désignent pas une vidéo.
+        for key in [without_quality(&code), without_quality(&name)] {
+            if key.contains(|c: char| !c.is_ascii_digit()) { if let Some(p) = self.subtitles.get(key) { return Some(p); } }
+        }
+        None
+    }
 }
 
 /// (le fichier, le son à part) d'une vidéo ; un audio de jw.org n'a que le fichier.

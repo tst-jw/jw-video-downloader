@@ -17,7 +17,7 @@ pub enum Cmd {
     // Paramètres, aide
     Settings, Guide, FocusFilter, SearchAll,
     // Lignes sélectionnées : plusieurs à la fois
-    ToggleSel, DownloadSel, DownloadSound, CopyLinks, CopyLibraryLinks, EmailLinks, DeleteSel, GenerateSubs, DownloadSubs,
+    ToggleSel, DownloadSel, DownloadSound, CopyLinks, CopyLibraryLinks, EmailLinks, DeleteSel, GenerateSubs, DownloadSubs, ExportSel,
     // Lignes sélectionnées : une seule
     OpenVideo, OpenJw, OpenLibrary, ShowInFolder, CopyFile, OpenSubs, ConvertSubs,
 }
@@ -58,7 +58,7 @@ impl Cmd {
                 else if s.all_present { Err("Déjà téléchargée : rien à télécharger") } else { Ok(()) },
             DownloadSound => if s.n == 0 { Err("Sélectionnez un ou plusieurs fichiers dans la liste") }
                 else if s.no_sound == 0 { Err("Le son est déjà sur le disque") } else { Ok(()) },
-            ToggleSel | CopyLinks | CopyLibraryLinks | EmailLinks =>
+            ToggleSel | CopyLinks | CopyLibraryLinks | EmailLinks | ExportSel =>
                 if s.n == 0 { Err("Sélectionnez un ou plusieurs fichiers dans la liste") } else { Ok(()) },
             DeleteSel => if s.n == 0 { Err("Sélectionnez un ou plusieurs fichiers dans la liste") }
                 else if s.present == 0 { Err("Aucun des fichiers sélectionnés n'est sur le disque") } else { Ok(()) },
@@ -68,7 +68,7 @@ impl Cmd {
             OpenSubs | ConvertSubs => if s.n != 1 { Err("Sélectionnez un seul fichier") }
                 else if !s.one_subs { Err("Pas de fichier de sous-titres pour cette vidéo") } else { Ok(()) },
             DownloadSubs => if s.n == 0 { Err("Sélectionnez un ou plusieurs fichiers dans la liste") }
-                else if s.missing_subs == 0 { Err("Seulement pour une vidéo téléchargée sans fichier de sous-titres, quand jw.org en propose") } else { Ok(()) },
+                else if s.missing_subs == 0 { Err("Seulement pour une vidéo sans fichier de sous-titres, quand jw.org en propose") } else { Ok(()) },
             GenerateSubs => if s.n == 0 { Err("Sélectionnez un ou plusieurs fichiers dans la liste") }
                 else if s.gen == 0 { Err("Seulement pour une vidéo téléchargée qui n'a aucun sous-titre, ni sur jw.org ni sur le PC") } else { Ok(()) },
             _ => Ok(()),
@@ -106,7 +106,7 @@ impl Cmd {
             EmailLinks => "Envoyer les liens par e-mail", DeleteSel => "Supprimer…",
             OpenVideo => "Ouvrir la vidéo", OpenJw => "Ouvrir sur jw.org", OpenLibrary => "Ouvrir dans JW Library",
             ShowInFolder => "Afficher dans le dossier", CopyFile => "Copier le fichier (pour l'envoyer)",
-            OpenSubs => "Ouvrir les sous-titres", GenerateSubs => "Générer les sous-titres", DownloadSubs => "Télécharger les sous-titres", ConvertSubs => "Convertir les sous-titres…",
+            OpenSubs => "Ouvrir les sous-titres", GenerateSubs => "Générer les sous-titres", DownloadSubs => "Télécharger les sous-titres", ExportSel => "Exporter la sélection en Excel", ConvertSubs => "Convertir les sous-titres…",
         };
         let _ = n;
         t(text).to_string()
@@ -116,7 +116,7 @@ impl Cmd {
     pub fn icon(self) -> Icon {
         use Cmd::*;
         match self {
-            Export => Icon::Upload, OpenRoot => Icon::Folder, Quit => Icon::Exit,
+            Export | ExportSel => Icon::Upload, OpenRoot => Icon::Folder, Quit => Icon::Exit,
             CheckAll | CheckList | ToggleSel => Icon::BoxCheck, UncheckAll | UncheckList => Icon::BoxX, CheckMissing => Icon::Download,
             ShowSelection => Icon::Eye, SelectRows => Icon::Log, ExpandAll => Icon::Expand, CollapseAll => Icon::Collapse,
             Download | DownloadSel | DownloadSound | DownloadSubs => Icon::Download, Analyse => Icon::Search, Verify => Icon::Check, News => Icon::Star, Links | CopyLinks => Icon::Link,
@@ -153,6 +153,7 @@ pub fn row_menu(ui: &mut egui::Ui, sel: &Sel, idle: bool, out: &mut Vec<Cmd>) {
     item(ui, Cmd::DownloadSound, sel, idle, out);
     ui.separator();
     for c in [Cmd::CopyLinks, Cmd::CopyLibraryLinks, Cmd::EmailLinks] { item(ui, c, sel, true, out); }
+    item(ui, Cmd::ExportSel, sel, idle, out);
     ui.separator();
     item(ui, Cmd::DownloadSubs, sel, idle, out);
     item(ui, Cmd::GenerateSubs, sel, idle, out);
@@ -175,15 +176,17 @@ impl App {
             present: s.iter().filter(|&&i| self.rows[i].found.is_some()).count(),
             all_present: !s.is_empty() && s.iter().all(|&i| {
                 let r = &self.rows[i];
+                // Sous-titres seuls : avec « Document Word », il peut rester à le créer.
+                if self.s.subs_only() { return r.m.is_audio() || (r.sub.is_some() && !self.s.st_word); }
                 let want = plan::Want { explicit: true, ..plan::Want::settings(&self.s) };
                 want.missing(r.file().is_some(), r.sound.is_some(), r.m.is_audio()) == (false, false)
             }),
             no_sound: s.iter().filter(|&&i| !self.rows[i].m.is_audio() && self.rows[i].sound.is_none()).count(),
             audio: one.map_or(false, |r| r.m.is_audio() || r.found.as_deref().is_some_and(sound::is_sound)),
             one_file: one.map_or(false, |r| r.found.is_some()),
-            one_subs: one.and_then(|r| r.found.as_deref()).and_then(convert::subtitle_of).is_some(),
+            one_subs: one.is_some_and(|r| r.sub.is_some()),
             gen: s.iter().filter(|&&i| crate::subgen::eligible(&self.rows[i])).count(),
-            missing_subs: s.iter().filter(|&&i| plan::lacks_subs(&self.rows[i])).count(),
+            missing_subs: s.iter().filter(|&&i| !self.rows[i].m.is_audio() && self.rows[i].subs == "Disponibles").count(),
         }
     }
 
@@ -334,19 +337,20 @@ impl App {
             OpenLibrary => if let Some(r) = first { actions::launch(&format!("jwlibrary:///finder?srcid=jwlshare&wtlocale={lang}&lank={}", r.m.key)); },
             ShowInFolder => if let Some(p) = first.and_then(|r| r.found.clone()) { actions::show_file(&p); },
             CopyFile => if let Some(p) = first.and_then(|r| r.found.clone()) { actions::copy_file(&p); self.status = t("Fichier copié : collez-le dans un e-mail ou une messagerie.").into(); },
-            OpenSubs => if let Some(f) = first.and_then(|r| r.found.as_deref()).and_then(convert::subtitle_of) { convert::edit(&self.s, &f); },
-            ConvertSubs => if let Some(f) = first.and_then(|r| r.found.as_deref()).and_then(convert::subtitle_of) {
+            OpenSubs => if let Some(f) = first.and_then(|r| r.sub.clone()) { convert::edit(&self.s, &f); },
+            ConvertSubs => if let Some(f) = first.and_then(|r| r.sub.clone()) {
                 self.ui.convert = Some((f.display().to_string(), true, true, String::new()));
             },
             GenerateSubs => if idle { self.start_subgen(sel); },
-            // Le fichier seul, même si « Sous-titres dans un fichier séparé » est désactivé : le réglage ne change pas.
+            // Présentes ou non, sans toucher aux réglages : la confirmation propose le fichier et le document Word.
             DownloadSubs => if idle {
-                let jobs: Vec<_> = sel.iter().map(|&i| &self.rows[i]).filter(|r| plan::lacks_subs(r))
-                    .filter_map(|r| plan::subs_job(&r.m, &r.path, r.found.as_deref()?)).collect();
-                if jobs.is_empty() { return; }
-                self.run_jobs(jobs);
-                // Dossier inaccessible : rien n'a été lancé.
-                if self.busy.is_some() { self.ui.doing("Sous-titres", t("Téléchargement des sous-titres")); }
+                let videos = sel.iter().map(|&i| (self.rows[i].m.clone(), self.rows[i].path.clone())).collect();
+                let jobs = plan::jobs_for(&self.s, videos, plan::Want::SUBS);
+                self.planned(jobs);
+            },
+            ExportSel => if idle {
+                let videos = sel.iter().map(|&i| (self.rows[i].m.clone(), self.rows[i].path.clone())).collect();
+                self.export_selection(videos);
             },
         }
     }

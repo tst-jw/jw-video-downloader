@@ -465,7 +465,7 @@ fn subtitle_row(rows: &mut Vec<Proposal>, s: &Settings, title: &str, f: &VFile, 
     let Some(url) = f.subtitles.as_ref().map(|x| x.url.clone()).filter(|u| s.sous_titres_fichier && !u.is_empty()) else { return };
     if ["srt", "vtt"].iter().any(|x| src.with_extension(x).exists() || dest.with_extension(x).exists()) { return; }
     let job = Job { title: title.into(), category: String::new(), url: f.url.clone(), size: f.filesize,
-        target: dest.into(), sub_url: Some(url), subs_only: true, replace: false, old: None, sound: None };
+        target: dest.into(), sub_url: Some(url), subs_only: true, replace: false, old: None, sound: None, script: None };
     rows.push(Proposal { kind: "Sous-titres", src: src.into(), dest: dest.with_extension(&s.format_sous_titres), actionable: true, checked: true,
         why: tf("« {0} » : sous-titres disponibles sur jw.org mais absents à côté de la vidéo.", &[&title]), job: Some(job), orphan: None });
 }

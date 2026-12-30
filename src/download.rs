@@ -28,7 +28,12 @@ pub struct Job {
     pub old: Option<PathBuf>,
     /// Faire aussi le son de la vidéo (`target` : la vidéo, gardée ou non).
     pub sound: Option<SoundJob>,
+    /// « Sous-titres seuls » : ce qui était déjà là à la préparation.
+    pub script: Option<Have>,
 }
+
+#[derive(Clone, Copy)]
+pub struct Have { pub sub: bool, pub word: bool }
 
 #[derive(Clone)]
 pub struct SoundJob {
@@ -41,7 +46,9 @@ pub struct SoundJob {
     pub tags: Tags,
 }
 
-pub struct Options { pub root: PathBuf, pub lang: String, pub sub_format: String, pub limit: u64, pub parallel: usize, pub rules: std::collections::BTreeMap<String, bool> }
+pub struct Options { pub root: PathBuf, pub lang: String, pub sub_format: String, pub limit: u64, pub parallel: usize, pub rules: std::collections::BTreeMap<String, bool>,
+    /// Pour « Sous-titres seuls » : les cases cochées et la mise en page du document Word.
+    pub settings: crate::settings::Settings }
 
 pub enum Event {
     /// (numéro, total, titre, octets reçus au total, octets à recevoir au total)
@@ -214,6 +221,28 @@ fn subtitle(job: &Job, o: &Options) -> bool {
     }
 }
 
+/// « Sous-titres seuls » : le fichier de sous-titres, le document Word, ou les deux, sans la vidéo.
+fn script(job: &Job, o: &Options) -> bool {
+    let s = &o.settings;
+    let mut file = crate::convert::subtitle_of(&job.target);
+    let fetched = file.is_none();
+    if fetched {
+        if job.target.parent().is_some_and(|d| fs::create_dir_all(d).is_err()) || !subtitle(job, o) { return false; }
+        file = Some(job.target.with_extension(&o.sub_format)).filter(|p| p.is_file());
+    }
+    let Some(file) = file else { return false };
+    let mut ok = true;
+    if s.st_word && !job.script.is_some_and(|h| h.word) {
+        match crate::convert::convert(s, &file, true, false) {
+            Ok((doc, _)) => log(o, job, "Sous-titres", &file_name(&doc), &doc.to_string_lossy()),
+            Err(e) => { log(o, job, "Erreur sous-titres", &file_name(&file), &e); ok = false; }
+        }
+    }
+    // Word seul : le fichier qui a servi n'est pas gardé (mais jamais celui qui était déjà là).
+    if fetched && !s.st_fichier && ok { let _ = fs::remove_file(&file); }
+    ok
+}
+
 /// Une vidéo dont on veut aussi, ou seulement, le son. Ok(None) : interrompu.
 #[allow(clippy::too_many_arguments)]
 fn sound_of(job: &Job, wanted: &SoundJob, o: &Options, limit: u64, cancel: &AtomicBool, progress: &mut dyn FnMut(u64)) -> Result<Option<PathBuf>, String> {
@@ -254,6 +283,7 @@ pub fn run(jobs: Vec<Job>, o: Options, cancel: &AtomicBool, send: &(dyn Fn(Event
                 let Some(job) = jobs.get(i) else { break };
                 let report = || send(Event::Progress(i + 1, count, job.title.clone(), received.load(Ordering::Relaxed), total));
                 report();
+                if job.script.is_some() { (if script(job, &o) { &subs } else { &errors }).fetch_add(1, Ordering::Relaxed); continue; }
                 if job.subs_only && job.sound.is_none() { (if subtitle(job, &o) { &subs } else { &errors }).fetch_add(1, Ordering::Relaxed); continue; }
                 let (mut counted, mut last) = (0u64, Instant::now());
                 let mut progress = |n: u64| {
@@ -294,7 +324,7 @@ pub fn run(jobs: Vec<Job>, o: Options, cancel: &AtomicBool, send: &(dyn Fn(Event
     });
     let (done, subs) = (done.into_inner(), subs.into_inner());
     let only_subs = jobs.iter().all(|j| j.subs_only && j.sound.is_none());
-    let mut msg = if only_subs { tf("Terminé : {0} sous-titres téléchargé(s)", &[&subs]) } else { tf("Terminé : {0} fichier(s) obtenu(s)", &[&done]) };
+    let mut msg = if jobs.iter().all(|j| j.script.is_some()) { tf("Terminé : sous-titres de {0} vidéo(s)", &[&subs]) } else if only_subs { tf("Terminé : {0} sous-titres téléchargé(s)", &[&subs]) } else { tf("Terminé : {0} fichier(s) obtenu(s)", &[&done]) };
     let errors = errors.into_inner();
     if errors > 0 { msg.push_str(&tf(", {0} erreur(s) (voir le journal)", &[&errors])); }
     if cancel.load(Ordering::Relaxed) { msg = tf("Arrêté. {0}. Les téléchargements interrompus reprendront la prochaine fois", &[&msg]); }

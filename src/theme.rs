@@ -319,6 +319,14 @@ pub fn checkbox(ui: &mut egui::Ui, on: &mut bool, text: impl Into<egui::WidgetTe
 }
 
 /// Étiquette arrondie (état, sous-titres). `link` : texte souligné, cliquable.
+/// Le globe de la colonne « Lien ».
+pub fn globe(ui: &mut egui::Ui) -> egui::Response {
+    let (rect, r) = ui.allocate_exact_size(egui::vec2(26.0, 20.0), egui::Sense::click());
+    crate::icons::disc(ui.painter(), rect.center(), if r.hovered() { 10.0 } else { 9.0 }, Icon::Globe, Kind::Normal, true);
+    r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Link, true, "jw.org"));
+    r.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
 pub fn pill(ui: &mut egui::Ui, text: &str, t: Tone, link: bool) -> egui::Response {
     let galley = ui.painter().layout_no_wrap(text.to_string(), egui::FontId::new(12.5, bold_family(ui.ctx())), Color32::PLACEHOLDER);
     let size = egui::vec2(galley.size().x + 18.0, 20.0);

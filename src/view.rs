@@ -8,11 +8,11 @@ use egui_extras::{Column, TableBuilder};
 use std::{collections::HashMap, sync::atomic::Ordering};
 
 /// La présence et les sous-titres juste après le titre : visibles sans défiler.
-const COLUMNS: [&str; 12] = ["Titre", "Vidéo", "Son", "Sous-titres", "Durée", "Taille", "Qualité", "Publiée le", "Mise à jour le", "Abréviation", "Catégorie", "Nom de fichier"];
+const COLUMNS: [&str; 13] = ["Titre", "Lien", "Vidéo", "Son", "Sous-titres", "Durée", "Taille", "Qualité", "Publiée le", "Mise à jour le", "Abréviation", "Catégorie", "Nom de fichier"];
 /// Colonnes de chiffres, alignées à droite.
-const NUMBERS: std::ops::RangeInclusive<usize> = 4..=6;
+const NUMBERS: std::ops::RangeInclusive<usize> = 5..=7;
 /// Colonnes qui n'ont pas de sens dans une liste d'audios.
-const VIDEO_ONLY: [usize; 3] = [2, 3, 6];
+const VIDEO_ONLY: [usize; 3] = [3, 4, 7];
 
 /// Nom d'origine jw.org sans la langue ni la qualité : « pkon_F_035_r720P » -> « pkon_035 ».
 fn short(m: &api::Media, lang: &str) -> String {
@@ -239,7 +239,8 @@ impl App {
             None => self.chosen.get(*k).and_then(|v| Some((&v.0, v.0.pick(&self.s.qualite, self.s.sous_titres)?)))
                 .map_or(0, |(m, f)| if crate::present::locate(&self.index, m, f) == (None, None) { f.filesize } else { 0 }),
         }).sum();
-        (set.len(), bytes, picks.len())
+        // Sous-titres seuls : la taille des vidéos ne compte pas.
+        (set.len(), if self.s.subs_only() { 0 } else { bytes }, picks.len())
     }
 
     /// Toutes les vidéos cochées, toutes catégories confondues, dans la liste (décochables une à une).
@@ -285,16 +286,16 @@ impl App {
         let s = &self.s;
         match column {
             0 => self.rows.sort_by_cached_key(|r| api::natural_key(&r.m.title)),
-            1 => self.rows.sort_by_key(|r| (r.size == 0, r.found.is_none())),
-            2 => self.rows.sort_by_key(|r| sound_state(r)),
-            3 => self.rows.sort_by_key(|r| r.subs),
-            4 => self.rows.sort_by(|x, y| x.m.duration.total_cmp(&y.m.duration)),
-            5 => self.rows.sort_by_key(|r| r.size),
-            6 => self.rows.sort_by_key(|r| quality_of(r, s)),
-            7 => self.rows.sort_by(|x, y| x.m.published.cmp(&y.m.published)),
-            8 => self.rows.sort_by_cached_key(|r| r.m.updated().unwrap_or_default()),
-            9 => self.rows.sort_by_cached_key(|r| api::natural_key(&short(&r.m, &s.langue))),
-            10 => self.rows.sort_by_cached_key(|r| api::natural_key(&r.path.join(", "))),
+            2 => self.rows.sort_by_key(|r| (r.size == 0, r.found.is_none())),
+            3 => self.rows.sort_by_key(|r| sound_state(r)),
+            4 => self.rows.sort_by_key(|r| r.subs),
+            5 => self.rows.sort_by(|x, y| x.m.duration.total_cmp(&y.m.duration)),
+            6 => self.rows.sort_by_key(|r| r.size),
+            7 => self.rows.sort_by_key(|r| quality_of(r, s)),
+            8 => self.rows.sort_by(|x, y| x.m.published.cmp(&y.m.published)),
+            9 => self.rows.sort_by_cached_key(|r| r.m.updated().unwrap_or_default()),
+            10 => self.rows.sort_by_cached_key(|r| api::natural_key(&short(&r.m, &s.langue))),
+            11 => self.rows.sort_by_cached_key(|r| api::natural_key(&r.path.join(", "))),
             _ => self.rows.sort_by_cached_key(|r| api::natural_key(&file_name(r, s))),
         }
         if !asc { self.rows.reverse(); }
@@ -472,13 +473,13 @@ impl App {
             ui.style_mut().interaction.selectable_labels = false;
             theme::table(ui);
             // Le titre prend la place qui reste : « État » et « Sous-titres » se voient sans défiler.
-            let title = (ui.available_width() - 600.0).clamp(200.0, 420.0);
+            let title = (ui.available_width() - 648.0).clamp(200.0, 420.0);
             let mut table = TableBuilder::new(ui).max_scroll_height(f32::INFINITY).striped(true).resizable(true)
                 .cell_layout(egui::Layout::left_to_right(egui::Align::Center))
                 .sense(egui::Sense::click())
                 .column(Column::exact(26.0));
-            for (i, width) in [title, 118.0, 104.0, 108.0, 70.0, 84.0, 82.0, 100.0, 116.0, 110.0, 200.0, 360.0].into_iter().enumerate() {
-                if !hidden(i) { table = table.column(Column::initial(width).at_least(50.0).clip(true)); }
+            for (i, width) in [title, 46.0, 118.0, 104.0, 108.0, 70.0, 84.0, 82.0, 100.0, 116.0, 110.0, 200.0, 360.0].into_iter().enumerate() {
+                if !hidden(i) { table = table.column(Column::initial(width).at_least(if i == 1 { 40.0 } else { 50.0 }).clip(true)); }
             }
             table.header(30.0, |mut header| {
                 // Case de l'en-tête : coche ou décoche toutes les vidéos affichées.
@@ -488,6 +489,8 @@ impl App {
                 });
                 for (i, name) in COLUMNS.iter().enumerate().filter(|x| !hidden(x.0)) {
                     let sorted = match sort { Some((c, a)) if c as usize == i => Some(a), _ => None };
+                    // « Lien » ne se trie pas.
+                    if i == 1 { header.col(|ui| { theme::header_cell(ui); ui.label(theme::bold(ui, t(name))); }); continue; }
                     // Tout l'en-tête de la colonne trie.
                     if header_cell(&mut header, if i == 1 { presence } else { name }, NUMBERS.contains(&i), sorted) { clicked = Some(i); }
                 }
@@ -511,6 +514,11 @@ impl App {
                         }
                     }));
                     line.col(|ui| cell(ui, false, |ui| {
+                        if r.m.key.is_empty() { return; }
+                        let url = actions::link(&s.langue, &r.m.key);
+                        if theme::globe(ui).on_hover_text(&url).clicked() { ui.ctx().open_url(egui::OpenUrl::new_tab(url)); }
+                    }));
+                    line.col(|ui| cell(ui, false, |ui| {
                         if r.size == 0 { return; }
                         if r.found.is_some() { theme::pill(ui, t(if r.m.is_audio() { "Présent" } else { "Présente" }), Tone::Green, false).on_hover_text(t("Déjà dans votre dossier")); }
                         else { theme::pill(ui, t("À télécharger"), Tone::Red, false).on_hover_text(t("Pas encore dans votre dossier")); }
@@ -528,7 +536,7 @@ impl App {
                     })); }
                     if !audio { line.col(|ui| cell(ui, false, |ui| {
                         if r.m.is_audio() { return; }
-                        let file = if matches!(r.subs, "Téléchargés" | "Générés") { r.found.as_deref().and_then(convert::subtitle_of) } else { None };
+                        let file = r.sub.clone();
                         match file {
                             Some(f) => {
                                 // « Générés » (Whisper) garde son violet ; « Téléchargés » est bleu.
@@ -536,7 +544,7 @@ impl App {
                                 let tip = if generated { t("Sous-titres générés automatiquement par Whisper, sur ce PC. Cliquer pour les ouvrir.") } else { t("Ouvrir les sous-titres") };
                                 if theme::pill(ui, t(r.subs), if generated { Tone::Violet } else { Tone::Link }, true).on_hover_text(tip).clicked() { convert::edit(s, &f); }
                             }
-                            None if r.subs == "Disponibles" => { theme::pill(ui, t(r.subs), Tone::Muted, false).on_hover_text(t("jw.org propose des sous-titres, pas encore téléchargés. Une fois la vidéo téléchargée : clic droit › Télécharger les sous-titres.")); }
+                            None if r.subs == "Disponibles" => { theme::pill(ui, t(r.subs), Tone::Muted, false).on_hover_text(t("jw.org propose des sous-titres, pas encore téléchargés. Clic droit › Télécharger les sous-titres.")); }
                             None => { ui.label(RichText::new(t(r.subs)).color(theme::tone(ui, Tone::Muted)))
                                 .on_hover_text(t("Pas de sous-titres sur jw.org pour cette vidéo. Une fois téléchargée : clic droit › Générer les sous-titres (Whisper).")); }
                         }

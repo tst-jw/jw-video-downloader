@@ -62,8 +62,11 @@ pub struct Settings {
     pub whisper_puissance: String,
     /// Mots à privilégier (orthographe reprise par Whisper), séparés par des virgules.
     pub whisper_mots: String,
-    /// Son des vidéos : « video » (vidéo seule), « les_deux » ou « son » (son seul).
+    /// Son des vidéos : « video » (vidéo seule), « les_deux », « son » (son seul) ou « soustitres » (sous-titres seuls).
     pub son: String,
+    /// Avec « Sous-titres seuls » : garder le fichier de sous-titres, et faire un document Word.
+    pub st_fichier: bool,
+    pub st_word: bool,
     /// « mp3 » ou « m4a ».
     pub format_son: String,
     /// Débit des MP3 : 64 (mono), 128 ou 192 kbit/s.
@@ -134,6 +137,8 @@ impl Default for Settings {
             whisper_puissance: "equilibre".into(),
             whisper_mots: crate::subgen::WORDS.into(),
             son: "video".into(),
+            st_fichier: true,
+            st_word: true,
             format_son: "mp3".into(),
             qualite_mp3: 128,
             inclure_audio: false,
@@ -174,6 +179,7 @@ impl Settings {
         let name: String = c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default();
         crate::names::safe_name(&name, &self.regles)
     }
+    pub fn subs_only(&self) -> bool { self.son == "soustitres" }
     pub fn sound_format(&self) -> Format {
         if self.format_son == "m4a" { Format::M4a } else { Format::Mp3(self.qualite_mp3) }
     }

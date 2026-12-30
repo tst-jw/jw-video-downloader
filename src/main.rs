@@ -85,7 +85,7 @@ enum Msg {
 
 /// `checked` : case cochée (à télécharger) ; `selected` : ligne surlignée (les actions portent sur elle).
 /// `found` : le fichier présent (la vidéo, sinon son son) ; `sound` : le fichier son à part d'une vidéo.
-struct Row { m: Media, path: Vec<String>, checked: bool, selected: bool, found: Option<PathBuf>, sound: Option<PathBuf>, subs: &'static str, size: u64 }
+struct Row { m: Media, path: Vec<String>, checked: bool, selected: bool, found: Option<PathBuf>, sound: Option<PathBuf>, sub: Option<PathBuf>, subs: &'static str, size: u64 }
 
 impl Row {
     /// La vidéo (ou l'audio de jw.org) elle-même, pas un son seul.
@@ -258,7 +258,7 @@ impl App {
     }
 
     fn set_rows(&mut self, list: extras::Videos) {
-        self.rows = list.into_iter().map(|(m, path)| Row { m, path, checked: false, selected: false, found: None, sound: None, subs: "", size: 0 }).collect();
+        self.rows = list.into_iter().map(|(m, path)| Row { m, path, checked: false, selected: false, found: None, sound: None, sub: None, subs: "", size: 0 }).collect();
         self.refresh();
         self.sort = None;
         self.anchor = None;
@@ -284,8 +284,13 @@ impl App {
             r.found = file.or_else(|| sound.clone());
             r.sound = sound;
             let available = r.m.files.iter().any(|f| f.subtitles.as_ref().map_or(false, |s| !s.url.is_empty()));
-            let file = r.found.as_deref().and_then(convert::subtitle_of);
-            r.subs = if let Some(f) = file { if whisper::is_generated(&f) { "Générés" } else { "Téléchargés" } }
+            // Sans vidéo, des sous-titres téléchargés seuls comptent aussi.
+            r.sub = r.found.as_deref().and_then(convert::subtitle_of).or_else(|| {
+                let f = f.filter(|_| r.found.is_none() && !r.m.is_audio())?;
+                let name = names::target_name(&r.m, f, &self.s.regles);
+                self.index.subtitle(&f.url, std::path::Path::new(&name)).map(PathBuf::from)
+            });
+            r.subs = if let Some(f) = &r.sub { if whisper::is_generated(f) { "Générés" } else { "Téléchargés" } }
                 else if available { "Disponibles" } else { "Aucun" };
             r.size = f.map_or(0, |f| f.filesize);
         }

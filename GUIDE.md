@@ -48,7 +48,7 @@ Le panneau de **gauche** :
 Le panneau de **droite** :
 
 - **G, au-dessus de la liste** : de gauche à droite, **Voir la sélection** (avec le nombre de fichiers cochés), **Vider la liste**, le champ **Filtrer** et le bouton **Chercher partout**.
-- **H, les en-têtes de colonnes** : la case qui coche tous les fichiers affichés, puis les colonnes (Titre, Vidéo, Son, Sous-titres, Durée, Taille, Qualité, Publiée le, Mise à jour le, Abréviation, Catégorie, Nom de fichier). Un clic sur un titre trie la liste.
+- **H, les en-têtes de colonnes** : la case qui coche tous les fichiers affichés, puis les colonnes (Titre, Lien, Vidéo, Son, Sous-titres, Durée, Taille, Qualité, Publiée le, Mise à jour le, Abréviation, Catégorie, Nom de fichier). Un clic sur un titre trie la liste.
 - **I, la liste** : une ligne par vidéo ou par audio. **Clic droit** sur une ou plusieurs lignes sélectionnées : le menu contextuel avec toutes les actions. Tant qu'aucune sous-catégorie n'est choisie, la liste est vide : elle rappelle comment commencer et ce que veulent dire les couleurs.
 
 Tout en bas :
@@ -112,9 +112,9 @@ Ces actions sont grisées si plusieurs lignes sont sélectionnées. Une bulle in
 
 ### Le clic droit
 
-**Faites un clic droit sur une ligne** pour ouvrir le menu. Si la ligne n'était pas sélectionnée, elle est d'abord sélectionnée seule. Le menu propose : **Ouvrir dans JW Library**, **Copier le lien JW Library**, **Ouvrir sur jw.org**, **Copier le(s) lien(s) jw.org**, **Envoyer le(s) lien(s) par e-mail**, **Télécharger** et, pour une vidéo, **Télécharger le son seul**.
+**Faites un clic droit sur une ligne** pour ouvrir le menu. Si la ligne n'était pas sélectionnée, elle est d'abord sélectionnée seule. Le menu propose : **Ouvrir dans JW Library**, **Copier le lien JW Library**, **Ouvrir sur jw.org**, **Copier le(s) lien(s) jw.org**, **Envoyer le(s) lien(s) par e-mail**, **Exporter la sélection en Excel**, **Télécharger** et, pour une vidéo, **Télécharger le son seul** et **Télécharger les sous-titres** (grisé si le fichier est déjà là ou si jw.org n'en propose pas), même si la vidéo n'est pas sur votre ordinateur.
 
-Si la vidéo est présente sur votre ordinateur, il ajoute : **Télécharger les sous-titres** (grisé si le fichier est déjà là ou si jw.org n'en propose pas), **Générer les sous-titres** (grisé si la vidéo a déjà des sous-titres, sur jw.org ou sur le PC), **Ouvrir la vidéo**, **Ouvrir les sous-titres**, **Convertir les sous-titres…**, **Copier le fichier** (pour l'envoyer), **Afficher le fichier dans le dossier** et **Supprimer du dossier racine…**.
+Si la vidéo est présente sur votre ordinateur, il ajoute : **Générer les sous-titres** (grisé si la vidéo a déjà des sous-titres, sur jw.org ou sur le PC), **Ouvrir la vidéo**, **Ouvrir les sous-titres**, **Convertir les sous-titres…**, **Copier le fichier** (pour l'envoyer), **Afficher le fichier dans le dossier** et **Supprimer du dossier racine…**.
 
 ## 🎨 | Couleurs et colonnes
 
@@ -129,6 +129,7 @@ Passez la souris sur une catégorie : une bulle donne les chiffres, par exemple 
 ### Les colonnes de la liste
 
 - **Titre** : en bleu et en gras si la vidéo est présente. **Cliquez dessus** pour l'ouvrir.
+- **Lien** : un globe qui ouvre la page de la vidéo ou de l'audio sur jw.org. Passez la souris dessus pour voir l'adresse.
 - **Vidéo** : une pastille verte « Présente » ou rouge « À télécharger ». Dans une liste d'audios, la colonne s'appelle **Audio** ; dans une liste qui mélange les deux, **Fichier**.
 - **Son** : « **Téléchargé** » en vert (le MP3 publié par jw.org) ou « **Généré** » en violet (tiré de la vidéo par l'application). Vide s'il n'y a pas de son à part.
 - **Sous-titres** : une pastille « Téléchargés » en bleu (un lien qui ouvre le fichier), « **Générés** » en **violet** (créés par Whisper sur votre PC, un lien qui ouvre le fichier), « Disponibles » ou « Aucun ».
@@ -151,6 +152,15 @@ Le téléchargement se fait en quelques gestes.
 Une barre de progression apparaît pendant le travail. **Cliquez sur Arrêter** pour interrompre, ou appuyez sur **Échap** quand aucune fenêtre n'est ouverte.
 
 Si la connexion est coupée, ou si vous arrêtez, **relancez simplement le même téléchargement** : il reprend où il en était.
+
+### Les sous-titres seuls
+
+Vous pouvez garder le texte des vidéos sans les télécharger.
+
+- Dans **Paramètres › Téléchargement**, carte **Son et sous-titres**, choisissez **Sous-titres seuls**, puis cochez et téléchargez comme d'habitude. Ou, sans changer le réglage : **clic droit › Télécharger les sous-titres**.
+- La fenêtre de confirmation propose le **Fichier de sous-titres** (.srt ou .vtt), le **Document Word** (sans les minutages), ou les deux, avec la **Mise en page** du document.
+- Les fichiers portent le nom qu'aurait la vidéo et vont dans le même dossier. La vidéo reste « À télécharger » ; si vous la prenez plus tard, ses sous-titres sont déjà là.
+- Les vidéos sans sous-titres sur jw.org sont laissées et notées dans **Activité**. Les audios ne sont pas concernés.
 
 Les fichiers déjà présents ne sont pas téléchargés une seconde fois. Chaque langue est rangée dans son propre dossier sous le dossier racine.
 
@@ -355,7 +365,7 @@ Les sous-titres peuvent être téléchargés dans un fichier séparé.
 
 ### Pour une seule vidéo
 
-- Vidéo déjà téléchargée, marquée « Disponibles » : **clic droit › Télécharger les sous-titres**. Le fichier est placé à côté d'elle, avec le même nom ; la vidéo n'est pas retéléchargée.
+- Vidéo marquée « Disponibles » : **clic droit › Télécharger les sous-titres**. La fenêtre propose le fichier de sous-titres, le document Word ou les deux. Ils portent le nom de la vidéo ; la vidéo elle-même n'est pas téléchargée (voir « Les sous-titres seuls » dans « Télécharger »).
 - Cela marche même si **Sous-titres dans un fichier séparé** est désactivé, et ce réglage ne change pas.
 - Vous pouvez sélectionner plusieurs vidéos à la fois.
 
@@ -465,6 +475,10 @@ Un fichier restauré depuis la corbeille est rangé dans « _Restaurés après s
 - **Choisissez le dossier des exports**.
 
 Pour le PDF, vous choisissez aussi son contenu : titre, date, dossier racine, résumé et sommaire.
+
+Le fichier Excel donne pour chaque ligne : le titre, l'**orateur** (lu au début du titre quand il est écrit « Prénom Nom : … » ; la case reste vide en cas de doute), **Script** (Oui si jw.org propose des sous-titres), le **lien jw.org** à cliquer, la durée, la taille, la date, l'état, les sous-titres, la catégorie, le nom du fichier et le lien de téléchargement.
+
+Pour n'exporter que quelques lignes : sélectionnez-les, puis **clic droit › Exporter la sélection en Excel**. Le fichier est créé dans le dossier des exports et s'ouvre.
 
 ## ⚙ | Paramètres
 
