@@ -488,7 +488,7 @@ impl App {
         let size: u64 = list.iter().map(|x| x.1).sum();
         let ready = idle && !list.is_empty();
         let gone = if *with_docs { docs } else { 0 };
-        let look = Look { id: "many", icon: Icon::Bin, title: t("Supprimer les fichiers cochés"), head: t("Que faut-il supprimer ?"), size: [880.0, 540.0], scroll: false };
+        let look = Look { id: "many", icon: Icon::Bin, title: t("Supprimer des fichiers"), head: t("Que faut-il supprimer ?"), size: [880.0, 540.0], scroll: false };
         panel::window(ctx, look, &mut open_flag, |ui| {
             panel::figure(ui, list.len().to_string(), t("fichier(s)"));
             panel::figure(ui, size_text(size), t("au total"));

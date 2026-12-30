@@ -17,7 +17,7 @@ pub enum Cmd {
     // Paramètres, aide
     Settings, Guide, FocusFilter, SearchAll,
     // Lignes sélectionnées : plusieurs à la fois
-    ToggleSel, DownloadSel, DownloadSound, CopyLinks, CopyLibraryLinks, EmailLinks, DeleteSel, GenerateSubs, DownloadSubs, ExportSel,
+    ToggleSel, DownloadSel, DownloadSound, CopyLinks, CopyLibraryLinks, EmailLinks, DeleteSel, DeleteChecked, GenerateSubs, DownloadSubs, ExportSel,
     // Lignes sélectionnées : une seule
     OpenVideo, OpenJw, OpenLibrary, ShowInFolder, CopyFile, OpenSubs, ConvertSubs,
 }
@@ -35,6 +35,9 @@ pub struct Sel {
     pub present: usize,
     /// Toutes les lignes sélectionnées sont déjà sur le disque.
     pub all_present: bool,
+    /// Lignes cochées de la liste affichée, et combien d'entre elles sont sur le disque.
+    pub checked: usize,
+    pub checked_present: usize,
     /// Vidéos sélectionnées dont le son n'est pas sur le disque.
     pub no_sound: usize,
     /// Une seule ligne, présente sur le disque.
@@ -62,6 +65,7 @@ impl Cmd {
                 if s.n == 0 { Err("Sélectionnez un ou plusieurs fichiers dans la liste") } else { Ok(()) },
             DeleteSel => if s.n == 0 { Err("Sélectionnez un ou plusieurs fichiers dans la liste") }
                 else if s.present == 0 { Err("Aucun des fichiers sélectionnés n'est sur le disque") } else { Ok(()) },
+            DeleteChecked => if s.checked_present == 0 { Err("Aucun fichier coché n'est présent sur le disque.") } else { Ok(()) },
             OpenJw | OpenLibrary => if s.n == 1 { Ok(()) } else { Err("Sélectionnez un seul fichier") },
             OpenVideo | ShowInFolder | CopyFile => if s.n != 1 { Err("Sélectionnez un seul fichier") }
                 else if !s.one_file { Err("Ce fichier n'est pas encore téléchargé") } else { Ok(()) },
@@ -103,7 +107,7 @@ impl Cmd {
             FocusFilter => "Filtrer la liste", SearchAll => "Chercher partout",
             ToggleSel => "Cocher ou décocher",
             DownloadSel => "Télécharger", DownloadSound => "Télécharger l'audio seul", CopyLinks => "Copier les liens jw.org", CopyLibraryLinks => "Copier les liens JW Library",
-            EmailLinks => "Envoyer les liens par e-mail", DeleteSel => "Supprimer…",
+            EmailLinks => "Envoyer les liens par e-mail", DeleteSel => "Supprimer…", DeleteChecked => "Supprimer les fichiers cochés…",
             OpenVideo => "Ouvrir la vidéo", OpenJw => "Ouvrir sur jw.org", OpenLibrary => "Ouvrir dans JW Library",
             ShowInFolder => "Afficher dans le dossier", CopyFile => "Copier le fichier (pour l'envoyer)",
             OpenSubs => "Ouvrir les sous-titres", GenerateSubs => "Générer les sous-titres", DownloadSubs => "Télécharger les sous-titres", ExportSel => "Exporter la sélection en Excel", ConvertSubs => "Convertir les sous-titres…",
@@ -122,28 +126,35 @@ impl Cmd {
             Download | DownloadSel | DownloadSound | DownloadSubs => Icon::Download, Analyse => Icon::Search, Verify => Icon::Check, News => Icon::Star, Links | CopyLinks => Icon::Link,
             Transcribe => Icon::Mic, Convert | ConvertSubs => Icon::Swap, Reread => Icon::Refresh, Stop => Icon::Stop, Activity => Icon::Log,
             Settings => Icon::Gear, Guide | OpenLibrary => Icon::Book, FocusFilter => Icon::Filter, SearchAll => Icon::SearchAll,
-            CopyLibraryLinks => Icon::CopyBook, EmailLinks => Icon::Mail, DeleteSel => Icon::Trash, GenerateSubs => Icon::Mic,
+            CopyLibraryLinks => Icon::CopyBook, EmailLinks => Icon::Mail, DeleteSel | DeleteChecked => Icon::Trash, GenerateSubs => Icon::Mic,
             OpenVideo => Icon::Play, OpenJw => Icon::Globe, ShowInFolder => Icon::ShowFolder, CopyFile => Icon::Copy, OpenSubs => Icon::Cc,
         }
     }
 
     /// Couleur de la pastille : rouge pour supprimer, violet pour Whisper.
     pub fn kind(self) -> Kind {
-        match self { Cmd::DeleteSel => Kind::Danger, Cmd::GenerateSubs | Cmd::Transcribe => Kind::Violet, _ => Kind::Normal }
+        match self { Cmd::DeleteSel | Cmd::DeleteChecked => Kind::Danger, Cmd::GenerateSubs | Cmd::Transcribe => Kind::Violet, _ => Kind::Normal }
     }
 }
 
 /// Entrée de menu : grisée (avec la raison en bulle) si l'action n'est pas possible, raccourci à droite.
 pub fn item(ui: &mut egui::Ui, cmd: Cmd, sel: &Sel, enabled: bool, out: &mut Vec<Cmd>) {
     let allowed = cmd.allowed(sel);
-    let label = if cmd == Cmd::OpenVideo && sel.audio { t("Ouvrir l'audio").to_string() } else { cmd.label(sel.n) };
+    // Suppression de plusieurs fichiers : l'entrée dit combien, et lesquels.
+    let label = match cmd {
+        Cmd::OpenVideo if sel.audio => t("Ouvrir l'audio").to_string(),
+        Cmd::DeleteSel if sel.n > 1 && sel.present > 1 => tf("Supprimer les {0} fichiers sélectionnés…", &[&sel.present]),
+        Cmd::DeleteChecked if sel.checked_present > 1 => tf("Supprimer les {0} fichiers cochés…", &[&sel.checked_present]),
+        _ => cmd.label(sel.n),
+    };
     let r = theme::menu_item(ui, cmd.icon(), &label, cmd.shortcut().map(|k| keys::text(&k)), enabled && allowed.is_ok(), cmd.kind());
     let r = match allowed { Err(why) => r.on_disabled_hover_text(t(why)), Ok(()) => r };
     if r.clicked() { out.push(cmd); ui.close_menu(); }
 }
 
-/// Menu du clic droit : il agit sur toutes les lignes sélectionnées.
-pub fn row_menu(ui: &mut egui::Ui, sel: &Sel, idle: bool, out: &mut Vec<Cmd>) {
+/// Menu du clic droit : il agit sur toutes les lignes sélectionnées. Sur une ligne cochée (`checked`),
+/// il propose aussi de supprimer toutes les lignes cochées de la liste.
+pub fn row_menu(ui: &mut egui::Ui, sel: &Sel, checked: bool, idle: bool, out: &mut Vec<Cmd>) {
     ui.set_min_width(270.0);
     ui.spacing_mut().button_padding = egui::vec2(8.0, 3.0);
     ui.spacing_mut().item_spacing.y = 2.0;
@@ -160,6 +171,7 @@ pub fn row_menu(ui: &mut egui::Ui, sel: &Sel, idle: bool, out: &mut Vec<Cmd>) {
     for c in [Cmd::OpenSubs, Cmd::ConvertSubs, Cmd::CopyFile, Cmd::ShowInFolder] { item(ui, c, sel, true, out); }
     ui.separator();
     item(ui, Cmd::DeleteSel, sel, idle, out);
+    if checked && sel.checked > 1 { item(ui, Cmd::DeleteChecked, sel, idle, out); }
 }
 
 impl App {
@@ -171,7 +183,10 @@ impl App {
     pub(crate) fn sel_info(&self) -> Sel {
         let s = self.selected();
         let one = (s.len() == 1).then(|| &self.rows[s[0]]);
+        let ticked: Vec<&crate::Row> = self.rows.iter().filter(|r| r.checked && extras::matches(&r.m.title, &self.ui.filter)).collect();
         Sel {
+            checked: ticked.len(),
+            checked_present: ticked.iter().filter(|r| r.found.is_some()).count(),
             n: s.len(),
             present: s.iter().filter(|&&i| self.rows[i].found.is_some()).count(),
             all_present: !s.is_empty() && s.iter().all(|&i| {
@@ -334,6 +349,8 @@ impl App {
                     _ => self.ui.many = Some((files, 0, true, false)),
                 }
             },
+            // La fenêtre des fichiers cochés relit les lignes au moment de confirmer.
+            DeleteChecked => if idle { ctx.data_mut(|d| d.insert_temp(actions::many_id(), true)); },
             OpenVideo => if let Some(p) = first.and_then(|r| r.found.clone()) { extras::open(&p); },
             OpenJw => if let Some(r) = first { if let Some(url) = actions::link(&lang, &r.m) { ctx.open_url(egui::OpenUrl::new_tab(url)); } },
             OpenLibrary => if let Some(r) = first { if let Some(url) = actions::library_app(&lang, &r.m) { actions::launch(&url); } },

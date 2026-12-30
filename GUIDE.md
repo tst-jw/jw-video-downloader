@@ -104,7 +104,7 @@ Le **clic droit** agit sur toutes les lignes sélectionnées.
 - **Télécharger** : grisé si les fichiers sont déjà téléchargés.
 - **Télécharger l'audio seul** : voir « Audio et musique ».
 - **Copier les liens jw.org** (**Ctrl+C**).
-- **Supprimer…** (**Suppr**).
+- **Supprimer…** (**Suppr**). Avec plusieurs lignes sélectionnées (**Ctrl** ou **Maj**), l'entrée devient **Supprimer les N fichiers sélectionnés…**. Sur une ligne cochée, quand plusieurs lignes de la liste sont cochées, **Supprimer les N fichiers cochés…** vise les cochées de cette liste seulement. Une fenêtre montre les fichiers : rien n'est supprimé avant votre confirmation.
 - **Générer les sous-titres** : seulement pour les vidéos téléchargées qui n'ont aucun sous-titre. Voir la section « Sous-titres automatiques ».
 
 ### Actions pour une seule vidéo

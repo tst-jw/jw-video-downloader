@@ -1,6 +1,7 @@
 # Historique
 
 ## 4.22.0
+- Clic droit : supprimer d'un coup les fichiers sélectionnés (Ctrl ou Maj), ou les fichiers cochés de la liste.
 - Un audio seul ne fait plus passer la vidéo pour présente : l'arbre, la liste et les téléchargements suivent « Ce que je garde » (Vidéo, Audio seul, les deux).
 - Les fichiers de son s'appellent « audio » partout : colonne « Audio », « Audio seul », « Vidéo + audio ».
 - Un clic sur « Présente » ouvre la vidéo (« Présent » : l'audio). La pastille « Téléchargés » des sous-titres est verte, plus lisible.

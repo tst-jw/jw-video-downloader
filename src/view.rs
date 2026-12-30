@@ -532,6 +532,7 @@ impl App {
                     let index = line.index();
                     let r: &mut Row = &mut rows[visible[index]];
                     line.set_selected(r.selected);
+                    let ticked = r.checked;
                     line.col(|ui| { theme::checkbox(ui, &mut r.checked, "").on_hover_text(t("Cochée : sera téléchargée avec « Télécharger la sélection »")); });
                     line.col(|ui| cell(ui, false, |ui| {
                         // Vidéo présente : titre en bleu nuit, un clic l'ouvre. Un audio seul ne l'ouvre pas.
@@ -540,7 +541,7 @@ impl App {
                             let response = theme::link(ui, &r.m.title).on_hover_text(t(tip));
                             if response.clicked() { extras::open(p); }
                             if response.secondary_clicked() { hit = Some((index, false, false, true, false)); }
-                            response.context_menu(|ui| crate::commands::row_menu(ui, &sel, idle, &mut cmds));
+                            response.context_menu(|ui| crate::commands::row_menu(ui, &sel, ticked, idle, &mut cmds));
                         } else {
                             ui.label(&r.m.title);
                         }
@@ -605,7 +606,7 @@ impl App {
                         let m = response.ctx.input(|i| i.modifiers);
                         hit = Some((index, m.command, m.shift, response.secondary_clicked(), response.double_clicked()));
                     }
-                    response.context_menu(|ui| crate::commands::row_menu(ui, &sel, idle, &mut cmds));
+                    response.context_menu(|ui| crate::commands::row_menu(ui, &sel, ticked, idle, &mut cmds));
                 });
             });
         });
