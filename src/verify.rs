@@ -78,7 +78,7 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
             continue;
         };
         // Même rangement et même nom que pour un nouveau téléchargement.
-        let dirs: Vec<PathBuf> = c.paths(&m.key).iter().map(|p| s.lang_root().join(s.kind_dir(m.is_audio())).join(names::target_dir(p, s, &m.published))).collect();
+        let dirs: Vec<PathBuf> = c.home(&m.key).iter().map(|p| s.lang_root().join(s.kind_dir(m.is_audio())).join(names::target_dir(p, s, &m.published))).collect();
         let current = file.parent().unwrap_or(&root).to_path_buf();
         let dir = if dirs.contains(&current) { current } else { dirs.first().cloned().unwrap_or_else(|| if current.starts_with(s.lang_root()) { current } else { s.lang_root() }) };
         let target = if s.noms_origine { file.clone() } else { dir.join(names::target_name(m, f, &s.regles)) };
@@ -88,7 +88,7 @@ pub fn check(s: &Settings, c: &Catalog, full: bool, cancel: &AtomicBool, status:
         let sound = sound::siblings(&file).next().filter(|_| !m.is_audio()).map(|p| SoundJob {
             format: if p.extension().is_some_and(|x| x.eq_ignore_ascii_case("m4a")) { Format::M4a } else { Format::Mp3(s.qualite_mp3) },
             keep_video: true, lang: s.langue.clone(), duration: m.duration,
-            tags: Tags { title: m.title.clone(), album: c.paths(&m.key).first().and_then(|p| p.last().cloned()).unwrap_or_default(), image: m.image() },
+            tags: Tags { title: m.title.clone(), album: c.home(&m.key).and_then(|p| p.last().cloned()).unwrap_or_default(), image: m.image() },
         });
         let job = Job { title: m.title.clone(), category: String::new(), url: f.url.clone(), size: f.filesize,
             target: target.clone(), sub_url, subs_only: false, replace: true, old: Some(file.clone()), sound };

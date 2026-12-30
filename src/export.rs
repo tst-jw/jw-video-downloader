@@ -174,7 +174,7 @@ th,td{{text-align:left;padding:2px 6px;border-bottom:1px solid #ddd;vertical-ali
         let th = |name: &'static str| format!("<th>{}</th>", t(name));
         if s.export_groupe { h.push_str(&format!("<tr><th class=\"sec\" colspan=\"8\" id=\"g{i}\">{} ({})</th></tr>", esc(name), items.len())); }
         h.push_str(&format!("<tr>{}", th("Titre")));
-        for name in ["Durée", "Taille", "Publiée le", "État", "Sous-titres"] { h.push_str(&th(name)); }
+        for name in ["Durée", "Taille", "Publiée le", presence(entries), "Sous-titres"] { h.push_str(&th(name)); }
         if !s.export_groupe { h.push_str(&th("Catégorie")); }
         h.push_str(&th("Nom de fichier"));
         h.push_str("</tr>");
@@ -183,13 +183,24 @@ th,td{{text-align:left;padding:2px 6px;border-bottom:1px solid #ddd;vertical-ali
             h.push_str(&format!("<tr><td>{}</td>", esc(&e.title)));
             let class = if e.status == "Présente" { "ok" } else { "todo" };
             h.push_str(&format!("<td>{}</td><td>{}</td><td>{}</td><td class=\"{class}\">{}</td><td>{}</td>",
-                e.duration, size_text(e.size), e.published, t(e.status), t(e.subs)));
+                e.duration, size_text(e.size), e.published, t(shown_status(e)), t(e.subs)));
             if !s.export_groupe { h.push_str(&format!("<td>{}</td>", esc(&e.group))); }
             h.push_str(&format!("<td>{}</td></tr>", esc(&e.file)));
         }
         h.push_str("</tbody></table>");
     }
     h + "</body></html>"
+}
+
+/// Nom de la colonne de présence, d'après ce que la liste contient.
+fn presence(entries: &[Entry]) -> &'static str {
+    let audios = entries.iter().filter(|e| crate::sound::is_sound(Path::new(&e.file))).count();
+    if audios == 0 { "Vidéo" } else if audios == entries.len() { "Audio" } else { "Fichier" }
+}
+
+/// Au masculin pour un audio.
+fn shown_status(e: &Entry) -> &'static str {
+    if e.status == "Présente" && crate::sound::is_sound(Path::new(&e.file)) { "Présent" } else { e.status }
 }
 
 fn crc32(data: &[u8]) -> u32 {
@@ -246,7 +257,7 @@ pub(crate) fn zip_bytes(files: &[(&str, Vec<u8>)]) -> Vec<u8> {
 fn xlsx(entries: &[Entry], s: &Settings) -> Vec<u8> {
     const HEAD: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>";
     let cell = |r: String, v: &str, style: u8| format!("<c r=\"{r}\" t=\"inlineStr\" s=\"{style}\"><is><t xml:space=\"preserve\">{}</t></is></c>", esc(v));
-    let cols = [t("Titre"), t("Durée"), t("Taille (Mo)"), t("Publiée le"), t("État"), t("Sous-titres"), t("Catégorie"), t("Nom de fichier"), t("Lien de téléchargement")];
+    let cols = [t("Titre"), t("Durée"), t("Taille (Mo)"), t("Publiée le"), t(presence(entries)), t("Sous-titres"), t("Catégorie"), t("Nom de fichier"), t("Lien de téléchargement")];
     let letter = |i: usize| (b'A' + i as u8) as char;
     let mut rows = String::from("<row r=\"1\">");
     for (i, c) in cols.iter().enumerate() { rows.push_str(&cell(format!("{}1", letter(i)), c, 1)); }
@@ -258,7 +269,7 @@ fn xlsx(entries: &[Entry], s: &Settings) -> Vec<u8> {
             rows.push_str(&format!("<row r=\"{r}\">"));
             for (i, v) in [&e.title, &e.duration].iter().enumerate() { rows.push_str(&cell(format!("{}{r}", letter(i)), v, 0)); }
             rows.push_str(&format!("<c r=\"C{r}\" s=\"2\"><v>{:.1}</v></c>", mb(e.size)));
-            for (i, v) in [e.published.as_str(), t(e.status), t(e.subs), e.group.as_str(), e.file.as_str(), e.url.as_str()].iter().enumerate() { rows.push_str(&cell(format!("{}{r}", letter(i + 3)), v, 0)); }
+            for (i, v) in [e.published.as_str(), t(shown_status(e)), t(e.subs), e.group.as_str(), e.file.as_str(), e.url.as_str()].iter().enumerate() { rows.push_str(&cell(format!("{}{r}", letter(i + 3)), v, 0)); }
             rows.push_str("</row>");
         }
     }

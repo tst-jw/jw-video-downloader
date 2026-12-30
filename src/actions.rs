@@ -132,13 +132,32 @@ fn to_bin(files: &[std::path::PathBuf], root: &Path) {
 pub fn documents(video: &Path) -> Vec<PathBuf> {
     let (Some(dir), Some(stem)) = (video.parent(), video.file_stem().map(|s| s.to_string_lossy().into_owned())) else { return Vec::new() };
     let numbered = |name: &str| name.strip_prefix(&stem).is_some_and(|rest| rest.is_empty()
-        || rest.strip_prefix(" (").and_then(|r| r.strip_suffix(')')).is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())));
+        || rest.strip_prefix(" (").and_then(|r| r.strip_suffix(')')).is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+            // « nom (2) » peut être une autre vidéo : ses documents sont alors les siens.
+            && !["mp4", "m4v", "mp3", "m4a"].iter().any(|x| dir.join(format!("{name}.{x}")).is_file()));
     let mut found: Vec<PathBuf> = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path())
         .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("docx") || x.eq_ignore_ascii_case("pdf"))
             && p.file_stem().is_some_and(|s| numbered(&s.to_string_lossy())) && p.is_file())
         .collect();
     found.sort();
     found
+}
+
+/// Les documents suivent leur vidéo (`from` devient `to`), sans jamais écraser : un nom pris reçoit un numéro.
+pub fn move_documents(from: &Path, to: &Path) {
+    let (Some(old), Some(new), Some(dir)) = (from.file_stem(), to.file_stem(), to.parent()) else { return };
+    let (old, new) = (old.to_string_lossy(), new.to_string_lossy());
+    for doc in documents(from) {
+        let (Some(stem), Some(ext)) = (doc.file_stem(), doc.extension()) else { continue };
+        let (stem, ext) = (stem.to_string_lossy(), ext.to_string_lossy().into_owned());
+        let mut dest = dir.join(format!("{new}{}.{ext}", stem.strip_prefix(&*old).unwrap_or_default()));
+        if dest == doc { continue; }
+        // Changement de majuscules seulement : ce n'est pas un autre fichier.
+        let same = dest.to_string_lossy().to_lowercase() == doc.to_string_lossy().to_lowercase();
+        let mut n = 2;
+        while !same && dest.exists() { dest = dir.join(format!("{new} ({n}).{ext}")); n += 1; }
+        move_file(&doc, &dest);
+    }
 }
 
 /// Supprime les vidéos, leur son, leurs sous-titres et leurs documents, au choix : à la corbeille ou définitivement.
@@ -170,6 +189,19 @@ pub fn aside(s: &Settings) -> Vec<(&'static str, Vec<PathBuf>)> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn documents_follow_without_overwriting() {
+        let dir = std::env::temp_dir().join(format!("jwvd-follow-{}", std::process::id()));
+        let to = dir.join("ailleurs");
+        std::fs::create_dir_all(&to).unwrap();
+        for name in ["A (1_F).docx", "A (1_F) (2).pdf", "ailleurs/B (1_F).docx"] { std::fs::write(dir.join(name), name).unwrap(); }
+        super::move_documents(&dir.join("A (1_F).mp4"), &to.join("B (1_F).mp4"));
+        let read = |name: &str| std::fs::read_to_string(to.join(name)).unwrap();
+        assert_eq!(read("B (1_F).docx"), "ailleurs/B (1_F).docx");
+        assert_eq!(read("B (1_F) (2).docx"), "A (1_F).docx");
+        assert_eq!(read("B (1_F) (2).pdf"), "A (1_F) (2).pdf");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
     #[test]
     fn documents_of_a_video_only() {
         let dir = std::env::temp_dir().join(format!("jwvd-docs-{}", std::process::id()));

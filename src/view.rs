@@ -7,8 +7,8 @@ use eframe::egui::{self, Color32, RichText};
 use egui_extras::{Column, TableBuilder};
 use std::{collections::HashMap, sync::atomic::Ordering};
 
-/// L'état et les sous-titres juste après le titre : visibles sans défiler.
-const COLUMNS: [&str; 12] = ["Titre", "État", "Son", "Sous-titres", "Durée", "Taille", "Qualité", "Publiée le", "Mise à jour le", "Abréviation", "Catégorie", "Nom de fichier"];
+/// La présence et les sous-titres juste après le titre : visibles sans défiler.
+const COLUMNS: [&str; 12] = ["Titre", "Vidéo", "Son", "Sous-titres", "Durée", "Taille", "Qualité", "Publiée le", "Mise à jour le", "Abréviation", "Catégorie", "Nom de fichier"];
 /// Colonnes de chiffres, alignées à droite.
 const NUMBERS: std::ops::RangeInclusive<usize> = 4..=6;
 /// Colonnes qui n'ont pas de sens dans une liste d'audios.
@@ -464,6 +464,8 @@ impl App {
         // Une liste d'audios seuls : sans « Son », « Sous-titres » ni « Qualité ».
         let audio = !self.rows.is_empty() && self.rows.iter().all(|r| r.m.is_audio());
         let hidden = move |i: usize| audio && VIDEO_ONLY.contains(&i);
+        // La colonne de présence porte le nom de ce que la liste contient.
+        let presence = if audio { "Audio" } else if self.rows.iter().any(|r| r.m.is_audio()) { "Fichier" } else { "Vidéo" };
         let (sort, rows, s) = (self.sort, &mut self.rows, &self.s);
         egui::ScrollArea::horizontal().auto_shrink([false, false]).show(ui, |ui| {
             // Sinon le texte sélectionnable capte le clic droit.
@@ -487,7 +489,7 @@ impl App {
                 for (i, name) in COLUMNS.iter().enumerate().filter(|x| !hidden(x.0)) {
                     let sorted = match sort { Some((c, a)) if c as usize == i => Some(a), _ => None };
                     // Tout l'en-tête de la colonne trie.
-                    if header_cell(&mut header, name, NUMBERS.contains(&i), sorted) { clicked = Some(i); }
+                    if header_cell(&mut header, if i == 1 { presence } else { name }, NUMBERS.contains(&i), sorted) { clicked = Some(i); }
                 }
             })
             .body(|body| {
@@ -510,7 +512,7 @@ impl App {
                     }));
                     line.col(|ui| cell(ui, false, |ui| {
                         if r.size == 0 { return; }
-                        if r.found.is_some() { theme::pill(ui, t("Présente"), Tone::Green, false).on_hover_text(t("Déjà dans votre dossier")); }
+                        if r.found.is_some() { theme::pill(ui, t(if r.m.is_audio() { "Présent" } else { "Présente" }), Tone::Green, false).on_hover_text(t("Déjà dans votre dossier")); }
                         else { theme::pill(ui, t("À télécharger"), Tone::Red, false).on_hover_text(t("Pas encore dans votre dossier")); }
                     }));
                     if !audio { line.col(|ui| cell(ui, false, |ui| {

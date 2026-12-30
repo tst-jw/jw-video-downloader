@@ -160,8 +160,10 @@ fn set_aside(root: &Path, target: &Path, file: &Path, rules: &std::collections::
     // Les sous-titres et le son suivent la vidéo.
     for ext in ["srt", "vtt", "mp3", "m4a"] {
         let sub = file.with_extension(ext);
-        if sub != file && sub.is_file() { let _ = fs::rename(&sub, dir.join(format!("{dest}.{ext}"))); }
+        let aside = dir.join(format!("{dest}.{ext}"));
+        if sub != file && sub.is_file() && fs::rename(&sub, &aside).is_ok() { crate::whisper::renamed(&sub, &aside); }
     }
+    crate::actions::move_documents(file, &dir.join(format!("{dest}.mp4")));
     let ext = file.extension().unwrap_or_default().to_string_lossy().into_owned();
     fs::rename(file, dir.join(format!("{dest}.{ext}"))).map_err(|e| e.to_string())
 }

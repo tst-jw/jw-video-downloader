@@ -20,6 +20,33 @@ pub fn leaves(lang: &str, key: &str, path: &[String], ad: bool, cancel: &AtomicB
     Ok(())
 }
 
+/// Sous-catégories de l'arbre d'une langue (clé → chemin) et, à la demande, les clés de leurs vidéos.
+#[derive(Default)]
+struct Homes { lang: String, paths: HashMap<String, Vec<String>>, media: HashMap<String, HashSet<String>> }
+
+/// Le dossier d'une vidéo : celui de sa catégorie principale sur jw.org, même si elle a été cochée ailleurs.
+/// Si elle n'en a pas, ou n'y figure pas, `path` (la catégorie d'où elle vient) est gardé.
+pub fn home(lang: &str, m: &Media, path: Vec<String>) -> Vec<String> {
+    static HOMES: std::sync::Mutex<Option<Homes>> = std::sync::Mutex::new(None);
+    if m.primary.is_empty() { return path; }
+    let Ok(mut guard) = HOMES.lock() else { return path };
+    if guard.as_ref().map_or(true, |h| h.lang != lang) {
+        // Les mêmes lectures que pour l'arbre : déjà en cache.
+        let (mut list, cancel) = (Vec::new(), AtomicBool::new(false));
+        for root in [api::VIDEO_ROOT, api::AUDIO_ROOT] {
+            if leaves(lang, root, &[], true, &cancel, &mut list).is_err() { return path; }
+        }
+        *guard = Some(Homes { lang: lang.into(), paths: list.into_iter().collect(), media: HashMap::new() });
+    }
+    let Some(h) = guard.as_mut() else { return path };
+    let Some(home) = h.paths.get(&m.primary) else { return path };
+    if !h.media.contains_key(&m.primary) {
+        let Ok(list) = api::category_media(lang, &m.primary) else { return path };
+        h.media.insert(m.primary.clone(), list.into_iter().map(|m| m.key).collect());
+    }
+    if h.media[&m.primary].contains(&m.key) { home.clone() } else { path }
+}
+
 /// Vidéos des catégories cochées, plus celles cochées une à une.
 pub fn collect(s: &Settings, picks: Vec<Pick>, chosen: Vec<(Media, Vec<String>)>, excluded: &HashSet<String>,
                cancel: &AtomicBool, status: &dyn Fn(String)) -> Result<Vec<(Media, Vec<String>)>, String> {
@@ -71,6 +98,7 @@ pub fn jobs_for(s: &Settings, videos: Vec<(Media, Vec<String>)>, want: Want) -> 
     for (m, path) in videos {
         let Some(f) = m.pick(&s.qualite, s.sous_titres) else { continue };
         if !seen.insert(f.url.clone()) { continue; }
+        let path = home(&s.langue, &m, path);
         let audio = m.is_audio();
         let (video, sound) = present::locate(&index, &m, f);
         let (need_video, need_sound) = want.missing(video.is_some(), sound.is_some(), audio);
@@ -129,7 +157,7 @@ pub fn missing_subs(s: &Settings, c: &Catalog) -> Subs {
             out.present += 1;
             if convert::subtitle_of(&target).is_some() { out.have += 1; continue; }
             let Some(url) = f.subtitles.as_ref().map(|x| x.url.clone()).filter(|u| !u.is_empty()) else { out.none += 1; continue };
-            let category = c.paths(&m.key).first().map_or(String::new(), |p| p.join(", "));
+            let category = c.home(&m.key).map_or(String::new(), |p| p.join(", "));
             out.jobs.push(Job { title: m.title.clone(), category, url: f.url.clone(), size: f.filesize, target, sub_url: Some(url), subs_only: true, replace: false, old: None, sound: None });
         }
     }
@@ -160,11 +188,23 @@ mod tests {
         let list = [media("a", "bhtv_F_01_r720P", "https://x/1.vtt"), media("b", "bhtv_F_02_r720P", "https://x/2.vtt"), media("c", "bhtv_F_03_r720P", ""), media("d", "bhtv_F_04_r720P", "https://x/4.vtt")];
         for n in ["A (bhtv_F_01_r720P)", "B (bhtv_F_02_r720P)", "C (bhtv_F_03_r720P)"] { std::fs::write(dir.join("Français").join(format!("{n}.mp4")), "abc").unwrap(); }
         std::fs::write(dir.join("Français").join("B (bhtv_F_02_r720P).srt"), "x").unwrap();
-        let c = Catalog { media: list.into_iter().map(|m| (m.key.clone(), m)).collect(), groups: vec![] };
+        let c = Catalog { media: list.into_iter().map(|m| (m.key.clone(), m)).collect(), groups: vec![], homes: Default::default() };
         let s = Settings { dossier: dir.to_string_lossy().into_owned(), ..Default::default() };
         let r = missing_subs(&s, &c);
         assert_eq!((r.present, r.have, r.none, r.jobs.len()), (3, 1, 1, 1));
         assert!(r.jobs[0].subs_only && r.jobs[0].title == "a");
         std::fs::remove_dir_all(dir).unwrap();
+    }
+}
+
+#[cfg(test)]
+mod home_tests {
+    #[test]
+    #[ignore = "réseau"]
+    fn live_primary_category() {
+        let m = crate::api::media_item("F", "pub-jwb-137_6_VIDEO").unwrap().unwrap();
+        let path = super::home("F", &m, vec!["Adolescents".into(), "Objectifs".into()]);
+        assert_eq!(path, ["Rubriques", "Une journée avec"]);
+        assert_eq!(crate::api::category_path("F", &m.primary).unwrap(), path);
     }
 }

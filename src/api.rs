@@ -209,7 +209,7 @@ pub fn media_item(lang: &str, key: &str) -> Result<Option<Media>, String> {
 /// [Catégorie mère, Catégorie] d'une clé.
 pub fn category_path(lang: &str, key: &str) -> Option<Vec<String>> {
     #[derive(Deserialize)] struct P { #[serde(default)] key: String, #[serde(default)] name: String }
-    #[derive(Deserialize)] struct C { #[serde(default)] name: String, parent: Option<P> }
+    #[derive(Deserialize)] struct C { #[serde(default)] name: String, #[serde(rename = "parentCategory")] parent: Option<P> }
     #[derive(Deserialize)] struct R { category: C }
     if key.is_empty() { return None; }
     let r: R = parse(&fetch(&format!("{API}/categories/{lang}/{key}?detailed=0&clientType=www&mediaLimit=0")).ok()?).ok()?;

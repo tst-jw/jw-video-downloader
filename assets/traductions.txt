@@ -6,7 +6,6 @@ Titre et catégorie¦Title and category¦Título y categoría¦Título e categor
 Durée¦Duration¦Duración¦Duração¦Dauer¦Durata¦Duur
 Publiée le¦Published¦Publicado¦Publicado em¦Veröffentlicht¦Pubblicato¦Gepubliceerd
 Taille¦Size¦Tamaño¦Tamanho¦Größe¦Dimensione¦Grootte
-État¦Status¦Estado¦Estado¦Status¦Stato¦Status
 Sous-titres¦Subtitles¦Subtítulos¦Legendas¦Untertitel¦Sottotitoli¦Ondertitels
 Fichier¦File¦Archivo¦Arquivo¦Datei¦File¦Bestand
 (chargement…)¦(loading…)¦(cargando…)¦(carregando…)¦(lädt…)¦(caricamento…)¦(laden…)
@@ -882,3 +881,4 @@ Supprimer aussi le son des vidéos¦Also delete the sound of the videos¦Elimina
 Supprimer aussi les sous-titres générés¦Also delete the generated subtitles¦Eliminar también los subtítulos generados¦Excluir também as legendas geradas¦Auch die erzeugten Untertitel löschen¦Elimina anche i sottotitoli generati¦Ook de gemaakte ondertitels verwijderen
 Supprimer aussi les documents Word et PDF ({0})¦Also delete the Word and PDF documents ({0})¦Eliminar también los documentos Word y PDF ({0})¦Excluir também os documentos Word e PDF ({0})¦Auch die Word- und PDF-Dokumente löschen ({0})¦Elimina anche i documenti Word e PDF ({0})¦Ook de Word- en pdf-documenten verwijderen ({0})
 {0} document(s)¦{0} document(s)¦{0} documento(s)¦{0} documento(s)¦{0} Dokument(e)¦{0} documento/i¦{0} document(en)
+Présent¦Downloaded¦Descargado¦Baixado¦Vorhanden¦Presente¦Aanwezig

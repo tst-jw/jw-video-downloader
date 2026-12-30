@@ -1,5 +1,6 @@
 //! Analyse du dossier racine (comme la v3) : reconnaît les vidéos et propose, sans rien modifier.
 //! Rien n'est appliqué sans validation, rien n'est supprimé ni écrasé.
+use crate::{actions, whisper};
 use crate::i18n::{t, tf};
 use crate::{api::{self, VFile}, catalog::{self, Catalog}, download::{self, Job}, md5, names, present, settings::Settings, sound};
 use std::{
@@ -167,7 +168,7 @@ fn sound_rows(rows: &mut Vec<Proposal>, s: &Settings, c: &Catalog, root: &Path, 
             (*key, original.clone())
         };
         let m = &c.media[key];
-        let dirs: Vec<PathBuf> = c.paths(key).iter().map(|p| s.lang_root().join(s.kind_dir(m.is_audio())).join(names::target_dir(p, s, &m.published))).collect();
+        let dirs: Vec<PathBuf> = c.home(key).iter().map(|p| s.lang_root().join(s.kind_dir(m.is_audio())).join(names::target_dir(p, s, &m.published))).collect();
         let current = file.parent().unwrap_or(root).to_path_buf();
         let Some(dir) = (if dirs.contains(&current) { Some(current.clone()) } else { dirs.first().cloned() }) else { continue };
         let dest = dir.join(&name);
@@ -312,7 +313,7 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
         }
         keeper.insert(id, file.clone());
         let kind_dir = s.kind_dir(c.media[&key].is_audio());
-        let dirs: Vec<PathBuf> = c.paths(&key).iter().map(|p| s.lang_root().join(kind_dir).join(names::target_dir(p, s, &c.media[&key].published))).collect();
+        let dirs: Vec<PathBuf> = c.home(&key).iter().map(|p| s.lang_root().join(kind_dir).join(names::target_dir(p, s, &c.media[&key].published))).collect();
         let current = file.parent().unwrap_or(&root).to_path_buf();
         // Hors catégories : rangée dans « _Hors catalogue », dans le dossier de sa langue.
         let dir = if dirs.contains(&current) { current.clone() } else { dirs.first().cloned().unwrap_or_else(|| s.lang_root().join(OFF_CATALOG)) };
@@ -415,6 +416,7 @@ fn emptied(root: &Path, rows: &[Proposal]) -> Vec<PathBuf> {
     for r in rows.iter().filter(|r| r.checked && r.actionable && r.job.is_none()) {
         leaving.insert(r.src.clone());
         for x in FOLLOWERS { leaving.insert(r.src.with_extension(x)); }
+        leaving.extend(actions::documents(&r.src));
     }
     let arriving: Vec<&Path> = rows.iter().filter(|r| r.checked && r.actionable).map(|r| r.dest.as_path()).collect();
     fn visit(dir: &Path, leaving: &HashSet<PathBuf>, arriving: &[&Path], out: &mut Vec<PathBuf>) -> bool {
@@ -501,8 +503,9 @@ pub fn apply(report: &Report, lang: &str) -> (String, Vec<Job>) {
         if result.is_ok() {
             for x in FOLLOWERS {
                 let sub = r.src.with_extension(x);
-                if sub.exists() { let _ = move_safe(&sub, &dest.with_extension(x)); }
+                if sub.exists() && move_safe(&sub, &dest.with_extension(x)).is_ok() { whisper::renamed(&sub, &dest.with_extension(x)); }
             }
+            actions::move_documents(&r.src, &dest);
         }
         let file = dest.file_name().unwrap_or_default().to_string_lossy().into_owned();
         let from = r.src.to_string_lossy();

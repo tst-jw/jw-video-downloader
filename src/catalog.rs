@@ -7,6 +7,8 @@ pub struct Catalog {
     pub media: HashMap<String, Media>,
     /// Sous-catégories dans l'ordre de jw.org : (chemin, clés des vidéos).
     pub groups: Vec<(Vec<String>, Vec<String>)>,
+    /// Vidéo → chemin de sa catégorie principale.
+    pub homes: HashMap<String, Vec<String>>,
 }
 
 impl Catalog {
@@ -16,7 +18,7 @@ impl Catalog {
         status(t("Lecture des catégories de jw.org…").into());
         plan::leaves(&s.langue, api::VIDEO_ROOT, &[], audiodescription, cancel, &mut leaves)?;
         plan::leaves(&s.langue, api::AUDIO_ROOT, &[], audiodescription, cancel, &mut leaves)?;
-        let mut c = Catalog { media: HashMap::new(), groups: Vec::new() };
+        let mut c = Catalog { media: HashMap::new(), groups: Vec::new(), homes: HashMap::new() };
         for (i, (key, path)) in leaves.iter().enumerate() {
             if cancel.load(Ordering::Relaxed) { return Err(t("interrompu").into()); }
             status(tf("Catalogue jw.org : catégorie {0}/{1}…", &[&(i + 1), &leaves.len()]));
@@ -24,6 +26,7 @@ impl Catalog {
             for m in api::category_media(&s.langue, key)? {
                 if m.key.is_empty() { continue; }
                 keys.push(m.key.clone());
+                if m.primary == *key { c.homes.insert(m.key.clone(), path.clone()); }
                 c.media.entry(m.key.clone()).or_insert(m);
             }
             c.groups.push((path.clone(), keys));
@@ -32,8 +35,9 @@ impl Catalog {
         Ok(c)
     }
 
-    pub fn paths(&self, key: &str) -> Vec<&Vec<String>> {
-        self.groups.iter().filter(|g| g.1.iter().any(|k| k == key)).map(|g| &g.0).collect()
+    /// Le dossier d'une vidéo : sa catégorie principale sur jw.org, sinon la première où elle se trouve.
+    pub fn home(&self, key: &str) -> Option<&Vec<String>> {
+        self.homes.get(key).or_else(|| self.groups.iter().find(|g| g.1.iter().any(|k| k == key)).map(|g| &g.0))
     }
 
     /// Les vidéos voulues, dans l'ordre de jw.org, chacune une fois avec son chemin.
@@ -43,7 +47,7 @@ impl Catalog {
         for (path, keys) in &self.groups {
             for k in keys {
                 let Some(m) = self.media.get(k) else { continue };
-                if wanted(m) && seen.insert(k) { out.push((m.clone(), path.clone())); }
+                if wanted(m) && seen.insert(k) { out.push((m.clone(), self.homes.get(k).unwrap_or(path).clone())); }
             }
         }
         out
@@ -93,4 +97,19 @@ pub fn new_keys(lang: &str, c: &Catalog) -> HashSet<String> {
     let _ = fs::create_dir_all(data_dir());
     let _ = fs::write(file, known.into_iter().collect::<Vec<_>>().join("\r\n"));
     new
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn primary_category_wins() {
+        let list = |keys: &[&str]| keys.iter().map(|k| k.to_string()).collect::<Vec<_>>();
+        let mut c = Catalog { media: HashMap::new(), homes: HashMap::new(),
+            groups: vec![(list(&["Adolescents", "Objectifs"]), list(&["a", "b"])), (list(&["Rubriques", "Une journée avec"]), list(&["a"]))] };
+        c.homes.insert("a".into(), list(&["Rubriques", "Une journée avec"]));
+        assert_eq!(c.home("a").unwrap()[0], "Rubriques");
+        assert_eq!(c.home("b").unwrap()[0], "Adolescents");
+        assert!(c.home("x").is_none());
+    }
 }

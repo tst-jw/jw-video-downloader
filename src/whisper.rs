@@ -183,6 +183,9 @@ pub fn mark(srt: &Path) {
     if let Ok(text) = serde_json::to_string_pretty(&*set) { let _ = fs::write(registry_path(), text); }
 }
 
+/// Des sous-titres générés le restent sous leur nouveau nom.
+pub fn renamed(from: &Path, to: &Path) { if is_generated(from) { mark(to); } }
+
 /// Nom d'origine jw.org entre parenthèses (« (pkon_F_035_r720P) ») : il reste après un renommage.
 fn origin(name: &str) -> Option<&str> {
     let (_, rest) = name.rsplit_once('(')?;

@@ -48,7 +48,7 @@ Le panneau de **gauche** :
 Le panneau de **droite** :
 
 - **G, au-dessus de la liste** : de gauche à droite, **Voir la sélection** (avec le nombre de fichiers cochés), **Vider la liste**, le champ **Filtrer** et le bouton **Chercher partout**.
-- **H, les en-têtes de colonnes** : la case qui coche tous les fichiers affichés, puis les colonnes (Titre, État, Son, Sous-titres, Durée, Taille, Qualité, Publiée le, Mise à jour le, Abréviation, Catégorie, Nom de fichier). Un clic sur un titre trie la liste.
+- **H, les en-têtes de colonnes** : la case qui coche tous les fichiers affichés, puis les colonnes (Titre, Vidéo, Son, Sous-titres, Durée, Taille, Qualité, Publiée le, Mise à jour le, Abréviation, Catégorie, Nom de fichier). Un clic sur un titre trie la liste.
 - **I, la liste** : une ligne par vidéo ou par audio. **Clic droit** sur une ou plusieurs lignes sélectionnées : le menu contextuel avec toutes les actions. Tant qu'aucune sous-catégorie n'est choisie, la liste est vide : elle rappelle comment commencer et ce que veulent dire les couleurs.
 
 Tout en bas :
@@ -129,7 +129,7 @@ Passez la souris sur une catégorie : une bulle donne les chiffres, par exemple 
 ### Les colonnes de la liste
 
 - **Titre** : en bleu et en gras si la vidéo est présente. **Cliquez dessus** pour l'ouvrir.
-- **État** : une pastille verte « Présente » ou rouge « À télécharger ».
+- **Vidéo** : une pastille verte « Présente » ou rouge « À télécharger ». Dans une liste d'audios, la colonne s'appelle **Audio** ; dans une liste qui mélange les deux, **Fichier**.
 - **Son** : « **Téléchargé** » en vert (le MP3 publié par jw.org) ou « **Généré** » en violet (tiré de la vidéo par l'application). Vide s'il n'y a pas de son à part.
 - **Sous-titres** : une pastille « Téléchargés » en bleu (un lien qui ouvre le fichier), « **Générés** » en **violet** (créés par Whisper sur votre PC, un lien qui ouvre le fichier), « Disponibles » ou « Aucun ».
 - **Durée**, **Taille**, **Qualité**, **Publiée le** et **Mise à jour le** (la date où jw.org a remplacé la vidéo ; vide si elle n'a jamais été remplacée).
@@ -259,7 +259,8 @@ Cette fonction met de l'ordre dans les fichiers que vous avez déjà. **Cliquez 
 L'application reconnaît chaque fichier d'abord par son nom d'origine, puis par sa taille et son empreinte MD5. Elle propose ensuite plusieurs actions.
 
 - **Renommer** les fichiers selon vos règles.
-- **Déplacer** les fichiers dans le bon dossier, avec leurs sous-titres et leur son (voir « Les dossiers Vidéo et Audio » dans « Audio et musique »).
+- **Une vidéo rangée par jw.org dans plusieurs catégories** va dans le dossier de sa catégorie principale ; l'analyse propose de déplacer celles qui sont ailleurs.
+- **Déplacer** les fichiers dans le bon dossier, avec leurs sous-titres, leur son et leurs documents Word et PDF (voir « Les dossiers Vidéo et Audio » dans « Audio et musique »).
 - **Mettre les doublons** dans « _Doublons ».
 - **Mettre les vidéos retirées** de jw.org dans « _Retirées de jw.org ».
 - **Traiter les vidéos non reconnues**.
@@ -445,7 +446,7 @@ Deux cadres expliquent les deux choix ; les boutons sont en bas.
 - **Mettre à la corbeille** (bouton bleu foncé) : le fichier est récupérable. Si votre dossier est dans Box, Box la garde aussi dans sa corbeille.
 - **Supprimer définitivement** : bouton rouge. Le fichier est **irrécupérable**.
 
-Pour une seule vidéo, deux cases, cochées au départ, vous laissent choisir : **Supprimer aussi le son** et **Supprimer aussi les sous-titres**. Un son décoché reste sur le disque. Les sous-titres créés avec Whisper sont signalés comme « générés ». S'il y a des documents Word ou PDF au même nom que la vidéo, une case **Supprimer aussi les documents Word et PDF** apparaît, **décochée** : vous avez pu les retravailler.
+Pour une seule vidéo, deux cases, cochées au départ, vous laissent choisir : **Supprimer aussi le son** et **Supprimer aussi les sous-titres**. Un son décoché reste sur le disque. Les sous-titres créés avec Whisper sont signalés comme « générés ». S'il y a des documents Word ou PDF au même nom que la vidéo, une case **Supprimer aussi les documents Word et PDF** apparaît, **décochée** : vous avez pu les retravailler. Quand l'application déplace ou renomme une vidéo, ses sous-titres, son son et ces documents la suivent, sans rien écraser.
 
 Pour plusieurs fichiers, choisissez : **Fichiers et sous-titres**, **Fichiers seuls** ou **Sous-titres seuls**. La case **Supprimer aussi le son des vidéos** garde ou supprime les sons.
 

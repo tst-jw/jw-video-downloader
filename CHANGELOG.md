@@ -6,6 +6,9 @@
 - Documents Word : « Modèle » s'appelle désormais « Mise en page » (Actuelle, Livret, Bandeau, Personnalisée).
 - Suppression : vous choisissez de supprimer aussi le son généré avec la vidéo, ou de le garder.
 - Suppression : les documents Word et PDF faits d'une vidéo peuvent être supprimés avec elle (case décochée au départ).
+- Une vidéo rangée par jw.org dans plusieurs catégories va désormais dans le dossier de sa catégorie principale. L'analyse propose de déplacer celles qui sont ailleurs.
+- Quand une vidéo est déplacée ou renommée, ses documents Word et PDF la suivent, comme ses sous-titres et son son.
+- La colonne « État » s'appelle « Vidéo » (« Audio » ou « Fichier » selon la liste).
 
 ## 4.21.0
 - Son des vidéos : garder la vidéo, la vidéo et son son, ou le son seul, en MP3 (trois qualités) ou en M4A. Clic droit : « Télécharger le son seul ». Les MP3 créés portent le titre et l'image de la vidéo.
