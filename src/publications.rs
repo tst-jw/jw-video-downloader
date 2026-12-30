@@ -19,6 +19,12 @@ const FIRST_YEAR: u32 = 2011;
 
 pub fn is_publication(key: &str) -> bool { key.starts_with('$') }
 
+/// Le titre d'un livre d'après ses enregistrements ; rien pour les autres branches.
+pub fn book_title(key: &str, list: &[Media]) -> Option<String> {
+    if key.strip_prefix(BOOKS)?.is_empty() { return None; }
+    list.first()?.place.first().filter(|n| !n.is_empty()).cloned()
+}
+
 fn node(key: String, name: String, container: bool) -> SubCat {
     SubCat { key, kind: if container { "container" } else { "ondemand" }.into(), name, tags: Vec::new() }
 }

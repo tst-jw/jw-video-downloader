@@ -239,6 +239,13 @@ impl App {
         thread::spawn(move || { let r = api::subcategories(&lang, &k, ad); let _ = tx.send(Msg::Children(k, r)); c.request_repaint(); });
     }
 
+    /// La page des livres de jw.org donne parfois un titre dans une autre langue : celui de la publication
+    /// (le même que son dossier) le remplace dès qu'elle est lue.
+    fn name_book(&mut self, key: &str, list: &[Media]) {
+        let Some(name) = publications::book_title(key, list) else { return };
+        if let Some(n) = find(&mut self.roots, key) { n.name = name; }
+    }
+
     /// Publications : lit en arrière-plan les branches d'un groupe qui vient d'être déplié.
     fn read_branch(&mut self, group: &str, leaves: Vec<String>) {
         self.tree.groups.insert(group.into(), leaves.clone());
@@ -408,7 +415,7 @@ impl App {
                         self.media_cache.insert(key.clone(), m.clone());
                         // Une publication n'est lue qu'à l'ouverture : sa couleur vient alors.
                         let publication = publications::is_publication(&key);
-                        if publication { self.tree.add(&key, &m); }
+                        if publication { self.tree.add(&key, &m); self.name_book(&key, &m); }
                         if key == self.current { self.show(m); } else if publication { self.refresh(); }
                     }
                     Err(e) => self.status = tf("Erreur de chargement : {0}", &[&e]),
@@ -424,6 +431,7 @@ impl App {
                 Msg::Branch(lang, lists) => if lang == self.s.langue {
                     for (key, m) in lists {
                         self.tree.add(&key, &m);
+                        self.name_book(&key, &m);
                         self.media_cache.insert(key, m);
                     }
                     self.refresh();
