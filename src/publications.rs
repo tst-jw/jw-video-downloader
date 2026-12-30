@@ -102,6 +102,7 @@ struct Track {
     #[serde(default)] duration: f64,
     #[serde(default)] booknum: u32,
     #[serde(default)] track: u32,
+    #[serde(default)] docid: u64,
     #[serde(default)] mimetype: String,
 }
 
@@ -137,6 +138,9 @@ fn to_media(x: Track, place: &[String], published: &str) -> Media {
     m.duration = x.duration;
     m.published = published.into();
     m.place = place.to_vec();
+    // Un chapitre d'un livre ou un article a son numéro de page ; un chapitre de la Bible, sa référence.
+    if x.docid > 0 { m.page = format!("docid={}", x.docid); }
+    else if x.booknum > 0 && x.track > 0 { m.page = format!("pub=nwt&bible={:02}{:03}000", x.booknum, x.track); }
     m.files.push(VFile { url, filesize: x.filesize, modified: x.file.modified, label: String::new(), mimetype: x.mimetype,
         checksum: x.file.checksum, subtitled: false, subtitles: None });
     m
@@ -432,12 +436,23 @@ mod tests {
         assert_eq!(last_start(page), 120);
     }
     #[test]
+    fn links() {
+        let track = |json: &str| to_media(serde_json::from_str(json).unwrap(), &[], "");
+        let chapter = track(r#"{"file":{"url":"https://x/nwt_19_Ps_F_005.mp3"},"booknum":19,"track":5,"docid":0}"#);
+        assert_eq!(chapter.finder().unwrap(), "pub=nwt&bible=19005000");
+        assert_eq!(track(r#"{"file":{"url":"https://x/lff_F_01.mp3"},"docid":1102021355}"#).finder().unwrap(), "docid=1102021355");
+        // Sans page connue, pas de lien plutôt qu'un lien mort.
+        assert_eq!(track(r#"{"file":{"url":"https://x/abc_F.mp3"}}"#).finder(), None);
+    }
+    #[test]
     #[ignore = "réseau"]
     fn live() {
         let b = subcategories("F", BIBLE).unwrap();
         assert_eq!(b.len(), 66);
         println!("{:?}", b.iter().map(|x| &x.name).collect::<Vec<_>>());
-        assert_eq!(media("F", "$bible:1").unwrap().len(), 50);
+        let genese = media("F", "$bible:1").unwrap();
+        assert_eq!(genese.len(), 50);
+        println!("{:?}", genese[0].finder());
         let books = subcategories("F", BOOKS).unwrap();
         println!("{} livres : {:?}", books.len(), books.iter().take(4).map(|x| &x.name).collect::<Vec<_>>());
         assert!(books.len() > 20 && !media("F", "$livres:lff").unwrap().is_empty());
@@ -448,6 +463,9 @@ mod tests {
         let year = media("F", "$revues:w:2025").unwrap();
         println!("{} {:?} {:?}", year.len(), year[0].place, year[0].title);
         assert!(year.len() > 50);
+        // Toutes les publications lues ont une page sur jw.org.
+        for x in year.iter().chain(&media("F", "$livres:lff").unwrap()).chain(&media("F", "$bible:19").unwrap()) { assert!(x.finder().is_some(), "{}", x.key); }
+        println!("{:?} {:?}", year[0].finder(), media("F", "$livres:lff").unwrap()[0].finder());
         for lang in ["E", "T", "X"] { assert!(!subcategories(lang, BOOKS).unwrap().is_empty() && !subcategories(lang, MAGAZINES).unwrap().is_empty(), "{lang}"); }
     }
     #[test]

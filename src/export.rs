@@ -29,10 +29,8 @@ pub struct Entry {
     pub page: String,
 }
 
-/// La page jw.org ; les publications lues en MP3 n'en ont pas à leur nom.
-fn page(lang: &str, key: &str) -> String {
-    if crate::publications::is_publication(key) { String::new() } else { actions::link(lang, key) }
-}
+/// La page jw.org, quand il y en a une.
+fn page(lang: &str, m: &crate::api::Media) -> String { actions::link(lang, m).unwrap_or_default() }
 
 /// « Prénom Nom : Titre » -> « Prénom Nom ». Seulement quand tout ressemble à un nom de personne.
 pub fn speaker(title: &str) -> &str {
@@ -78,7 +76,7 @@ pub fn from_media(s: &Settings, videos: &[(Media, Vec<String>)], filter: Filter)
             file: names::target_name(m, f, &s.regles), size: f.filesize,
             status: if found.is_some() { "Présente" } else { "À télécharger" },
             subs: if alone && !m.is_audio() { t("Téléchargés") } else { subs_state(found, available) }, url: f.url.clone(),
-            speaker: speaker(&m.title).into(), script: (!m.is_audio()).then_some(available), page: page(&s.langue, &m.key),
+            speaker: speaker(&m.title).into(), script: (!m.is_audio()).then_some(available), page: page(&s.langue, m),
         })
     }).collect()
 }
@@ -129,7 +127,7 @@ pub fn from_folder(s: &Settings, c: &Catalog, cancel: &AtomicBool, status: &dyn 
                 status: if f.filesize > 0 && f.filesize != size { "Différente" } else { "Présente" },
                 subs: subs_state(Some(&file), f.subtitles.as_ref().map_or(false, |x| !x.url.is_empty())), url: f.url.clone(),
                 speaker: speaker(&m.title).into(), script: (!m.is_audio()).then(|| m.files.iter().any(|f| f.subtitles.as_ref().is_some_and(|x| !x.url.is_empty()))),
-                page: page(&s.langue, &m.key),
+                page: page(&s.langue, m),
             },
             None => {
                 let seen = codes.iter().find_map(|x| memory.get(&x.to_lowercase()));

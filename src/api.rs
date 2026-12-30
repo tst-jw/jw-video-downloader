@@ -61,12 +61,21 @@ pub struct Media {
     #[serde(skip)] pub place: Vec<String>,
     /// Publication lue annoncée par « Nouveautés » : jour de sa mise en ligne (ou de sa découverte).
     #[serde(skip)] pub released: String,
+    /// Publication lue : ce qui désigne sa page dans un lien « finder » (`docid=…` ou verset).
+    #[serde(skip)] pub page: String,
 }
 
 impl Media {
     /// Un audio de jw.org (partie « Audio » de l'arbre), et non une vidéo.
     pub fn is_audio(&self) -> bool {
         self.files.iter().any(|f| f.mimetype.starts_with("audio/")) && !self.files.iter().any(|f| f.mimetype.starts_with("video/"))
+    }
+    /// La partie d'un lien « finder » qui désigne cette page sur jw.org, s'il y en a une.
+    pub fn finder(&self) -> Option<String> {
+        if !self.page.is_empty() { Some(self.page.clone()) }
+        // La clé d'une publication lue (« $… ») n'existe pas sur jw.org.
+        else if self.key.is_empty() || self.key.starts_with('$') { None }
+        else { Some(format!("lank={}", self.key)) }
     }
     /// La date montrée par « Nouveautés ».
     pub fn news_date(&self) -> &str { if self.released.is_empty() { &self.published } else { &self.released } }

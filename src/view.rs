@@ -541,9 +541,7 @@ impl App {
                         }
                     }));
                     line.col(|ui| cell(ui, false, |ui| {
-                        // Les publications lues en MP3 n'ont pas de page à leur nom sur jw.org.
-                        if r.m.key.is_empty() || crate::publications::is_publication(&r.m.key) { return; }
-                        let url = actions::link(&s.langue, &r.m.key);
+                        let Some(url) = actions::link(&s.langue, &r.m) else { return };
                         if theme::globe(ui).on_hover_text(&url).clicked() { ui.ctx().open_url(egui::OpenUrl::new_tab(url)); }
                     }));
                     line.col(|ui| cell(ui, false, |ui| {

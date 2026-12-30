@@ -1,14 +1,18 @@
 //! Menu du clic droit sur une vidéo, et dossiers « à part » (retirées, doublons…).
+use crate::api::Media;
 use crate::i18n::t;
 use crate::icons::{Icon, Kind};
 use crate::{convert, analyse, extras, settings::Settings, sound, theme};
 use eframe::egui;
 use std::path::{Path, PathBuf};
 
-pub fn link(lang: &str, key: &str) -> String { format!("https://www.jw.org/finder?wtlocale={lang}&lank={key}&srcid=share") }
+pub fn link(lang: &str, m: &Media) -> Option<String> { m.finder().map(|q| format!("https://www.jw.org/finder?wtlocale={lang}&{q}&srcid=share")) }
 
 /// Lien qui ouvre la vidéo dans JW Library.
-pub fn library_link(lang: &str, key: &str) -> String { format!("https://www.jw.org/finder?srcid=jwlshare&wtlocale={lang}&lank={key}") }
+pub fn library_link(lang: &str, m: &Media) -> Option<String> { m.finder().map(|q| format!("https://www.jw.org/finder?srcid=jwlshare&wtlocale={lang}&{q}")) }
+
+/// La même page, ouverte directement dans JW Library.
+pub fn library_app(lang: &str, m: &Media) -> Option<String> { m.finder().map(|q| format!("jwlibrary:///finder?srcid=jwlshare&wtlocale={lang}&{q}")) }
 
 /// Confie l'adresse à Windows (mailto:, jwlibrary:) : le navigateur ne les traite pas toujours.
 pub fn launch(url: &str) { crate::win::open_url(url); }

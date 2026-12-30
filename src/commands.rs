@@ -310,17 +310,18 @@ impl App {
                 self.planned(jobs);
             },
             CopyLinks | CopyLibraryLinks => {
-                let text: Vec<String> = sel.iter().map(|&i| {
-                    let k = &self.rows[i].m.key;
-                    if c == CopyLinks { actions::link(&lang, k) } else { actions::library_link(&lang, k) }
+                let text: Vec<String> = sel.iter().filter_map(|&i| {
+                    let m = &self.rows[i].m;
+                    if c == CopyLinks { actions::link(&lang, m) } else { actions::library_link(&lang, m) }
                 }).collect();
                 ctx.output_mut(|o| o.copied_text = text.join("\n"));
                 self.status = tf("{0} lien(s) copié(s).", &[&text.len()]);
             }
             EmailLinks => {
+                let link = |i: usize| actions::library_link(&lang, &self.rows[i].m).unwrap_or_default();
                 let (subject, body) = match sel.as_slice() {
-                    [i] => (self.rows[*i].m.title.clone(), actions::library_link(&lang, &self.rows[*i].m.key)),
-                    _ => (t("Fichiers de jw.org").to_string(), sel.iter().map(|&i| format!("{}\n{}", self.rows[i].m.title, actions::library_link(&lang, &self.rows[i].m.key))).collect::<Vec<_>>().join("\n\n")),
+                    [i] => (self.rows[*i].m.title.clone(), link(*i)),
+                    _ => (t("Fichiers de jw.org").to_string(), sel.iter().map(|&i| format!("{}\n{}", self.rows[i].m.title, link(i))).collect::<Vec<_>>().join("\n\n")),
                 };
                 actions::launch(&format!("mailto:?subject={}&body={}", actions::encode(&subject), actions::encode(&body)));
             }
@@ -333,8 +334,8 @@ impl App {
                 }
             },
             OpenVideo => if let Some(p) = first.and_then(|r| r.found.clone()) { extras::open(&p); },
-            OpenJw => if let Some(r) = first { ctx.open_url(egui::OpenUrl::new_tab(actions::link(&lang, &r.m.key))); },
-            OpenLibrary => if let Some(r) = first { actions::launch(&format!("jwlibrary:///finder?srcid=jwlshare&wtlocale={lang}&lank={}", r.m.key)); },
+            OpenJw => if let Some(r) = first { if let Some(url) = actions::link(&lang, &r.m) { ctx.open_url(egui::OpenUrl::new_tab(url)); } },
+            OpenLibrary => if let Some(r) = first { if let Some(url) = actions::library_app(&lang, &r.m) { actions::launch(&url); } },
             ShowInFolder => if let Some(p) = first.and_then(|r| r.found.clone()) { actions::show_file(&p); },
             CopyFile => if let Some(p) = first.and_then(|r| r.found.clone()) { actions::copy_file(&p); self.status = t("Fichier copié : collez-le dans un e-mail ou une messagerie.").into(); },
             OpenSubs => if let Some(f) = first.and_then(|r| r.sub.clone()) { convert::edit(&self.s, &f); },
