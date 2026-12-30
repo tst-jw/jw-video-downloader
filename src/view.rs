@@ -2,7 +2,7 @@
 use crate::i18n::{t, tf};
 use crate::icons::{Icon, Kind};
 use crate::theme::Tone;
-use crate::{actions, convert, api, extras, picks_of, plan, set_checked, theme, treestate::State, App, Node, Row};
+use crate::{actions, convert, api, extras, picks_of, plan, publications, set_checked, theme, treestate::State, App, Node, Row};
 use eframe::egui::{self, Color32, RichText};
 use egui_extras::{Column, TableBuilder};
 use std::{collections::HashMap, sync::atomic::Ordering};
@@ -108,7 +108,8 @@ pub(crate) fn collapse(ctx: &egui::Context, nodes: &mut [Node]) { set_expand(nod
 /// Remet à `v` le drapeau « tout déplier » de tous les nœuds.
 fn set_expand(nodes: &mut [Node], v: bool) {
     for n in nodes {
-        n.expand = v && n.container;
+        // « Tout déplier » laisse fermées les publications, lues seulement à la demande.
+        n.expand = v && n.container && !publications::is_publication(&n.key);
         if let Some(c) = n.children.as_mut() { set_expand(c, v); }
     }
 }
@@ -187,7 +188,9 @@ fn tree_row(ui: &mut egui::Ui, depth: usize, open: Option<f32>, checked: &mut bo
 fn draw(ui: &mut egui::Ui, n: &mut Node, depth: usize, acts: &mut Vec<Act>, selected: &str, states: &HashMap<String, (State, usize, usize)>, audio: bool) {
     let state = states.get(&n.key);
     let audio = audio || n.key == api::AUDIO_ROOT;
-    let help = color_help(state, audio);
+    let help = if state.is_none() && publications::is_publication(&n.key) {
+        t("Publication lue : sa liste n'est demandée à jw.org qu'à l'ouverture.").to_string()
+    } else { color_help(state, audio) };
     // Les niveaux propres à l'application sont nommés dans la langue de l'interface.
     let name = match n.key.as_str() { api::VIDEO_ROOT => t("Vidéo").to_string(), api::AUDIO_ROOT => t("Audio").to_string(), _ => n.name.clone() };
     if n.container {
@@ -248,8 +251,10 @@ impl App {
     pub(crate) fn show_selection(&mut self) {
         let mut picks = Vec::new();
         picks_of(&self.roots, &[], &mut picks);
-        if picks.iter().any(|p| self.tree.keys(&p.key).is_none()) {
-            self.status = t("Les catégories sont encore en lecture : réessayez dans un instant.").into();
+        if let Some(p) = picks.iter().find(|p| self.tree.keys(&p.key).is_none()) {
+            self.status = t(if publications::is_publication(&p.key) {
+                "Des publications cochées n'ont pas encore été lues : cliquez dessus une fois, ou téléchargez directement."
+            } else { "Les catégories sont encore en lecture : réessayez dans un instant." }).into();
             return;
         }
         let mut list: extras::Videos = self.chosen.values().cloned().collect();
@@ -536,7 +541,8 @@ impl App {
                         }
                     }));
                     line.col(|ui| cell(ui, false, |ui| {
-                        if r.m.key.is_empty() { return; }
+                        // Les publications lues en MP3 n'ont pas de page à leur nom sur jw.org.
+                        if r.m.key.is_empty() || crate::publications::is_publication(&r.m.key) { return; }
                         let url = actions::link(&s.langue, &r.m.key);
                         if theme::globe(ui).on_hover_text(&url).clicked() { ui.ctx().open_url(egui::OpenUrl::new_tab(url)); }
                     }));

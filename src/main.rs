@@ -25,6 +25,7 @@ mod names;
 mod panel;
 mod plan;
 mod present;
+mod publications;
 mod root;
 mod settings;
 mod settings_window;
@@ -256,10 +257,12 @@ impl App {
         self.rows_key = self.current.clone();
         let audio = !self.rows.is_empty() && self.rows.iter().all(|r| r.m.is_audio());
         self.status = tf(if audio { "{0} audio(s) affiché(s)" } else { "{0} vidéo(s) affichée(s)" }, &[&self.rows.len()]);
+        if self.rows.is_empty() && publications::is_publication(&self.current) { self.status = t("Pas d'enregistrement audio pour cette publication.").into(); }
     }
 
     fn set_rows(&mut self, list: extras::Videos) {
-        self.rows = list.into_iter().map(|(m, path)| Row { m, path, checked: false, selected: false, found: None, sound: None, sub: None, subs: "", size: 0 }).collect();
+        self.rows = list.into_iter().map(|(m, path)| { let path = if m.place.is_empty() { path } else { m.place.clone() }; (m, path) })
+            .map(|(m, path)| Row { m, path, checked: false, selected: false, found: None, sound: None, sub: None, subs: "", size: 0 }).collect();
         self.refresh();
         self.sort = None;
         self.anchor = None;
@@ -390,7 +393,10 @@ impl App {
                 Msg::Media(key, r) => match r {
                     Ok(m) => {
                         self.media_cache.insert(key.clone(), m.clone());
-                        if key == self.current { self.show(m); }
+                        // Une publication n'est lue qu'à l'ouverture : sa couleur vient alors.
+                        let publication = publications::is_publication(&key);
+                        if publication { self.tree.add(&key, &m); }
+                        if key == self.current { self.show(m); } else if publication { self.refresh(); }
                     }
                     Err(e) => self.status = tf("Erreur de chargement : {0}", &[&e]),
                 },
@@ -402,7 +408,11 @@ impl App {
                     }
                     self.status = t;
                 }
-                Msg::Tree(lang, t) => if lang == self.s.langue { self.tree = t; self.refresh(); },
+                Msg::Tree(lang, mut t) => if lang == self.s.langue {
+                    for (key, m) in &self.media_cache { if publications::is_publication(key) { t.add(key, m); } }
+                    self.tree = t;
+                    self.refresh();
+                },
                 Msg::Planned(jobs) => { self.busy = None; self.planned(jobs); }
                 Msg::Failed(m) => { self.busy = None; self.end_activity(&m, false); self.status = m; }
                 Msg::Exported(m) => { self.busy = None; self.end_activity(&m, true); self.status = m; }

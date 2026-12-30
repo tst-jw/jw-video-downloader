@@ -2,7 +2,7 @@
 //! Rien n'est appliqué sans validation, rien n'est supprimé ni écrasé.
 use crate::{actions, whisper};
 use crate::i18n::{t, tf};
-use crate::{api::{self, VFile}, catalog::{self, Catalog}, download::{self, Job}, md5, names, present, settings::Settings, sound};
+use crate::{api::{self, VFile}, catalog::{self, Catalog}, download::{self, Job}, md5, names, present, publications, settings::Settings, sound};
 use std::{
     collections::{HashMap, HashSet},
     fs,
@@ -145,6 +145,12 @@ fn lone_sounds(root: &Path) -> Vec<(PathBuf, u64)> {
     v.retain(|(p, _)| !["mp4", "m4v"].iter().any(|x| p.with_extension(x).is_file()));
     v.sort();
     v
+}
+
+/// Tous les fichiers son seuls du dossier, ceux des dossiers « à part » compris.
+pub fn sounds(root: &Path) -> Vec<PathBuf> {
+    let aside = [REPLACED, RETIRED, DUPLICATES, UNKNOWN, RESTORED].iter().flat_map(|name| lang_dirs(root, name)).flat_map(|d| aside_files(&d));
+    lone_sounds(root).into_iter().map(|x| x.0).chain(aside.filter(|p| sound::is_sound(p))).collect()
 }
 
 /// Les fichiers d'un dossier « à part » : les vidéos, et les sons qui n'accompagnent pas une vidéo.
@@ -302,6 +308,7 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
     let (videos, parts) = videos(&root);
     // Audiodescription toujours comprise, pour ne pas la croire retirée.
     let mut c = Catalog::load(s, true, cancel, status)?;
+    publications::add_present(&mut c, s)?;
     let memory = catalog::memory(&s.langue);
 
     let mut by_code: HashMap<String, (String, VFile)> = HashMap::new();

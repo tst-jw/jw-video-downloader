@@ -52,7 +52,11 @@ pub fn safe_name(name: &str, rules: &BTreeMap<String, bool>) -> String {
 pub fn target_name(m: &Media, f: &VFile, rules: &BTreeMap<String, bool>) -> String {
     let orig = original(f);
     let (stem, ext) = orig.rsplit_once('.').unwrap_or((orig, "mp4"));
-    file_name(&m.title, stem, ext, rules)
+    if m.place.is_empty() { return file_name(&m.title, stem, ext, rules); }
+    // Publication lue : le nom d'origine est toujours gardé, c'est lui qui la fait reconnaître.
+    let mut rules = rules.clone();
+    rules.insert("CodeOrigine".into(), true);
+    file_name(&m.title, stem, ext, &rules)
 }
 
 pub fn file_name(title: &str, stem: &str, ext: &str, rules: &BTreeMap<String, bool>) -> String {
