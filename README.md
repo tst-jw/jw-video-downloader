@@ -28,7 +28,7 @@ Application disponible en<br>
 Vous avez un dossier rempli de vidéos aux noms incompréhensibles ? L'application les reconnaît, les renomme et les range. Elle télécharge aussi celles qui vous manquent.
 
 - 📁 **Ranger** : reconnaît les vidéos que vous avez déjà, les renomme clairement et les classe par catégorie.
-- ⬇️ **Télécharger** : tout jw.org ou seulement votre sélection, dans la langue et la qualité de votre choix.
+- ⬇️ **Télécharger** : tout jw.org ou seulement ce que vous cochez, dans la langue et la qualité de votre choix.
 - 🔄 **Rester à jour** : signale les nouvelles vidéos et celles qui ont changé sur jw.org.
 - 💬 **Sous-titrer** : récupère les sous-titres et transcrit les vidéos qui n'en ont pas, directement sur votre ordinateur.
 - 🎵 **Écouter** : garde l'audio des vidéos en MP3 ou M4A, et télécharge les audios de jw.org, dont la musique.
@@ -71,7 +71,7 @@ Rien n'est renommé ni déplacé sans votre accord.
 | 📝 **Mise en page des transcriptions** | Vos scripts Word avec une mise en page prête ou la vôtre. |
 | 🆕 **Nouveautés** | Affiche les vidéos et les audios parus ou mis à jour sur le dernier jour, 7, 15 ou 30 jours. |
 | 🔗 **Liens et recherche** | Collez un lien jw.org (vidéo, catégorie, article) ou cherchez dans tout le catalogue. |
-| 📄 **Exports PDF et Excel** | Une liste de vos vidéos, dans l'ordre de jw.org. L'Excel contient l'orateur, le script et le lien jw.org, et peut ne reprendre que votre sélection. |
+| 📄 **Exports PDF et Excel** | Une liste de vos vidéos, dans l'ordre de jw.org. L'Excel contient l'orateur, le script et le lien jw.org, et peut ne reprendre que les fichiers cochés. |
 
 ## 🛟 Rien ne se fait sans vous
 
@@ -83,7 +83,7 @@ Rien n'est renommé ni déplacé sans votre accord.
 
 1. **Téléchargez** le fichier de votre système depuis la [dernière version](https://github.com/tst-jw/jw-video-downloader/releases/latest) ([quel fichier ?](#-installer-et-ouvrir-lapplication)). Pas d'installation : il suffit de le lancer.
 2. **Répondez à trois questions** au premier lancement : le dossier de vos fichiers, leur rangement et la qualité. Vos choix sont gardés aux versions suivantes et se changent dans les Paramètres.
-3. **Cochez et téléchargez** : cliquez sur une catégorie à gauche, cochez, puis « Télécharger la sélection ».
+3. **Cochez et téléchargez** : cliquez sur une catégorie à gauche, cochez, puis « Télécharger les fichiers cochés ».
 
 <p align="center"><img src="assets/animation.gif" width="700" alt="Animation : cocher des vidéos, les télécharger, les retrouver rangées dans leur dossier"></p>
 
@@ -249,7 +249,7 @@ Relancez le même téléchargement : il reprend là où il s'était arrêté.
 <summary><b>Puis-je tout télécharger en une fois ?</b></summary>
 <br>
 
-Oui : « Tout cocher », puis « Télécharger la sélection ». Les audios ne sont cochés avec le reste que si vous activez le réglage prévu.
+Oui : « Tout cocher », puis « Télécharger les fichiers cochés ». Les audios ne sont cochés avec le reste que si vous activez le réglage prévu.
 
 </details>
 

@@ -161,7 +161,7 @@ fn downloads(ui: &mut egui::Ui, s: &mut Settings) {
         toggle(ui, &mut s.audiodescription, t("Inclure la catégorie « Audiodescription »"), t("Dans la colonne Catégories, « Tout cocher » et les téléchargements."));
     });
     card(ui, t("Audio"), |ui| {
-        toggle(ui, &mut s.inclure_audio, t("Inclure l'audio dans « Tout cocher »"), t("Désactivé, « Tout cocher » ne prend que les vidéos. Activé, il prend aussi la Bible, les livres et les revues lus, ce qui est très volumineux. La branche « Audio » se coche toujours à la main."));
+        toggle(ui, &mut s.inclure_audio, t("Inclure l'audio dans « Tout cocher »"), t("Désactivé, « Tout cocher » ne prend que les vidéos. Activé, il prend aussi l'audio : musique, Bible, livres et revues lus, environ 30 Go de plus en français. La branche « Audio » se coche toujours à la main."));
     });
     card(ui, t("Vitesse"), |ui| {
         setting(ui, t("Téléchargements simultanés"), "", 60.0, |ui| ui.add_sized([52.0, 27.0], egui::DragValue::new(&mut s.simultanes).range(1..=4)));

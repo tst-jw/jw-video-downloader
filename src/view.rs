@@ -274,7 +274,7 @@ impl App {
         self.excluded.clear();
         self.chosen = list.iter().map(|v| (v.0.key.clone(), v.clone())).collect();
         self.ui.filter.clear();
-        let msg = tf("Sélection : {0} fichier(s) coché(s), toutes catégories.", &[&list.len()]);
+        let msg = tf("{0} fichier(s) coché(s), toutes catégories.", &[&list.len()]);
         self.show_list(list, msg, false);
     }
 
@@ -342,7 +342,7 @@ impl App {
     }
 
     /// Entrées « À part » en bas du panneau de gauche ; la liste s'affiche dans la fenêtre.
-    /// Bouton « Langue » : sur la ligne des boutons principaux, à gauche de « Télécharger la sélection ».
+    /// Bouton « Langue » : sur la ligne des boutons principaux, à gauche de « Télécharger les fichiers cochés ».
     fn language_picker(&mut self, ui: &mut egui::Ui, lang_changed: &mut bool) {
         let cur = self.langs.iter().find(|l| l.code == self.s.langue).map(|l| l.label()).unwrap_or(self.s.langue.clone());
         let idle = self.busy.is_none();
@@ -486,11 +486,16 @@ impl App {
         let filter = self.ui.filter.clone();
         let visible: Vec<usize> = (0..self.rows.len()).filter(|&i| extras::matches(&self.rows[i].m.title, &filter)).collect();
         let sel = self.sel_info();
+        let ticked_rows = self.ticked();
+        let many = (ticked_rows.len() > 1).then(|| self.sel_of(ticked_rows));
+        let mut many_cmds = Vec::new();
         let idle = self.busy.is_none();
         let mut clicked = None;
         let mut cmds = Vec::new();
         // (ligne visible, Ctrl, Maj, clic droit, double-clic)
         let mut hit: Option<(usize, bool, bool, bool, bool)> = None;
+        // Case cochée d'un simple clic : point de départ d'un Maj+clic.
+        let mut self_anchor = None;
         let all = !visible.is_empty() && visible.iter().all(|&i| self.rows[i].checked);
         let mut all_new = all;
         // Une liste d'audios seuls : sans « Son », « Sous-titres » ni « Qualité ».
@@ -532,16 +537,25 @@ impl App {
                     let index = line.index();
                     let r: &mut Row = &mut rows[visible[index]];
                     line.set_selected(r.selected);
-                    let ticked = r.checked;
-                    line.col(|ui| { theme::checkbox(ui, &mut r.checked, "").on_hover_text(t("Cochée : sera téléchargée avec « Télécharger la sélection »")); });
+                    let ticked = many.as_ref().filter(|_| r.checked);
+                    line.col(|ui| {
+                        let response = theme::checkbox(ui, &mut r.checked, "").on_hover_text(t("Cochée : sera téléchargée avec « Télécharger les fichiers cochés »"));
+                        // Maj+clic sur la case coche aussi toute la suite.
+                        if response.clicked() && ui.input(|i| i.modifiers.shift) { hit = Some((index, false, true, false, false)); }
+                        else if response.clicked() { self_anchor = Some(visible[index]); }
+                    });
                     line.col(|ui| cell(ui, false, |ui| {
                         // Vidéo présente : titre en bleu nuit, un clic l'ouvre. Un audio seul ne l'ouvre pas.
                         if let Some(p) = r.file() {
                             let tip = if !r.m.is_audio() { "Ouvrir la vidéo" } else { "Écouter" };
                             let response = theme::link(ui, &r.m.title).on_hover_text(t(tip));
-                            if response.clicked() { extras::open(p); }
+                            if response.clicked() {
+                                // Ctrl ou Maj : on coche, sans ouvrir.
+                                let m = ui.input(|i| i.modifiers);
+                                if m.command || m.shift { hit = Some((index, m.command, m.shift, false, false)); } else { extras::open(p); }
+                            }
                             if response.secondary_clicked() { hit = Some((index, false, false, true, false)); }
-                            response.context_menu(|ui| crate::commands::row_menu(ui, &sel, ticked, idle, &mut cmds));
+                            response.context_menu(|ui| crate::commands::row_menu(ui, &sel, ticked, idle, &mut cmds, &mut many_cmds));
                         } else {
                             ui.label(&r.m.title);
                         }
@@ -606,31 +620,33 @@ impl App {
                         let m = response.ctx.input(|i| i.modifiers);
                         hit = Some((index, m.command, m.shift, response.secondary_clicked(), response.double_clicked()));
                     }
-                    response.context_menu(|ui| crate::commands::row_menu(ui, &sel, ticked, idle, &mut cmds));
+                    response.context_menu(|ui| crate::commands::row_menu(ui, &sel, ticked, idle, &mut cmds, &mut many_cmds));
                 });
             });
         });
         if all_new != all { for &i in &visible { self.rows[i].checked = all_new; } }
         if let Some((index, ctrl, shift, right, double)) = hit {
             let row = visible[index];
+            // La ligne cliquée devient la ligne courante ; Ctrl coche ou décoche, Maj coche toute la suite.
+            let from = self.anchor.and_then(|a| visible.iter().position(|&v| v == a)).unwrap_or(index);
+            for r in &mut self.rows { r.selected = false; }
+            self.rows[row].selected = true;
             if right {
-                // Clic droit hors de la sélection : la ligne est sélectionnée seule.
-                if !self.rows[row].selected { for r in &mut self.rows { r.selected = false; } self.rows[row].selected = true; self.anchor = Some(row); }
+                ui.data_mut(|d| d.remove::<bool>(crate::commands::menu_scope()));
+                self.anchor = Some(row);
             } else if ctrl {
-                self.rows[row].selected = !self.rows[row].selected;
+                self.rows[row].checked = !self.rows[row].checked;
                 self.anchor = Some(row);
             } else if shift {
-                let from = self.anchor.and_then(|a| visible.iter().position(|&v| v == a)).unwrap_or(index);
-                let (a, b) = (from.min(index), from.max(index));
-                for r in &mut self.rows { r.selected = false; }
-                for &v in &visible[a..=b] { self.rows[v].selected = true; }
+                for &v in &visible[from.min(index)..=from.max(index)] { self.rows[v].checked = true; }
             } else {
-                for r in &mut self.rows { r.selected = false; }
-                self.rows[row].selected = true;
                 self.anchor = Some(row);
                 if double { if let Some(p) = self.rows[row].file() { extras::open(p); } }
             }
+        } else if self_anchor.is_some() {
+            self.anchor = self_anchor;
         }
+        self.ui.many_cmds.extend(many_cmds);
         self.ui.cmds.extend(cmds);
         if let Some(c) = clicked { self.sort_rows(c); }
     }
@@ -648,7 +664,7 @@ impl App {
                     ui.add(egui::ProgressBar::new(self.progress.0).desired_width(260.0).fill(theme::SKY).text(self.progress.1.clone()));
                 }
             } else {
-                if theme::count_button(ui, Icon::Download, t("Télécharger la sélection"), self.checked.0)
+                if theme::count_button(ui, Icon::Download, t("Télécharger les fichiers cochés"), self.checked.0)
                     .on_hover_text(format!("{}  ({})", t("Télécharger tout ce qui est coché, de toutes les catégories"), crate::keys::text(&crate::keys::DOWNLOAD))).clicked() { out.push(Cmd::Download); }
                 theme::status_gap(ui);
                 if icon_button(ui, Icon::Search, t("Analyser le dossier racine"), false)
@@ -722,7 +738,7 @@ impl eframe::App for App {
                 ui.horizontal_wrapped(|ui| {
                     for (c, help) in [(Cmd::CheckAll, "Tout cocher, dans toutes les catégories"), (Cmd::UncheckAll, "Tout décocher, dans toutes les catégories"),
                                       (Cmd::ExpandAll, "Ouvrir toutes les catégories et sous-catégories"), (Cmd::CollapseAll, "Refermer toutes les catégories")] {
-                        let r = theme::small_button(ui, true, c.icon(), &c.label(0)).on_hover_text(t(help));
+                        let r = theme::small_button(ui, true, c.icon(), &c.label()).on_hover_text(t(help));
                         if r.clicked() { out.push(c); }
                     }
                 });

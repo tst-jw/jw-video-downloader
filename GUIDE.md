@@ -19,7 +19,7 @@ Si vous activez les sous-titres dans un fichier séparé, elle propose de télé
 ### Ensuite
 
 1. Choisissez la langue des vidéos et des audios avec le bouton **Langue : …**, en haut de la fenêtre. Chaque langue a son propre dossier sous le dossier racine, avec un dossier **Vidéo** (« Video » pour les langues autres que le français) et un dossier **Audio**.
-2. **Cochez** des vidéos ou des audios, puis cliquez sur **Télécharger la sélection** (**Ctrl+D**).
+2. **Cochez** des vidéos ou des audios, puis cliquez sur **Télécharger les fichiers cochés** (**Ctrl+D**).
 
 ### Si le dossier racine devient introuvable
 
@@ -42,8 +42,8 @@ L'écran principal est découpé en **10 zones, nommées par une lettre**. Quand
 Du haut vers le bas :
 
 - **A, la barre de titre** : le nom de l'application et sa version, avec les boutons de Windows (réduire, agrandir, fermer).
-- **B, les menus** : **Fichier**, **Sélection**, **Outils**, **Paramètres**, **Aide**. Le raccourci clavier est affiché à droite de chaque entrée.
-- **C, les boutons principaux** : **Langue : …**, **Télécharger la sélection**, **Analyser le dossier racine**, **Contrôler mes fichiers**, **Nouveautés** et **Activités**. Le bouton bleu foncé **Télécharger la sélection** montre le nombre de fichiers cochés. Pendant un travail, **Arrêter** et une barre de progression remplacent les quatre boutons du milieu.
+- **B, les menus** : **Fichier**, **Cocher**, **Outils**, **Paramètres**, **Aide**. Le raccourci clavier est affiché à droite de chaque entrée.
+- **C, les boutons principaux** : **Langue : …**, **Télécharger les fichiers cochés**, **Analyser le dossier racine**, **Contrôler mes fichiers**, **Nouveautés** et **Activités**. Le bouton bleu foncé **Télécharger les fichiers cochés** montre le nombre de fichiers cochés. Pendant un travail, **Arrêter** et une barre de progression remplacent les quatre boutons du milieu.
 
 Le panneau de **gauche** :
 
@@ -53,9 +53,9 @@ Le panneau de **gauche** :
 
 Le panneau de **droite** :
 
-- **G, au-dessus de la liste** : de gauche à droite, **Voir la sélection** (avec le nombre de fichiers cochés), **Vider la liste**, le champ **Filtrer** et le bouton **Chercher partout**.
+- **G, au-dessus de la liste** : de gauche à droite, **Voir les fichiers cochés** (avec le nombre de fichiers cochés), **Vider la liste**, le champ **Filtrer** et le bouton **Chercher partout**.
 - **H, les en-têtes de colonnes** : la case qui coche tous les fichiers affichés, puis les colonnes (Titre, Lien, Vidéo, Audio, Sous-titres, Durée, Taille, Qualité, Publiée le, Mise à jour le, Abréviation, Catégorie, Nom de fichier). Un clic sur un titre trie la liste.
-- **I, la liste** : une ligne par vidéo ou par audio. **Clic droit** sur une ou plusieurs lignes sélectionnées : le menu contextuel avec toutes les actions. Tant qu'aucune sous-catégorie n'est choisie, la liste est vide : elle rappelle comment commencer et ce que veulent dire les couleurs.
+- **I, la liste** : une ligne par vidéo ou par audio. **Clic droit** sur une ligne : le menu contextuel avec toutes les actions, pour ce fichier ou pour les fichiers cochés de la liste. Tant qu'aucune sous-catégorie n'est choisie, la liste est vide : elle rappelle comment commencer et ce que veulent dire les couleurs.
 
 Tout en bas :
 
@@ -81,46 +81,38 @@ Cocher une vidéo, c'est dire : « je veux la télécharger ». Les cases coché
 - **Cochez la case** au début d'une ligne pour cocher une vidéo.
 - **Cochez la case de l'en-tête** de la première colonne pour cocher ou décocher tous les fichiers affichés.
 - **Cocher la liste** et **Décocher la liste** agissent sur toute la liste affichée.
-- **Sélection › Cocher les non téléchargées** ne coche que les vidéos de la liste affichée que vous n'avez pas encore, quelle que soit leur catégorie (utile pour la liste des nouveautés).
-- **Voir la sélection** (**Ctrl+Maj+S**), au-dessus de la liste, affiche tout ce qui est coché, de toutes les catégories. Il est grisé tant que rien n'est coché.
+- **Cocher › Cocher les non téléchargées** ne coche que les vidéos de la liste affichée que vous n'avez pas encore, quelle que soit leur catégorie (utile pour la liste des nouveautés).
+- **Voir les fichiers cochés** (**Ctrl+Maj+S**), au-dessus de la liste, affiche tout ce qui est coché, de toutes les catégories. Il est grisé tant que rien n'est coché.
 - **Vider la liste** vide la liste affichée et le filtre. Les coches et les fichiers ne changent pas.
 
-Les commandes qui cochent existent aussi dans le menu **Sélection** : **Tout cocher** (**Ctrl+Maj+A**), **Tout décocher** (**Ctrl+Maj+D**), et ainsi de suite.
+Les commandes qui cochent existent aussi dans le menu **Cocher** : **Tout cocher** (**Ctrl+Maj+A**), **Tout décocher** (**Ctrl+Maj+D**), et ainsi de suite.
 
-## 🔍 | Sélectionner des lignes et agir dessus
+## 🔍 | Cocher et agir sur les fichiers
 
-Attention : cocher et sélectionner sont deux choses différentes. **Cocher** désigne ce qui sera téléchargé. **Sélectionner** une ligne la surligne en bleu, pour agir dessus.
+Une seule règle : **ce qui est coché est concerné**. La ligne sur laquelle vous cliquez est seulement surlignée, comme repère ; elle ne coche rien.
 
-- **Cliquez sur une ligne** pour la sélectionner.
-- **Ctrl+clic** ajoute ou retire une ligne de la sélection.
-- **Maj+clic** sélectionne toute une plage de lignes.
-- **Ctrl+A** sélectionne toutes les lignes.
+- **Cliquez sur la case** d'une ligne pour la cocher ou la décocher.
+- **Ctrl+clic** sur une ligne fait la même chose.
+- **Maj+clic** coche toute la suite, de la ligne surlignée à celle-ci.
+- **Espace** coche ou décoche la ligne surlignée.
+- **Ctrl+A** coche toute la liste affichée.
 
-Le **clic droit** agit sur toutes les lignes sélectionnées.
+### Le clic droit sur un fichier
 
-### Actions sur toute la sélection
+Le menu agit sur **la ligne du clic**. Si cette ligne est **cochée** et que d'autres le sont dans la liste, il propose en plus :
 
-- **Espace** coche ou décoche les lignes sélectionnées.
-- **Télécharger** : grisé si les fichiers sont déjà téléchargés.
-- **Télécharger l'audio seul** : voir « Audio et musique ».
-- **Copier les liens jw.org** (**Ctrl+C**).
-- **Supprimer…** (**Suppr**). Avec plusieurs lignes sélectionnées (**Ctrl** ou **Maj**), l'entrée devient **Supprimer les N fichiers sélectionnés…**. Sur une ligne cochée, quand plusieurs lignes de la liste sont cochées, **Supprimer les N fichiers cochés…** vise les cochées de cette liste seulement. Une fenêtre montre les fichiers : rien n'est supprimé avant votre confirmation.
-- **Générer les sous-titres** : seulement pour les vidéos téléchargées qui n'ont aucun sous-titre. Voir la section « Sous-titres automatiques ».
+- en haut du menu, le choix **Ce fichier** ou **Les N cochés** : avec les cochés, télécharger, télécharger l'audio seul, copier ou envoyer les liens, exporter en Excel, télécharger ou générer les sous-titres ;
+- **Supprimer les N fichiers cochés…**, à côté de **Supprimer cette vidéo…** (ou **cet audio**).
 
-### Actions pour une seule vidéo
+Ces actions ne portent que sur la liste affichée : les coches des autres catégories ne sont pas touchées. **Télécharger les fichiers cochés**, en haut, prend en compte toutes les catégories. N compte, pour la suppression, les fichiers présents sur votre ordinateur.
 
-Ces actions sont grisées si plusieurs lignes sont sélectionnées. Une bulle indique alors « Sélectionnez un seul fichier ».
+La touche **Suppr** suit la même règle : si la ligne surlignée est cochée avec d'autres, l'application demande s'il faut supprimer ce fichier seul ou les fichiers cochés. Rien n'est supprimé avant votre confirmation, et les fichiers supprimés sont ensuite décochés.
 
-- **Ouvrir la vidéo** ou **Ouvrir l'audio** (**Entrée**).
-- **Ouvrir sur jw.org**.
-- **Ouvrir dans JW Library**.
-- **Afficher dans le dossier**.
+### Le menu complet
 
-### Le clic droit
+**Faites un clic droit sur une ligne** pour ouvrir le menu. La ligne est d'abord surlignée. Le menu propose : **Ouvrir dans JW Library**, **Copier le lien JW Library**, **Ouvrir sur jw.org**, **Copier le(s) lien(s) jw.org**, **Envoyer le(s) lien(s) par e-mail**, **Exporter en Excel**, **Télécharger** et, pour une vidéo, **Télécharger l'audio seul** et **Télécharger les sous-titres** (grisé si le fichier est déjà là ou si jw.org n'en propose pas), même si la vidéo n'est pas sur votre ordinateur.
 
-**Faites un clic droit sur une ligne** pour ouvrir le menu. Si la ligne n'était pas sélectionnée, elle est d'abord sélectionnée seule. Le menu propose : **Ouvrir dans JW Library**, **Copier le lien JW Library**, **Ouvrir sur jw.org**, **Copier le(s) lien(s) jw.org**, **Envoyer le(s) lien(s) par e-mail**, **Exporter la sélection en Excel**, **Télécharger** et, pour une vidéo, **Télécharger l'audio seul** et **Télécharger les sous-titres** (grisé si le fichier est déjà là ou si jw.org n'en propose pas), même si la vidéo n'est pas sur votre ordinateur.
-
-Si la vidéo est présente sur votre ordinateur, il ajoute : **Générer les sous-titres** (grisé si la vidéo a déjà des sous-titres, sur jw.org ou sur le PC), **Ouvrir la vidéo**, **Ouvrir les sous-titres**, **Convertir les sous-titres…**, **Copier le fichier** (pour l'envoyer), **Afficher le fichier dans le dossier** et **Supprimer du dossier racine…**.
+Si la vidéo est présente sur votre ordinateur, il ajoute : **Générer les sous-titres** (grisé si la vidéo a déjà des sous-titres, sur jw.org ou sur le PC), **Ouvrir la vidéo**, **Ouvrir les sous-titres**, **Convertir les sous-titres…**, **Copier le fichier** (pour l'envoyer), **Afficher le fichier dans le dossier** et **Supprimer…**.
 
 ## 🎨 | Couleurs et colonnes
 
@@ -151,7 +143,7 @@ Une liste d'audios n'a pas les colonnes Audio, Sous-titres et Qualité.
 Le téléchargement se fait en quelques gestes.
 
 - **Cochez** les vidéos ou les audios voulus.
-- **Cliquez sur Télécharger la sélection** (**Ctrl+D**), le bouton bleu foncé en haut. Pour des lignes sélectionnées, utilisez **Télécharger** dans le clic droit.
+- **Cliquez sur Télécharger les fichiers cochés** (**Ctrl+D**), le bouton bleu foncé en haut. Pour un seul fichier, ou les fichiers cochés d'une liste, utilisez le clic droit.
 - **Vérifiez** la fenêtre de confirmation : elle donne le nombre de fichiers, la taille totale, l'espace libre et ce qu'il restera sur le disque.
 - **Confirmez**.
 
@@ -244,7 +236,7 @@ Un lien qui contient « wtlocale » change aussi la langue.
 
 ### Copier ou ouvrir des liens
 
-- **Copier les liens jw.org** (**Ctrl+C**) copie les liens des lignes sélectionnées.
+- **Copier les liens jw.org** (**Ctrl+C**) copie le lien de la ligne surlignée, ou ceux des fichiers cochés si elle en fait partie.
 - **Ouvrir sur jw.org** ouvre la page de la vidéo.
 - **Ouvrir dans JW Library** ouvre la vidéo dans l'application JW Library.
 - **Envoyer le(s) lien(s) par e-mail** est dans le menu du clic droit.
@@ -276,12 +268,14 @@ Vous pouvez télécharger toutes les vidéos de jw.org et les garder sur un disq
 
 Cela fait 3 297 vidéos sans audiodescription, 4 077 avec. Toutes les vidéos n'existent pas en 1080p : la qualité juste en dessous est alors comptée. C'est pourquoi le total est proche de celui du 720p.
 
+Les **audios** en français demandent en plus environ **30 Go** (mesuré le 30/12/2026) : Musique 4,2 Go, Autres audios 5,8 Go, Bible 2,9 Go, Livres 5,9 Go et Revues 11,5 Go. Toutes les vidéos en 720p avec les audios font environ 330 Go, 402 Go avec l'audiodescription.
+
 **Prévoyez un disque de 500 Go** par langue : de nouvelles vidéos paraissent régulièrement.
 
 ### Comment faire ?
 
 1. Cliquez sur **Tout cocher**, au-dessus des catégories. Les audios ne sont pris que si **Paramètres › Téléchargement › Inclure l'audio dans « Tout cocher »** est activé.
-2. Cliquez sur **Télécharger la sélection** (**Ctrl+D**). La taille et la place libre sont affichées avant de commencer. Vous pouvez arrêter et reprendre plus tard.
+2. Cliquez sur **Télécharger les fichiers cochés** (**Ctrl+D**). La taille et la place libre sont affichées avant de commencer. Vous pouvez arrêter et reprendre plus tard.
 
 ## 📂 | Analyser le dossier racine
 
@@ -389,7 +383,7 @@ Les sous-titres peuvent être téléchargés dans un fichier séparé.
 
 - Vidéo marquée « Disponibles » : **clic droit › Télécharger les sous-titres**. La fenêtre propose le fichier de sous-titres, le document Word ou les deux. Ils portent le nom de la vidéo ; la vidéo elle-même n'est pas téléchargée (voir « Les sous-titres seuls » dans « Télécharger »).
 - Cela marche même si **Sous-titres dans un fichier séparé** est désactivé, et ce réglage ne change pas.
-- Vous pouvez sélectionner plusieurs vidéos à la fois.
+- Vous pouvez cocher plusieurs vidéos à la fois.
 
 ### Ouvrir et convertir
 
@@ -413,10 +407,10 @@ Certaines vidéos n'ont aucun sous-titre sur jw.org. L'application peut les cré
 
 ### Créer les sous-titres
 
-- **Sélectionnez** une ou plusieurs vidéos téléchargées qui n'ont aucun sous-titre.
+- **Cliquez sur une vidéo** téléchargée sans sous-titres, ou cochez-en plusieurs, puis faites un clic droit.
 - **Faites un clic droit › Générer les sous-titres**.
 - L'entrée est **grisée** si la vidéo n'est pas téléchargée, ou si elle a déjà des sous-titres (sur jw.org ou sur le PC). Une bulle explique pourquoi.
-- Vous pouvez sélectionner plusieurs vidéos à la fois : seules celles sans sous-titres sont traitées.
+- Avec plusieurs vidéos cochées, seules celles sans sous-titres sont traitées.
 - Un fichier **.srt** est créé à côté de la vidéo, **avec le même nom**. Il suit la vidéo comme les autres sous-titres.
 - Dans la colonne **Sous-titres**, la vidéo affiche « **Générés** » en **violet**. **Cliquez dessus** pour ouvrir le fichier.
 
@@ -469,7 +463,7 @@ Dans **Paramètres › Whisper**, la liste **Mots à privilégier** donne à Whi
 
 ## 🗑 | Supprimer des fichiers
 
-**Sélectionnez** les lignes, puis appuyez sur **Suppr**. Vous pouvez aussi utiliser le clic droit : **Supprimer du dossier racine…**.
+**Cliquez sur un fichier** (ou cochez-en plusieurs), puis appuyez sur **Suppr**. Vous pouvez aussi utiliser le clic droit : **Supprimer…**.
 
 Une fenêtre vous demande comment faire.
 
@@ -500,7 +494,7 @@ Pour le PDF, vous choisissez aussi son contenu : titre, date, dossier racine, r�
 
 Le fichier Excel donne pour chaque ligne : le titre, l'**orateur** (lu au début du titre quand il est écrit « Prénom Nom : … » ; la case reste vide en cas de doute), **Script** (Oui si jw.org propose des sous-titres), le **lien jw.org** à cliquer, la durée, la taille, la date, l'état, les sous-titres, la catégorie, le nom du fichier et le lien de téléchargement.
 
-Pour n'exporter que quelques lignes : sélectionnez-les, puis **clic droit › Exporter la sélection en Excel**. Le fichier est créé dans le dossier des exports et s'ouvre.
+Pour n'exporter que quelques lignes : cochez-les, puis, sur l'une d'elles, **clic droit › Les N cochés › Exporter en Excel**. Le fichier est créé dans le dossier des exports et s'ouvre.
 
 ## ⚙ | Paramètres
 
@@ -553,12 +547,12 @@ Voici la liste complète.
 - **Ctrl+Q** : quitter.
 - **Ctrl+F** : aller dans le champ Filtrer.
 - **Ctrl+Maj+F** : chercher partout.
-- **Ctrl+A** : sélectionner toutes les lignes.
+- **Ctrl+A** : cocher la liste affichée.
 - **Ctrl+Maj+A** : tout cocher.
 - **Ctrl+Maj+D** : tout décocher.
-- **Ctrl+Maj+S** : voir la sélection.
+- **Ctrl+Maj+S** : voir les fichiers cochés.
 - **Ctrl+C** : copier les liens jw.org.
-- **Ctrl+D** : télécharger la sélection.
+- **Ctrl+D** : télécharger les fichiers cochés.
 - **Ctrl+N** : nouveautés.
 - **Ctrl+K** : contrôler mes fichiers.
 - **Ctrl+R** : analyser le dossier racine.
@@ -566,7 +560,7 @@ Voici la liste complète.
 - **Ctrl+T** : convertir des sous-titres.
 - **Ctrl+J** : ouvrir la fenêtre Activité.
 - **F5** : relire le dossier.
-- **Espace** : cocher ou décocher les lignes sélectionnées.
+- **Espace** : cocher ou décocher la ligne surlignée.
 - **Entrée** : ouvrir la vidéo ou l'audio.
 - **Suppr** : supprimer.
 - **Échap** : fermer la fenêtre ouverte ; sans fenêtre, arrêter le travail en cours.

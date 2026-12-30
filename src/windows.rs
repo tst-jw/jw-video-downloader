@@ -1,6 +1,6 @@
 //! Le contenu des fenêtres : Activité, suppression, export, liens, questions, messages.
 //! Les Paramètres sont dans settings_window.rs.
-use crate::extras::{big, browse, cancel_button, close_button, danger, delete_help, fold, foot, link_kinds, matches, open, open_links_count, size_text, LinkKind};
+use crate::extras::{big, browse, cancel_button, close_button, danger, delete_help, fold, foot, link_kinds, open, open_links_count, size_text, LinkKind};
 use crate::i18n::{t, tf};
 use crate::icons::{Icon, Kind};
 use crate::panel::{self, card, card_with, hint, Look};
@@ -145,6 +145,7 @@ impl App {
         self.subtitle_windows(ctx);
         self.feedback_window(ctx);
         self.update_window(ctx);
+        self.which_window(ctx);
         self.many_window(ctx);
         self.journal_window(ctx);
         self.journal_convert_window(ctx);
@@ -375,8 +376,37 @@ impl App {
             tf(if forever { "Fichier supprimé : {0}" } else { "Fichier mis à la corbeille : {0}" }, &[&path.display()])
         } else { tf("Suppression impossible : {0}", &[&path.display()]) };
         self.note(self.status.clone());
+        self.untick_deleted();
         self.index = present::scan(&self.s.dossier);
         self.refresh();
+    }
+
+    /// Les lignes dont le fichier vient d'être supprimé sont décochées, pour ne pas être retéléchargées par mégarde.
+    fn untick_deleted(&mut self) {
+        for r in &mut self.rows { if r.found.as_deref().is_some_and(|p| !p.exists()) { r.checked = false; } }
+        self.keep_rows();
+    }
+
+    /// Touche Suppr sur une ligne cochée parmi d'autres : laquelle des deux suppressions ?
+    fn which_window(&mut self, ctx: &egui::Context) {
+        if !self.ui.which { return; }
+        let ticked = self.ticked();
+        let count = ticked.iter().filter(|&&i| self.rows[i].found.is_some()).count();
+        let Some(current) = self.selected().first().map(|&i| (self.rows[i].m.title.clone(), self.rows[i].m.is_audio())) else { self.ui.which = false; return };
+        let (mut one, mut all, mut no, mut open) = (false, false, false, true);
+        let look = Look { id: "which", icon: Icon::Bin, title: t("Supprimer des fichiers"), head: t("Que faut-il supprimer ?"), size: [760.0, 300.0], scroll: true };
+        panel::window(ctx, look, &mut open, |ui| panel::strong(ui, &current.0), |ui| {
+            ui.label(tf("La ligne surlignée est cochée, avec d'autres. Fichiers cochés présents sur le disque : {0}.", &[&count]));
+            hint(ui, t("La fenêtre suivante montre ce qui sera supprimé, avant de valider."));
+        }, |ui| {
+            no = cancel_button(ui);
+            all = theme::primary(ui, true, Icon::Bin, &tf("Les {0} fichiers cochés", &[&count])).clicked();
+            one = theme::primary(ui, true, Icon::Bin, t(if current.1 { "Cet audio seulement" } else { "Cette vidéo seulement" })).clicked();
+        });
+        if !(one || all || no || !open) { return; }
+        self.ui.which = false;
+        if one { self.ui.cmds.push(crate::commands::Cmd::DeleteSel); }
+        if all { self.ui.many_cmds.push(crate::commands::Cmd::DeleteSel); }
     }
 
     /// Sans bloquer l'application.
@@ -463,14 +493,6 @@ impl App {
     }
 
     fn many_window(&mut self, ctx: &egui::Context) {
-        if ctx.data(|d| d.get_temp::<bool>(actions::many_id())).is_some() {
-            ctx.data_mut(|d| d.remove::<bool>(actions::many_id()));
-            // Seulement les lignes cochées, affichées et présentes sur le disque.
-            let files: Vec<PathBuf> = self.rows.iter().filter(|r| r.checked && matches(&r.m.title, &self.ui.filter))
-                .filter_map(|r| r.found.clone()).collect();
-            if files.is_empty() { self.status = t("Aucun fichier coché n'est présent sur le disque.").into(); }
-            else { self.ui.many = Some((files, 0, true, false)); }
-        }
         let Some((files, mode, with_sound, with_docs)) = self.ui.many.as_mut() else { return };
         let (mut bin, mut forever, mut no, mut open_flag) = (false, false, false, true);
         let idle = self.busy.is_none();
@@ -523,6 +545,7 @@ impl App {
         let left = actions::delete(&files, mode != 2, mode != 2 && with_sound, mode != 1, mode != 2 && with_docs, forever, &self.s.dossier);
         self.status = if left == 0 { t("Fichiers supprimés.").into() } else { tf("{0} fichier(s) n'ont pas pu être supprimés.", &[&left]) };
         self.note(self.status.clone());
+        self.untick_deleted();
         self.reread();
     }
 

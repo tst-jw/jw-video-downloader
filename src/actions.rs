@@ -70,7 +70,6 @@ pub fn file_menu(ui: &mut egui::Ui, p: &Path) {
 
 /// Demande de suppression faite depuis un menu.
 pub fn delete_id() -> egui::Id { egui::Id::new("delete_request") }
-pub fn many_id() -> egui::Id { egui::Id::new("delete_many_request") }
 pub fn edit_id() -> egui::Id { egui::Id::new("edit_request") }
 pub fn convert_id() -> egui::Id { egui::Id::new("convert_request") }
 

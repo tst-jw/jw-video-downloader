@@ -28,7 +28,7 @@ App available in<br>
 Do you have a folder full of videos with unreadable names? The app recognises, renames and sorts them. It also downloads the ones you are missing.
 
 - 📁 **Organise**: recognises the videos you already have, renames them clearly and sorts them by category.
-- ⬇️ **Download**: all of jw.org or just your selection, in the language and quality you choose.
+- ⬇️ **Download**: all of jw.org or just what you tick, in the language and quality you choose.
 - 🔄 **Stay up to date**: flags new videos and those that changed on jw.org.
 - 💬 **Subtitle**: gets the subtitles and transcribes videos that have none, right on your computer.
 - 🎵 **Listen**: keeps the audio of videos as MP3 or M4A, and downloads jw.org audio, including music.
@@ -70,7 +70,7 @@ Nothing is renamed or moved without your approval.
 | 📝 **Transcript layouts** | Your Word scripts with a ready-made layout or your own. |
 | 🆕 **What's new** | Shows the videos and audio released or updated in the last day, 7, 15 or 30 days. |
 | 🔗 **Links and search** | Paste a jw.org link (video, category, article) or search the whole catalogue. |
-| 📄 **PDF and Excel export** | A list of your videos, in jw.org order. The Excel file includes the speaker, the script and the jw.org link, and can hold just your selection. |
+| 📄 **PDF and Excel export** | A list of your videos, in jw.org order. The Excel file includes the speaker, the script and the jw.org link, and can hold just the ticked files. |
 
 ## 🛟 Nothing happens without you
 
@@ -82,7 +82,7 @@ Nothing is renamed or moved without your approval.
 
 1. **Download** the file for your system from the [latest release](https://github.com/tst-jw/jw-video-downloader/releases/latest) ([which file?](#-install-and-open-the-app)). No installation: just run it.
 2. **Answer three questions** on first launch: the folder for your files, how to sort them, and the quality. Your choices are kept by later versions and can be changed in Settings.
-3. **Tick and download**: click a category on the left, tick, then “Download selection”.
+3. **Tick and download**: click a category on the left, tick, then “Download ticked files”.
 
 <p align="center"><img src="assets/animation-en.gif" width="700" alt="Animation: tick videos, download them, find them sorted in their folder"></p>
 
@@ -246,7 +246,7 @@ Start the same download again: it resumes where it stopped.
 <summary><b>Can I download everything at once?</b></summary>
 <br>
 
-Yes: “Select all”, then “Download selection”. Audio is only ticked with the rest if you turn that setting on.
+Yes: “Tick all”, then “Download ticked files”. Audio is only ticked with the rest if you turn that setting on.
 
 </details>
 

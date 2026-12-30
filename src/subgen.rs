@@ -52,7 +52,7 @@ impl App {
     pub(crate) fn start_subgen(&mut self, sel: Vec<usize>) {
         let videos: Vec<Job> = sel.iter().map(|&i| &self.rows[i]).filter(|r| eligible(r))
             .filter_map(|r| { let v = r.found.clone()?; Some(Job { title: r.m.title.clone(), srt: v.with_extension("srt"), video: v, own: false }) }).collect();
-        if videos.is_empty() { self.status = t("Aucune vidéo sélectionnée sans sous-titres.").into(); return; }
+        if videos.is_empty() { self.status = t("Aucune vidéo sans sous-titres parmi ces fichiers.").into(); return; }
         self.begin_activity("Whisper", &tf("Génération des sous-titres (Whisper) : {0} vidéo(s)", &[&videos.len()]));
         let model = whisper::model_key(&self.s.whisper_modele);
         let (words, lang, power) = (self.s.whisper_mots.clone(), whisper::language(&self.s.langue), self.s.whisper_puissance.clone());

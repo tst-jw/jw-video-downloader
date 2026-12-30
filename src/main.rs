@@ -87,7 +87,7 @@ enum Msg {
     Subgen(subgen::Event),
 }
 
-/// `checked` : case cochée (à télécharger) ; `selected` : ligne surlignée (les actions portent sur elle).
+/// `checked` : case cochée (à télécharger) ; `selected` : ligne courante, surlignée (les actions portent sur elle).
 /// `found` : le fichier présent (la vidéo, sinon son son) ; `sound` : le fichier son à part d'une vidéo.
 struct Row { m: Media, path: Vec<String>, checked: bool, selected: bool, found: Option<PathBuf>, sound: Option<PathBuf>, sub: Option<PathBuf>, subs: &'static str, size: u64 }
 
@@ -123,7 +123,7 @@ struct App {
     focused: bool,
     /// Dernier fichier annoncé dans le journal pendant un téléchargement.
     last_download: String,
-    /// Dernière ligne cliquée (Maj+clic sélectionne jusqu'à elle).
+    /// Dernière ligne cliquée (Maj+clic coche jusqu'à elle).
     anchor: Option<usize>,
     colors: HashMap<String, (treestate::State, usize, usize)>,
     /// Taille de chaque vidéo du catalogue, et si elle est déjà présente.

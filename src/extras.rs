@@ -93,6 +93,10 @@ pub struct Panels {
     pub(crate) page: u8, // onglet des Paramètres (voir TABS)
     pub(crate) manual: bool,
     pub(crate) submenu: u32,
+    /// Actions demandées pour les fichiers cochés de la liste (les autres : la ligne courante).
+    pub(crate) many_cmds: Vec<crate::commands::Cmd>,
+    /// Touche Suppr : demander s'il faut supprimer la ligne courante ou les fichiers cochés.
+    pub(crate) which: bool,
     pub(crate) about: bool,
     /// Suppression groupée : (vidéos, 0 tout / 1 vidéos / 2 sous-titres)
     pub(crate) many: Option<(Vec<PathBuf>, u8, bool, bool)>,
@@ -594,14 +598,14 @@ impl App {
         });
     }
 
-    /// « Exporter la sélection en Excel » : dans le dossier des exports, puis le fichier s'ouvre.
+    /// « Exporter en Excel » (clic droit) : dans le dossier des exports, puis le fichier s'ouvre.
     pub(crate) fn export_selection(&mut self, videos: Videos) {
         self.ui.doing("Export", t("Exporter une liste"));
         self.task(move |mut s, _, send| {
             s.export_format = "xlsx".into();
             let entries = export::from_media(&s, &videos, Filter::All);
             let result = if entries.is_empty() { Err(t("rien à exporter avec ces choix").into()) }
-                else { export::write(&entries, &s, t("fichiers sélectionnés"), &download::now()) };
+                else { export::write(&entries, &s, t("Fichiers de jw.org"), &download::now()) };
             match result {
                 Ok(path) => { open(&path); send(Msg::Exported(tf("Export terminé : {0} fichier(s). {1}", &[&entries.len(), &path.display()]))); }
                 Err(e) => send(Msg::Failed(tf("Export impossible : {0}", &[&e]))),
@@ -691,14 +695,13 @@ impl App {
             ui.separator();
             item(ui, Cmd::Quit, &sel, true, &mut out);
         });
-        ui.menu_button(t("Sélection"), |ui| {
+        ui.menu_button(t("Cocher"), |ui| {
             roomy(ui);
             item(ui, Cmd::CheckAll, &sel, true, &mut out);
             item(ui, Cmd::UncheckAll, &sel, true, &mut out);
             ui.separator();
             for c in [Cmd::CheckList, Cmd::UncheckList, Cmd::CheckMissing, Cmd::ShowSelection] { item(ui, c, &sel, true, &mut out); }
             ui.separator();
-            item(ui, Cmd::SelectRows, &sel, true, &mut out);
             item(ui, Cmd::FocusFilter, &sel, true, &mut out);
         });
         ui.menu_button(t("Outils"), |ui| {
@@ -779,7 +782,7 @@ impl App {
     pub(crate) fn filter_bar(&mut self, ui: &mut egui::Ui) {
         let (checked, _, picks) = self.checked;
         ui.horizontal(|ui| {
-            let text = if checked > 0 { format!("{} ({checked})", t("Voir la sélection")) } else { t("Voir la sélection").to_string() };
+            let text = if checked > 0 { format!("{} ({checked})", t("Voir les fichiers cochés")) } else { t("Voir les fichiers cochés").to_string() };
             if theme::small_button(ui, checked > 0 || picks > 0, Icon::Eye, &text)
                 .on_hover_text(tf("Afficher tous les fichiers cochés, de toutes les catégories ({0}).", &[&crate::keys::text(&crate::keys::SHOW_SELECTION)]))
                 .on_disabled_hover_text(t("Aucun fichier coché.")).clicked() { self.ui.cmds.push(crate::commands::Cmd::ShowSelection); }
