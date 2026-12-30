@@ -209,6 +209,14 @@ No. The app connects to jw.org for the catalogue and files, to GitHub for update
 </details>
 
 <details>
+<summary><b>Where is the program, and how do I create a shortcut?</b></summary>
+<br>
+
+There is nothing to install: the program stays where you put it, often in Downloads. In the app, **Settings › General** shows its location, and the **Create a Desktop shortcut** button puts an icon there to double-click.
+
+</details>
+
+<details>
 <summary><b>Is there a phone version?</b></summary>
 <br>
 

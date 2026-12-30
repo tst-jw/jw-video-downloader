@@ -29,6 +29,12 @@ Disque débranché, dossier renommé : l'application le signale au démarrage. C
 
 Appuyez sur **F1** pour rouvrir ce guide.
 
+### Où est le programme et comment créer un raccourci ?
+
+L'application n'a pas d'installation : le programme reste là où vous l'avez mis, souvent dans **Téléchargements**. Son emplacement est écrit dans **Paramètres › Général**, carte **Le programme**.
+
+Le bouton **Créer un raccourci sur le Bureau**, sur la même carte, pose une icône sur votre Bureau : un double-clic suffit ensuite. Si vous déplacez le programme, créez le raccourci à nouveau. Sous Linux, votre bureau peut demander d'autoriser le lancement (clic droit sur l'icône).
+
 ## 🖱 | L'écran principal
 
 L'écran principal est découpé en **10 zones, nommées par une lettre**. Quand vous parlez d'un endroit (pour signaler un problème ou demander un changement), utilisez cette lettre : par exemple « zone D » ou « le clic droit de la zone I ».
@@ -205,6 +211,8 @@ Sous le dossier de chaque langue, les vidéos vont dans **Vidéo** (« Video » 
 
 Vos vidéos d'une version précédente sont à l'ancien endroit. Au premier lancement, une fenêtre propose **Analyser maintenant** ou **Plus tard**. L'analyse propose de les déplacer, avec leurs sous-titres : **rien ne bouge sans votre accord**, et rien n'est retéléchargé. Si vous refusez, elles restent à leur place et sont toujours reconnues ; chaque analyse peut le proposer à nouveau. Si vous avez gardé le dossier de JW Library, rien n'est déplacé.
 
+Les dossiers « à part » (« _Doublons », « _Retirées de jw.org », « _Remplacées », « _Hors catalogue », « _Non reconnues », « _Restaurés après suppression ») sont dans **Vidéo** et dans **Audio**, selon le fichier. Le son tiré d'une vidéo reste à côté d'elle. S'ils sont encore à leur ancien emplacement, l'analyse propose de les déplacer.
+
 ## 🌐 | Chercher, filtrer, liens jw.org
 
 ### Filtrer
@@ -277,7 +285,8 @@ L'application reconnaît chaque fichier d'abord par son nom d'origine, puis par 
 - **Mettre les vidéos retirées** de jw.org dans « _Retirées de jw.org ».
 - **Traiter les vidéos non reconnues**.
 - **Ranger dans « _Hors catalogue »** les vidéos publiées sur jw.org mais absentes des catégories (par exemple une aide du site).
-- **Renommer les vidéos « à part »** : les fichiers de « _Remplacées », « _Retirées de jw.org », « _Doublons » et « _Non reconnues » reçoivent le même nom que les autres, « Titre (code) », et restent dans leur dossier. Ceux de « _Hors catalogue » sont analysés comme les autres vidéos. Aucune de ces vidéos ne compte comme déjà téléchargée.
+- **Retirer les anciens audios de jw.org** : un audio que jw.org n'a plus, reconnu à son nom d'origine ou à la mémoire de l'application, peut aller dans « _Retirées de jw.org ». En cas de doute, il reste à sa place et il est seulement montré dans « Non reconnues » ; votre musique personnelle n'est jamais déplacée.
+- **Renommer les fichiers « à part »** : les fichiers de « _Remplacées », « _Retirées de jw.org », « _Doublons » et « _Non reconnues » reçoivent le même nom que les autres, « Titre (code) ». Ceux de « _Hors catalogue » sont analysés comme les autres vidéos. Aucune de ces vidéos ne compte comme déjà téléchargée.
 
 Les propositions sont groupées en cartes : la case d'une carte coche ou décoche tout le groupe. Dans le panneau bleu, cliquez sur un type (Renommer, Déplacer…) pour ne voir que celui-là.
 
@@ -302,7 +311,7 @@ Quand vous acceptez une mise à jour, l'ancienne version va dans « _Remplacées
 
 ## 🗂 | Les fichiers à part
 
-La partie **Fichiers à part**, sous les catégories, n'apparaît que s'il y a quelque chose à signaler. Un clic sur un groupe affiche ses fichiers à droite.
+La partie **Fichiers à part**, sous les catégories, n'apparaît que s'il y a quelque chose à signaler. Chaque groupe indique ses nombres, par exemple « 12 vidéos, 3 audios ». Un clic sur un groupe affiche ses fichiers à droite.
 
 ### Rangées dans un dossier à part
 
@@ -310,7 +319,7 @@ La partie **Fichiers à part**, sous les catégories, n'apparaît que s'il y a q
 - **Anciennes versions (remplacées)** : votre ancien fichier, gardé après le téléchargement d'une version plus récente.
 - **Hors catalogue** : publiée sur jw.org, mais dans aucune catégorie.
 - **Doublons** : la même vidéo, dans la même qualité, en plus d'un exemplaire.
-- **Non reconnues** : aucune vidéo de jw.org ne correspond à ce fichier.
+- **Non reconnues** : aucun fichier de jw.org ne correspond. Après une analyse, les sons non reconnus sont aussi montrés ici, sans être déplacés.
 
 ### Signalées après une analyse ou un contrôle
 
@@ -321,7 +330,7 @@ La partie **Fichiers à part**, sous les catégories, n'apparaît que s'il y a q
 
 ### La liste et ses colonnes
 
-Pour chaque vidéo, les colonnes **Durée**, **Qualité**, **Taille**, **Modifiée le**, **Créée le** et **Album** sont lues dans les propriétés du fichier, comme dans « Détails » de Windows. Les deux dates sont celles du fichier sur votre disque : la date de création est celle où il est arrivé sur votre ordinateur, la date de modification est souvent bien plus ancienne. Cliquez sur le titre d'une colonne pour trier. **Cliquez sur Retour à la liste** pour revenir. Le bord de cette partie se fait glisser pour l'agrandir.
+La colonne **Type** dit s'il s'agit d'une vidéo ou d'un audio. Pour chaque fichier, les colonnes **Durée**, **Qualité**, **Taille**, **Modifiée le**, **Créée le** et **Album** sont lues dans les propriétés du fichier, comme dans « Détails » de Windows. Les deux dates sont celles du fichier sur votre disque : la date de création est celle où il est arrivé sur votre ordinateur, la date de modification est souvent bien plus ancienne. Cliquez sur le titre d'une colonne pour trier. **Cliquez sur Retour à la liste** pour revenir. Le bord de cette partie se fait glisser pour l'agrandir.
 
 ## 📘 | Avec JW Library
 

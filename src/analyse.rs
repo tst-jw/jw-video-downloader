@@ -10,15 +10,31 @@ use std::{
     sync::atomic::{AtomicBool, Ordering},
 };
 
-const DUPLICATES: &str = "_Doublons";
+pub const DUPLICATES: &str = "_Doublons";
 /// Ce qui suit une vidéo quand elle est déplacée ou renommée : ses sous-titres et son son.
 const FOLLOWERS: [&str; 4] = ["srt", "vtt", "mp3", "m4a"];
 pub const RETIRED: &str = "_Retirées de jw.org";
-const UNKNOWN: &str = "_Non reconnues";
+pub const UNKNOWN: &str = "_Non reconnues";
 /// Vidéos publiées sur jw.org mais absentes des catégories (ex. aide du site).
 pub const OFF_CATALOG: &str = "_Hors catalogue";
 pub const RESTORED: &str = "_Restaurés après suppression";
 pub const REPLACED: &str = "_Remplacées";
+/// Les dossiers de la langue qui séparent les vidéos et les audios ; les dossiers « _ » sont dedans.
+const KINDS: [&str; 3] = ["Vidéo", "Video", "Audio"];
+
+/// « Vidéo » ou « Audio » pour un fichier à part, dans ce dossier de langue. Le son d'une vidéo va avec les vidéos.
+pub fn kind_in(lang: &Path, file: &Path) -> &'static str {
+    let stem = file.file_stem().unwrap_or_default().to_string_lossy();
+    if sound::is_sound(file) && codes(&stem).is_empty() { "Audio" }
+    else if lang.join("Video").is_dir() { "Video" }
+    else if lang.join("Vidéo").is_dir() || lang.file_name().is_some_and(|x| x == "Français") { "Vidéo" }
+    else { "Video" }
+}
+
+/// Chemin sans son premier dossier « Vidéo » ou « Audio ».
+pub fn without_kind(rel: &Path) -> &Path {
+    KINDS.iter().find_map(|k| rel.strip_prefix(k).ok()).unwrap_or(rel)
+}
 
 pub struct Proposal {
     pub kind: &'static str,
@@ -100,7 +116,9 @@ fn walk(dir: &Path, root: &Path, wanted: &[&str], videos: &mut Vec<(PathBuf, u64
         if p.is_dir() {
             // « _Retirées » existe aussi dans chaque dossier de langue.
             let special = (dir == root && [DUPLICATES, RETIRED, UNKNOWN, REPLACED, RESTORED].iter().any(|s| e.file_name() == *s))
-                || (dir.parent() == Some(root) && (e.file_name() == RETIRED || e.file_name() == REPLACED || e.file_name() == RESTORED));
+                || (dir.parent() == Some(root) && (e.file_name() == RETIRED || e.file_name() == REPLACED || e.file_name() == RESTORED))
+                || (dir.file_name().is_some_and(|n| KINDS.iter().any(|k| n == *k)) && (dir.parent() == Some(root) || dir.parent().and_then(Path::parent) == Some(root))
+                    && [DUPLICATES, RETIRED, UNKNOWN, REPLACED, RESTORED].iter().any(|s| e.file_name() == *s));
             if !special { walk(&p, root, wanted, videos, parts); }
             continue;
         }
@@ -129,8 +147,18 @@ fn lone_sounds(root: &Path) -> Vec<(PathBuf, u64)> {
     v
 }
 
-/// Tous les fichiers son seuls du dossier.
-pub fn sounds(root: &Path) -> Vec<(PathBuf, u64)> { lone_sounds(root) }
+/// Tous les fichiers son seuls du dossier, ceux des dossiers « à part » compris.
+pub fn sounds(root: &Path) -> Vec<PathBuf> {
+    let aside = [REPLACED, RETIRED, DUPLICATES, UNKNOWN, RESTORED].iter().flat_map(|name| lang_dirs(root, name)).flat_map(|d| aside_files(&d));
+    lone_sounds(root).into_iter().map(|x| x.0).chain(aside.filter(|p| sound::is_sound(p))).collect()
+}
+
+/// Les fichiers d'un dossier « à part » : les vidéos, et les sons qui n'accompagnent pas une vidéo.
+pub fn aside_files(dir: &Path) -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = videos(dir).0.into_iter().chain(lone_sounds(dir)).map(|x| x.0).collect();
+    v.sort();
+    v
+}
 
 /// Les audios de jw.org présents dans le dossier (partie « Audio »), reconnus à leur nom.
 pub fn audio_files(root: &Path, c: &Catalog) -> Vec<(PathBuf, u64)> {
@@ -148,7 +176,7 @@ pub fn audio_code(file: &Path) -> Vec<String> {
 
 /// Les fichiers son seuls à ranger : le son d'une vidéo sous « Vidéo », un audio de jw.org sous « Audio ».
 /// Les autres fichiers son (musique personnelle…) ne sont jamais touchés.
-fn sound_rows(rows: &mut Vec<Proposal>, s: &Settings, c: &Catalog, root: &Path, targets: &mut HashSet<String>) {
+fn sound_rows(rows: &mut Vec<Proposal>, s: &Settings, c: &Catalog, root: &Path, targets: &mut HashSet<String>) -> Result<(), String> {
     let mut videos: HashMap<String, &str> = HashMap::new();
     let mut audios: HashMap<String, (&str, &VFile)> = HashMap::new();
     for (key, m) in &c.media {
@@ -157,17 +185,32 @@ fn sound_rows(rows: &mut Vec<Proposal>, s: &Settings, c: &Catalog, root: &Path, 
             if m.is_audio() { audios.insert(code, (key, f)); } else { videos.insert(present::without_quality(&code).to_string(), key); }
         }
     }
+    let memory = catalog::memory(&s.langue);
+    // Les publications audio de jw.org (« osg », « sjjm »…), d'après le catalogue et la mémoire de l'outil.
+    let publications: HashSet<String> = audios.keys().chain(memory.keys()).filter_map(|x| audio_name(x, &s.langue)).map(|x| x.0).collect();
     for (file, size) in lone_sounds(root) {
         let stem = file.file_stem().unwrap_or_default().to_string_lossy().to_lowercase();
         if other_language(&stem, s).is_some() { continue; }
         let original = file.file_name().unwrap_or_default().to_string_lossy().into_owned();
         let (key, name) = if codes(&stem).is_empty() {
-            let Some((key, f)) = audio_code(&file).iter().find_map(|k| audios.get(k)).copied() else { continue };
+            let Some((key, f)) = audio_code(&file).iter().find_map(|k| audios.get(k)).copied() else {
+                rows.push(old_audio(file, s, root, &memory, &publications)?);
+                continue;
+            };
             // Taille différente : fichier incomplet ou mis à jour, signalé par le contrôle.
             if f.filesize > 0 && f.filesize != size { continue; }
             (key, names::target_name(&c.media[key], f, &s.regles))
         } else {
-            let Some(key) = codes(&stem).iter().find_map(|x| videos.get(present::without_quality(&x.to_lowercase()))) else { continue };
+            let Some(key) = codes(&stem).iter().find_map(|x| videos.get(present::without_quality(&x.to_lowercase()))) else {
+                // Le son d'une vidéo que jw.org n'a plus : à ranger avec les vidéos retirées.
+                let code = codes(&stem)[0].to_string();
+                if let Some((lang, key)) = key_from_code(&code) {
+                    if lang == s.langue.to_uppercase() && api::media_item(&s.langue, &key)?.is_none() {
+                        rows.push(retired_sound(file, s, root, &memory, &code));
+                    }
+                }
+                continue;
+            };
             (*key, original.clone())
         };
         let m = &c.media[key];
@@ -184,12 +227,63 @@ fn sound_rows(rows: &mut Vec<Proposal>, s: &Settings, c: &Catalog, root: &Path, 
         if conflict { why.push_str(t(" Un autre fichier porte déjà ce nom : rien n'est fait.")); }
         rows.push(Proposal { kind, src: file, dest, actionable: !conflict, checked: !conflict, why, job: None, orphan: None });
     }
+    Ok(())
 }
 
-/// Dossiers « _ » d'un nom donné : l'ancien, à la racine, et un par dossier de langue.
+/// (publication, piste) d'un nom d'origine d'audio : « osg_F_001 » -> (« osg », 1). Seulement dans la langue choisie.
+fn audio_name(code: &str, lang: &str) -> Option<(String, u32)> {
+    let low = code.to_lowercase();
+    let (publication, rest) = low.split_once(&format!("_{}_", lang.to_lowercase()))?;
+    let mut parts = rest.split('_');
+    let numbers: Vec<u32> = parts.by_ref().map(|x| x.parse().ok()).collect::<Option<_>>()?;
+    let valid = !publication.is_empty() && publication.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') && (1..=2).contains(&numbers.len());
+    valid.then(|| (publication.to_string(), numbers[numbers.len() - 1]))
+}
+
+/// Ligne « Retirée de jw.org » d'un son, rangée proposée sous son titre si la mémoire de l'outil le connaît.
+fn retired_sound(file: PathBuf, s: &Settings, root: &Path, memory: &HashMap<String, catalog::Seen>, code: &str) -> Proposal {
+    let ext = file.extension().unwrap_or_default().to_string_lossy().into_owned();
+    let dest = match memory.get(&code.to_lowercase()) {
+        Some(m) => {
+            let parts: Vec<String> = m.path.split(", ").map(String::from).collect();
+            orphan_dest(root, RETIRED, &names::target_dir(&parts, s, &m.date), &m.title, code, &ext, s)
+        }
+        None => {
+            let rel = without_language(&file, root, s);
+            s.lang_root().join(kind_in(&s.lang_root(), &file)).join(RETIRED).join(without_kind(&rel))
+        }
+    };
+    Proposal { kind: "Retirée de jw.org", src: file, dest, actionable: true, checked: true,
+        why: t("Son nom d'origine ne correspond plus à aucun fichier de jw.org.").into(), job: None, orphan: Some((RETIRED, code.to_string())) }
+}
+
+/// Un son absent du catalogue : retiré de jw.org si c'est sûr (nom d'origine ou mémoire de l'outil) ;
+/// sinon il reste à sa place et il est seulement signalé.
+fn old_audio(file: PathBuf, s: &Settings, root: &Path, memory: &HashMap<String, catalog::Seen>, publications: &HashSet<String>) -> Result<Proposal, String> {
+    let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+    for code in audio_code(&file) {
+        let name = audio_name(&code, &s.langue);
+        let key = match (memory.get(&code), &name) {
+            (Some(seen), _) => seen.key.clone(),
+            (None, Some((publication, track))) if publications.contains(publication) => format!("pub-{publication}_{track}_AUDIO"),
+            _ => continue,
+        };
+        // Toujours publié (hors des catégories) : on n'y touche pas.
+        if api::media_item(&s.langue, &key)?.is_some() { break; }
+        // Le nom d'origine avec ses majuscules, tel qu'il est écrit dans le nom du fichier.
+        let original = stem.to_lowercase().find(&code).and_then(|i| stem.get(i..i + code.len())).map_or(code.clone(), String::from);
+        return Ok(retired_sound(file, s, root, memory, &original));
+    }
+    Ok(Proposal::info("Non reconnue", file, t("Son non reconnu comme venant de jw.org : il reste à sa place.").into()))
+}
+
+/// Dossiers « _ » d'un nom donné : ceux de « Vidéo » et d'« Audio » dans chaque langue, et les anciens
+/// (à la racine, ou directement dans le dossier de la langue).
 pub fn lang_dirs(root: &Path, name: &str) -> Vec<PathBuf> {
     let mut out = vec![root.join(name)];
-    if let Ok(rd) = fs::read_dir(root) { out.extend(rd.flatten().map(|e| e.path().join(name)).filter(|p| p.is_dir())); }
+    for d in fs::read_dir(root).into_iter().flatten().flatten().map(|e| e.path()) {
+        out.extend(std::iter::once(d.join(name)).chain(KINDS.iter().map(|k| d.join(k).join(name))).filter(|p| p.is_dir()));
+    }
     out
 }
 
@@ -288,8 +382,8 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
                 };
                 // Retirée : titre et sous-dossier retrouvés dans la mémoire de l'outil.
                 let code = codes.first().map(|x| x.to_string()).unwrap_or_default();
-                let base = if retired { s.lang_root() } else { root.clone() };
-                let mut dest = base.join(folder).join(without_language(&file, &root, s));
+                let rel = without_language(&file, &root, s);
+                let mut dest = s.lang_root().join(kind_in(&s.lang_root(), &file)).join(folder).join(without_kind(&rel));
                 if let Some(m) = memory.get(&code.to_lowercase()) {
                     let parts: Vec<String> = m.path.split(", ").map(String::from).collect();
                     let ext = file.extension().unwrap_or_default().to_string_lossy().into_owned();
@@ -311,7 +405,7 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
         let id = format!("{key}|{}", catalog::orig_code(&f.url));
         let base = file.file_name().unwrap_or_default().to_owned();
         if let Some(first) = keeper.get(&id) {
-            rows.push(Proposal { kind: "Doublon", dest: root.join(DUPLICATES).join(&base), src: file, actionable: true, checked: true,
+            rows.push(Proposal { kind: "Doublon", dest: s.lang_root().join(kind_in(&s.lang_root(), &file)).join(DUPLICATES).join(&base), src: file, actionable: true, checked: true,
                 why: tf("Même contenu et même qualité que « {0} » (reconnu par {1}).", &[&first.display(), &t(how)]), job: None, orphan: None });
             continue;
         }
@@ -320,7 +414,7 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
         let dirs: Vec<PathBuf> = c.home(&key).iter().map(|p| s.lang_root().join(kind_dir).join(names::target_dir(p, s, &c.media[&key].published))).collect();
         let current = file.parent().unwrap_or(&root).to_path_buf();
         // Hors catégories : rangée dans « _Hors catalogue », dans le dossier de sa langue.
-        let dir = if dirs.contains(&current) { current.clone() } else { dirs.first().cloned().unwrap_or_else(|| s.lang_root().join(OFF_CATALOG)) };
+        let dir = if dirs.contains(&current) { current.clone() } else { dirs.first().cloned().unwrap_or_else(|| s.lang_root().join(kind_dir).join(OFF_CATALOG)) };
         let dest = dir.join(name_of(&key, &f));
         let low = dest.to_string_lossy().to_lowercase();
         if dest == file { ok += 1; targets.insert(low); subtitle_row(&mut rows, s, &c.media[&key].title, &f, &file, &dest); continue; }
@@ -334,68 +428,69 @@ pub fn analyse(s: &Settings, cancel: &AtomicBool, status: &dyn Fn(String)) -> Re
         rows.push(Proposal { kind, src: file.clone(), dest: dest.clone(), actionable: !conflict, checked: !conflict, why, job: None, orphan: None });
         subtitle_row(&mut rows, s, &c.media[&key].title, &f, &file, if conflict { &file } else { &dest });
     }
-    sound_rows(&mut rows, s, &c, &root, &mut targets);
-    // Vidéos « à part » : « _Remplacées » et « _Retirées de jw.org » (un dossier par langue), « _Doublons » et
-    // « _Non reconnues » (à la racine). « _Hors catalogue » est analysé avec les autres vidéos, plus haut.
-    // Même nom que les vidéos de jw.org, « Titre (nom d'origine) » ; la date et le numéro restent à la fin.
-    let mut aside: Vec<(&str, PathBuf)> = Vec::new();
-    for special in [REPLACED, RETIRED] { aside.extend(lang_dirs(&root, special).into_iter().skip(1).map(|d| (special, d))); }
-    for special in [DUPLICATES, UNKNOWN] { aside.push((special, root.join(special))); }
+    sound_rows(&mut rows, s, &c, &root, &mut targets)?;
+    // Fichiers « à part » : vidéos et audios, dans « Vidéo » et « Audio » de leur langue. Ceux des anciens
+    // emplacements sont proposés au déplacement. « _Hors catalogue » est analysé avec les autres, plus haut.
+    // Même nom que ceux de jw.org, « Titre (nom d'origine) » ; la date et le numéro restent à la fin.
     let mut aside_total = 0;
-    for (special, dir) in aside {
-        for (file, _) in self::videos(&dir).0 {
-            if cancel.load(Ordering::Relaxed) { return Err(t("interrompu").into()); }
-            aside_total += 1;
-            let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-            let (stem, number) = split_number(&stem);
-            let (base, date) = split_date(stem);
-            // Le nom d'origine garde ses majuscules ; les recherches se font en minuscules.
-            let code = codes(base).first().map(|x| x.to_string());
-            let low = code.as_ref().map(|x| x.to_lowercase());
-            let (title, how): (String, &str) = if let Some((key, f)) = low.as_ref().and_then(|x| by_code.get(x)) {
-                (names::target_name(&c.media[key], f, &s.regles).rsplit_once('.').map_or(String::new(), |x| x.0.to_string()), "le catalogue de jw.org")
-            } else if let Some(m) = low.as_ref().and_then(|x| memory.get(x)) {
-                (format!("{} ({})", names::safe_name(&m.title, &s.regles), code.clone().unwrap_or_default()), "la mémoire de l'outil")
-            } else if let Some(title) = crate::meta::title(&file).map(|x| names::safe_name(&x, &s.regles)).filter(|x| !x.is_empty()) {
-                (match &code { Some(cd) => format!("{title} ({cd})"), None => title }, "le titre inscrit dans les propriétés du fichier")
-            } else { ok += 1; continue };
-            if title.is_empty() { ok += 1; continue; }
-            let date = date.map(String::from).or_else(|| if special == REPLACED { download::modified(&file) } else { None });
-            let ext = file.extension().unwrap_or_default().to_string_lossy().into_owned();
-            let mut name = title;
-            if let Some(d) = &date { name.push_str(&format!(" ({d})")); }
-            if let Some(n) = number { name.push_str(&format!(" ({n})")); }
-            let dest = file.with_file_name(format!("{name}.{ext}"));
-            let low = dest.to_string_lossy().to_lowercase();
-            // Déjà bien nommée (les majuscules seules ne comptent pas) : rien à proposer.
-            if low == file.to_string_lossy().to_lowercase() { ok += 1; continue; }
-            let conflict = dest.exists() || !targets.insert(low);
-            let mut why = tf("Fichier à part (« {0} ») : nom d'après {1}.", &[&special, &t(how)]);
-            if conflict { why.push_str(t(" Un autre fichier porte déjà ce nom : rien n'est fait.")); }
-            // Une vidéo non reconnue nommée d'après ses seules propriétés : à vous de décider.
-            let checked = !conflict && !(special == UNKNOWN && how == "le titre inscrit dans les propriétés du fichier");
-            rows.push(Proposal { kind: if conflict { "Conflit" } else { "Renommer" }, src: file, dest, actionable: !conflict, checked, why, job: None, orphan: None });
+    for special in [REPLACED, RETIRED, DUPLICATES, UNKNOWN, RESTORED] {
+        for dir in lang_dirs(&root, special) {
+            for file in aside_files(&dir) {
+                if cancel.load(Ordering::Relaxed) { return Err(t("interrompu").into()); }
+                aside_total += 1;
+                let full = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
+                let (stem, number) = split_number(&full);
+                let (base, date) = split_date(stem);
+                // Le nom d'origine garde ses majuscules ; les recherches se font en minuscules.
+                let code = codes(base).first().map(|x| x.to_string());
+                let lows: Vec<String> = match &code { Some(x) => vec![x.to_lowercase()], None if sound::is_sound(&file) => audio_code(&file), None => Vec::new() };
+                let found = if special == RESTORED { None }
+                    else if let Some((key, f)) = lows.iter().find_map(|x| by_code.get(x)) {
+                        Some((names::target_name(&c.media[key], f, &s.regles).rsplit_once('.').map_or(String::new(), |x| x.0.to_string()), "le catalogue de jw.org"))
+                    } else if let Some((x, m)) = lows.iter().find_map(|x| memory.get(x).map(|m| (x, m))) {
+                        Some((format!("{} ({})", names::safe_name(&m.title, &s.regles), code.clone().unwrap_or_else(|| x.clone())), "la mémoire de l'outil"))
+                    } else {
+                        crate::meta::title(&file).map(|x| names::safe_name(&x, &s.regles)).filter(|x| !x.is_empty())
+                            .map(|title| (match &code { Some(cd) => format!("{title} ({cd})"), None => title }, "le titre inscrit dans les propriétés du fichier"))
+                    }.filter(|x| !x.0.is_empty());
+                let ext = file.extension().unwrap_or_default().to_string_lossy().into_owned();
+                // Les remplacées portent leur date de modification à la fin du nom.
+                let date = date.map(String::from).or_else(|| if special == REPLACED { download::modified(&file) } else { None });
+                let how = found.as_ref().map(|x| x.1);
+                let mut name = found.map_or_else(|| base.to_string(), |x| x.0);
+                if let Some(d) = &date { name.push_str(&format!(" ({d})")); }
+                if let Some(n) = number { name.push_str(&format!(" ({n})")); }
+                // Déjà bien nommé (les majuscules seules ne comptent pas) : le nom ne change pas.
+                let renamed = name.to_lowercase() != full.to_lowercase();
+                let name = if renamed { format!("{name}.{ext}") } else { format!("{full}.{ext}") };
+                // Le dossier de la langue : celui où il est déjà ; à la racine, celui du nom d'origine.
+                let lang = if dir == root.join(special) { root.join(s.lang_dir(&other_language(&full, s).unwrap_or_else(|| s.langue.clone()))) }
+                    else { root.join(dir.strip_prefix(&root).ok().and_then(|d| d.iter().next()).unwrap_or_default()) };
+                let inside = file.parent().and_then(|p| p.strip_prefix(&dir).ok()).unwrap_or(Path::new(""));
+                let target = lang.join(kind_in(&lang, &file)).join(special).join(without_kind(inside));
+                let current = file.parent().unwrap_or(&root).to_path_buf();
+                let moved = target != current;
+                if !moved && !renamed { ok += 1; continue; }
+                let dest = target.join(&name);
+                let low = dest.to_string_lossy().to_lowercase();
+                let conflict = (dest.exists() && low != file.to_string_lossy().to_lowercase()) || !targets.insert(low);
+                let mut why = match how {
+                    Some(how) if renamed => tf("Fichier à part (« {0} ») : nom d'après {1}.", &[&special, &t(how)]),
+                    _ => String::new(),
+                };
+                if moved {
+                    if !why.is_empty() { why.push(' '); }
+                    why.push_str(&tf("À ranger dans le dossier « {0} ».", &[&target.strip_prefix(&root).unwrap_or(&target).display()]));
+                }
+                if conflict { why.push_str(t(" Un autre fichier porte déjà ce nom : rien n'est fait.")); }
+                // Une vidéo non reconnue nommée d'après ses seules propriétés : à vous de décider.
+                let checked = !conflict && !(special == UNKNOWN && renamed && how == Some("le titre inscrit dans les propriétés du fichier"));
+                let kind = if conflict { "Conflit" } else if renamed && moved { "Renommer et déplacer" } else if moved { "Déplacer" } else { "Renommer" };
+                rows.push(Proposal { kind, src: file, dest, actionable: !conflict, checked, why, job: None, orphan: None });
+            }
         }
     }
     let total = total + aside_total;
-    // Anciens dossiers « _Retirées » et « _Remplacées » de la racine : à déplacer dans le dossier de leur langue.
-    for special in [RETIRED, REPLACED] {
-        let old = root.join(special);
-        for (file, _) in self::videos(&old).0 {
-            let stem = file.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-            let lang = other_language(&stem, s).unwrap_or_else(|| s.langue.clone());
-            let mut dest = root.join(s.lang_dir(&lang)).join(special).join(file.strip_prefix(&old).unwrap_or(&file));
-            // Les remplacées portent leur date de modification à la fin du nom.
-            if special == REPLACED && !(stem.ends_with(')') && stem.rsplit_once(" (").map_or(false, |x| x.1.len() == 11)) {
-                if let Some(date) = download::modified(&file) {
-                    let ext = file.extension().unwrap_or_default().to_string_lossy().into_owned();
-                    dest.set_file_name(format!("{stem} ({date}).{ext}"));
-                }
-            }
-            rows.push(Proposal { kind: "Déplacer", why: tf("À ranger dans le dossier « {0} ».", &[&s.lang_dir(&lang)]),
-                actionable: !dest.exists(), checked: !dest.exists(), src: file, dest, job: None, orphan: None });
-        }
-    }
     if s.noms_origine { keep_in_place(&mut rows); }
     else { for dir in emptied(&root, &rows) {
         rows.push(Proposal { kind: "Dossier vide", src: dir, dest: PathBuf::new(), actionable: true, checked: true,
@@ -438,7 +533,7 @@ fn emptied(root: &Path, rows: &[Proposal]) -> Vec<PathBuf> {
     let Ok(rd) = fs::read_dir(root) else { return out };
     for e in rd.flatten() {
         let special = [DUPLICATES, UNKNOWN].iter().any(|s| e.file_name() == *s);
-        if !special && e.file_type().map_or(false, |t| t.is_dir()) { visit(&e.path(), &leaving, &arriving, &mut out); }
+        if (!special || leaving.iter().any(|p| p.starts_with(e.path()))) && e.file_type().map_or(false, |t| t.is_dir()) { visit(&e.path(), &leaving, &arriving, &mut out); }
     }
     out
 }
@@ -461,8 +556,9 @@ fn move_safe(src: &Path, dest: &Path) -> Result<(), String> {
 pub fn orphan_dest(root: &Path, folder: &str, sub: &Path, title: &str, code: &str, ext: &str, s: &Settings) -> PathBuf {
     let mut name = names::safe_name(title, &s.regles);
     if !code.is_empty() { name.push_str(&format!(" ({code})")); }
-    let base = if folder == RETIRED { root.join(s.lang_dir(&s.langue)) } else { root.to_path_buf() };
-    base.join(folder).join(sub).join(format!("{name}.{ext}"))
+    let lang = root.join(s.lang_dir(&s.langue));
+    let kind = kind_in(&lang, Path::new(&format!("{name}.{ext}")));
+    lang.join(kind).join(folder).join(sub).join(format!("{name}.{ext}"))
 }
 
 fn subtitle_row(rows: &mut Vec<Proposal>, s: &Settings, title: &str, f: &VFile, src: &Path, dest: &Path) {
@@ -525,6 +621,31 @@ pub fn apply(report: &Report, lang: &str) -> (String, Vec<Job>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn aside_in_kind_folders() {
+        let dir = std::env::temp_dir().join(format!("jw-aside-{}", std::process::id()));
+        let s = Settings { dossier: dir.to_string_lossy().into_owned(), ..Default::default() };
+        for (d, name) in [("Français/Vidéo/Films", "a.mp4"), ("Français/Vidéo/_Doublons", "b.mp4"), ("Français/Audio/_Doublons", "c.mp3"),
+                          ("_Doublons", "d.mp4"), ("Français/Vidéo/_Doublons", "b.mp3")] {
+            fs::create_dir_all(dir.join(d)).unwrap();
+            fs::write(dir.join(d).join(name), "x").unwrap();
+        }
+        // Les dossiers « _ » ne comptent pas comme des vidéos rangées, et tous les emplacements sont reconnus.
+        assert_eq!(videos(&dir).0.iter().map(|x| x.0.file_name().unwrap().to_owned()).collect::<Vec<_>>(), ["a.mp4"]);
+        let mut found: Vec<String> = lang_dirs(&dir, DUPLICATES).iter().flat_map(|d| aside_files(d))
+            .map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect();
+        found.sort();
+        // « b.mp3 » accompagne « b.mp4 » : il n'est pas compté à part.
+        assert_eq!(found, ["b.mp4", "c.mp3", "d.mp4"]);
+        let lang = s.lang_root();
+        assert_eq!(kind_in(&lang, Path::new("osg_F_001.mp3")), "Audio");
+        assert_eq!(kind_in(&lang, Path::new("x (jwb-1_F_04_r720P).mp3")), "Vidéo");
+        assert_eq!(orphan_dest(&dir, RETIRED, Path::new("S"), "T", "osg_F_001", "mp3", &s), lang.join("Audio").join(RETIRED).join("S").join("T (osg_F_001).mp3"));
+        assert_eq!(audio_name("osg_f_001", "F"), Some(("osg".into(), 1)));
+        assert_eq!(audio_name("mes chansons_f_1", "F"), None);
+        assert_eq!(audio_name("osg_e_001", "F"), None);
+        fs::remove_dir_all(dir).unwrap();
+    }
     #[test]
     fn in_place() {
         let mut rows: Vec<Proposal> = ["Renommer", "Doublon", "Conflit", "Autre langue", "Retirée de jw.org", "Incomplète"].into_iter()

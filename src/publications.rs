@@ -264,7 +264,7 @@ pub fn add_present(c: &mut Catalog, s: &Settings) -> Result<(), String> {
     if s.dossier.trim().is_empty() || !root.is_dir() { return Ok(()); }
     let mut known: HashSet<String> = c.media.values().flat_map(|m| m.files.iter().map(|f| catalog::orig_code(&f.url))).collect();
     let mut wanted = std::collections::BTreeSet::new();
-    for (file, _) in analyse::sounds(root) {
+    for file in analyse::sounds(root) {
         let codes = analyse::audio_code(&file);
         if codes.iter().any(|x| known.contains(x)) { continue; }
         if let Some(p) = codes.iter().find_map(|x| from_code(x, &s.langue)) { wanted.insert(p); }

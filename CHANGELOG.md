@@ -1,6 +1,7 @@
 # Historique
 
-## 4.21.1
+## 4.22.0
+- Bouton « Créer un raccourci sur le Bureau » (Paramètres › Général), qui montre aussi où est le programme.
 - Colonne « Son » : un clic sur « Généré » ou « Téléchargé » ouvre le fichier son.
 - Paramètres : les réglages grisés restent lisibles (ils devenaient invisibles en thème clair).
 - Documents Word : « Modèle » s'appelle désormais « Mise en page » (Actuelle, Livret, Bandeau, Personnalisée).

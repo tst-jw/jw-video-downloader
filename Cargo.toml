@@ -1,6 +1,6 @@
 [package]
 name = "jw-video-downloader"
-version = "4.21.1"
+version = "4.22.0"
 edition = "2021"
 description = "Téléchargeur de vidéos jw.org (réécriture en Rust)"
 
@@ -32,7 +32,7 @@ strip = true
 opt-level = 3
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.58", features = ["Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant", "Win32_Media_MediaFoundation"] }
+windows = { version = "0.58", features = ["Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant", "Win32_Media_MediaFoundation", "Win32_UI_Shell"] }
 
 # Linux et macOS : corbeille, presse-papiers, langue du système.
 [target.'cfg(not(windows))'.dependencies]
