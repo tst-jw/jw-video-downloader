@@ -326,7 +326,7 @@ impl App {
                 match files.as_slice() {
                     [] => self.status = t("Aucun des fichiers sélectionnés n'est sur le disque.").into(),
                     [one] => ctx.data_mut(|d| d.insert_temp(actions::delete_id(), one.clone())),
-                    _ => self.ui.many = Some((files, 0)),
+                    _ => self.ui.many = Some((files, 0, true, false)),
                 }
             },
             OpenVideo => if let Some(p) = first.and_then(|r| r.found.clone()) { extras::open(&p); },

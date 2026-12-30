@@ -60,15 +60,15 @@ fn version_lines(ui: &mut egui::Ui, notes: &[(String, Vec<String>)]) {
     }
 }
 
-/// Les modèles de transcription proposés : (réglage, aperçu, nom, précision).
+/// Les mises en page de transcription proposées : (réglage, aperçu, nom, précision).
 const MODELS: [(&str, Option<&[u8]>, &str, &str); 4] = [
-    ("actuel", Some(include_bytes!("../assets/modele-actuel.png")), "Actuel", "mise en page simple"),
+    ("actuel", Some(include_bytes!("../assets/modele-actuel.png")), "Actuelle", "toute simple"),
     ("livret", Some(include_bytes!("../assets/modele-livret.png")), "Livret", "repères en marge"),
     ("bandeau", Some(include_bytes!("../assets/modele-bandeau.png")), "Bandeau", "titre sur fond foncé"),
-    ("perso", None, "Mon modèle", "un fichier Word"),
+    ("perso", None, "Personnalisée", "un fichier Word"),
 ];
 
-/// Choix du modèle, enregistré aussitôt. Vrai si quelque chose a changé.
+/// Choix de la mise en page, enregistré aussitôt. Vrai si quelque chose a changé.
 fn models(ui: &mut egui::Ui, s: &mut crate::settings::Settings) -> bool {
     let mut changed = false;
     ui.columns(MODELS.len(), |cols| for (col, (key, picture, name, under)) in cols.iter_mut().zip(MODELS) {
@@ -77,8 +77,8 @@ fn models(ui: &mut egui::Ui, s: &mut crate::settings::Settings) -> bool {
     });
     if s.modele == "perso" {
         theme::right_row(ui, |ui| {
-            if big(ui, true, Icon::Doc, t("Créer un modèle à modifier")) {
-                let chosen = rfd::FileDialog::new().add_filter("Word", &["docx"]).set_file_name(format!("{}.docx", t("Mon modèle"))).save_file();
+            if big(ui, true, Icon::Doc, t("Créer une mise en page à modifier")) {
+                let chosen = rfd::FileDialog::new().add_filter("Word", &["docx"]).set_file_name(format!("{}.docx", t("Ma mise en page"))).save_file();
                 if let Some(p) = chosen {
                     if std::fs::write(&p, convert::starter()).is_ok() {
                         s.modele_perso = p.display().to_string();
@@ -303,6 +303,15 @@ impl App {
         let idle = self.busy.is_none();
         let stem = path.file_stem().unwrap_or_default().to_string_lossy().into_owned();
         let audio = sound::is_sound(&path);
+        // Le son à côté d'une vidéo : supprimé avec elle, ou gardé, au choix.
+        let beside = if audio { None } else { sound::siblings(&path).next() };
+        let sound_id = egui::Id::new("delete_sound");
+        let mut with_sound = ctx.data(|d| d.get_temp::<bool>(sound_id)).unwrap_or(true);
+        // Les documents : jamais cochés au départ, ils ont pu être retravaillés à la main.
+        let docs = actions::documents(&path);
+        let docs_id = egui::Id::new("delete_documents");
+        let mut with_docs = ctx.data(|d| d.get_temp::<bool>(docs_id)).unwrap_or(false);
+        let generated = subtitle.as_deref().is_some_and(crate::whisper::is_generated);
         let look = Look { id: "delete", icon: Icon::Bin, title: if audio { t("Supprimer l'audio ?") } else { t("Supprimer la vidéo ?") }, head: t("Que faut-il supprimer ?"), size: [860.0, 400.0], scroll: true };
         panel::window(ctx, look, &mut open, |ui| {
             panel::strong(ui, stem.rsplit_once(" (").map_or(stem.as_str(), |x| x.0));
@@ -314,10 +323,14 @@ impl App {
             panel::rule(ui);
             panel::note(ui, fold(&path.parent().unwrap_or(&path).display().to_string()));
         }, |ui| {
-            if has_subtitles {
+            if has_subtitles || beside.is_some() || !docs.is_empty() {
                 card(ui, "", |ui| {
-                    ui.radio_value(&mut subtitles, true, if audio { t("Supprimer l'audio et ses sous-titres") } else { t("Supprimer la vidéo et ses sous-titres") });
-                    ui.radio_value(&mut subtitles, false, if audio { t("Supprimer uniquement l'audio") } else { t("Supprimer uniquement la vidéo") });
+                    if let Some(x) = &beside {
+                        let ext = x.extension().unwrap_or_default().to_string_lossy().into_owned();
+                        theme::checkbox(ui, &mut with_sound, tf("Supprimer aussi le son (.{0})", &[&ext]));
+                    }
+                    if has_subtitles { theme::checkbox(ui, &mut subtitles, if generated { t("Supprimer aussi les sous-titres générés") } else { t("Supprimer aussi les sous-titres") }); }
+                    if !docs.is_empty() { theme::checkbox(ui, &mut with_docs, tf("Supprimer aussi les documents Word et PDF ({0})", &[&docs.len()])); }
                 });
             }
             delete_help(ui);
@@ -326,11 +339,11 @@ impl App {
             forever = danger(ui, idle, t("Supprimer définitivement"));
             bin = theme::primary(ui, idle, Icon::Bin, t("Mettre à la corbeille")).clicked();
         });
-        ctx.data_mut(|d| d.insert_temp(id, subtitles));
+        ctx.data_mut(|d| { d.insert_temp(id, subtitles); d.insert_temp(sound_id, with_sound); d.insert_temp(docs_id, with_docs); });
         if !(bin || forever || no || !open) { return; }
-        ctx.data_mut(|d| { d.remove::<PathBuf>(actions::delete_id()); d.remove::<bool>(id); });
+        ctx.data_mut(|d| { d.remove::<PathBuf>(actions::delete_id()); d.remove::<bool>(id); d.remove::<bool>(sound_id); d.remove::<bool>(docs_id); });
         if !(bin || forever) { return; }
-        self.status = if actions::delete(std::slice::from_ref(&path), true, has_subtitles && subtitles, forever, &self.s.dossier) == 0 {
+        self.status = if actions::delete(std::slice::from_ref(&path), true, beside.is_some() && with_sound, has_subtitles && subtitles, with_docs && !docs.is_empty(), forever, &self.s.dossier) == 0 {
             self.flagged.retain(|x| x.1 != path);
             tf(if forever { "Fichier supprimé : {0}" } else { "Fichier mis à la corbeille : {0}" }, &[&path.display()])
         } else { tf("Suppression impossible : {0}", &[&path.display()]) };
@@ -429,26 +442,32 @@ impl App {
             let files: Vec<PathBuf> = self.rows.iter().filter(|r| r.checked && matches(&r.m.title, &self.ui.filter))
                 .filter_map(|r| r.found.clone()).collect();
             if files.is_empty() { self.status = t("Aucun fichier coché n'est présent sur le disque.").into(); }
-            else { self.ui.many = Some((files, 0)); }
+            else { self.ui.many = Some((files, 0, true, false)); }
         }
-        let Some((files, mode)) = self.ui.many.as_mut() else { return };
+        let Some((files, mode, with_sound, with_docs)) = self.ui.many.as_mut() else { return };
         let (mut bin, mut forever, mut no, mut open_flag) = (false, false, false, true);
         let idle = self.busy.is_none();
         // La liste des fichiers (et leur taille) est calculée avant la fenêtre : les boutons en dépendent.
         let mut list = Vec::new();
+        let beside = *mode != 2 && files.iter().any(|p| sound::siblings(p).any(|x| x != *p));
+        let docs: usize = if *mode != 2 { files.iter().map(|p| actions::documents(p).len()).sum() } else { 0 };
         for p in files.iter() {
-            if *mode != 2 { list.push(p.clone()); list.extend(sound::siblings(p).filter(|x| x != p)); }
+            if *mode != 2 { list.push(p.clone()); }
+            if *mode != 2 && *with_docs { list.extend(actions::documents(p)); }
+            if *mode != 2 && *with_sound { list.extend(sound::siblings(p).filter(|x| x != p)); }
             if *mode != 1 { list.extend(["srt", "vtt"].iter().map(|x| p.with_extension(x)).filter(|x| x.is_file())); }
         }
         let list: Vec<(String, u64)> = list.iter().map(|p| (name_of(p), p.metadata().map_or(0, |m| m.len()))).collect();
         let size: u64 = list.iter().map(|x| x.1).sum();
         let ready = idle && !list.is_empty();
+        let gone = if *with_docs { docs } else { 0 };
         let look = Look { id: "many", icon: Icon::Bin, title: t("Supprimer les fichiers cochés"), head: t("Que faut-il supprimer ?"), size: [880.0, 540.0], scroll: false };
         panel::window(ctx, look, &mut open_flag, |ui| {
             panel::figure(ui, list.len().to_string(), t("fichier(s)"));
             panel::figure(ui, size_text(size), t("au total"));
             panel::rule(ui);
-            panel::note(ui, { let subs = list.iter().filter(|x| x.0.ends_with(".srt") || x.0.ends_with(".vtt")).count(); tf("{0} fichier(s) vidéo ou audio et {1} sous-titre(s)", &[&(list.len() - subs), &subs]) });
+            panel::note(ui, { let subs = list.iter().filter(|x| x.0.ends_with(".srt") || x.0.ends_with(".vtt")).count(); tf("{0} fichier(s) vidéo ou audio et {1} sous-titre(s)", &[&(list.len() - subs - gone), &subs]) });
+            if gone > 0 { panel::note(ui, tf("{0} document(s)", &[&gone])); }
         }, |ui| {
             // La hauteur des explications change avec la langue : on garde celle de l'image précédente.
             let id = ui.id().with("help");
@@ -457,6 +476,8 @@ impl App {
             card(ui, "", |ui| {
                 panel::segments(ui, mode, &[(0, t("Fichiers et sous-titres")), (1, t("Fichiers seuls")), (2, t("Sous-titres seuls"))]);
                 hint(ui, t("« Seuls » : les autres fichiers sont gardés."));
+                if beside { theme::checkbox(ui, with_sound, t("Supprimer aussi le son des vidéos")); }
+                if docs > 0 { theme::checkbox(ui, with_docs, tf("Supprimer aussi les documents Word et PDF ({0})", &[&docs])); }
                 egui::ScrollArea::vertical().max_height(height).min_scrolled_height(height).auto_shrink([false, false]).show_rows(ui, 27.0, list.len(), |ui, range| {
                     ui.spacing_mut().item_spacing.y = 0.0;
                     for i in range { file_row(ui, i, &list[i].0, list[i].1); }
@@ -470,9 +491,9 @@ impl App {
             bin = theme::primary(ui, ready, Icon::Bin, t("Mettre à la corbeille")).clicked();
         });
         if !(bin || forever || no || !open_flag) { return; }
-        let Some((files, mode)) = self.ui.many.take() else { return };
+        let Some((files, mode, with_sound, with_docs)) = self.ui.many.take() else { return };
         if !(bin || forever) { return; }
-        let left = actions::delete(&files, mode != 2, mode != 1, forever, &self.s.dossier);
+        let left = actions::delete(&files, mode != 2, mode != 2 && with_sound, mode != 1, mode != 2 && with_docs, forever, &self.s.dossier);
         self.status = if left == 0 { t("Fichiers supprimés.").into() } else { tf("{0} fichier(s) n'ont pas pu être supprimés.", &[&left]) };
         self.note(self.status.clone());
         self.reread();
@@ -511,7 +532,7 @@ impl App {
                 if panel::option(&mut cols[0], Icon::Doc, "Word (.docx)", "", *word) { *word = true; }
                 if panel::option(&mut cols[1], Icon::Doc, "PDF", "", !*word) { *word = false; }
             });
-            card(ui, t("Modèle de mise en page"), |ui| if models(ui, s) { message.clear(); });
+            card(ui, t("Mise en page"), |ui| if models(ui, s) { message.clear(); });
             card(ui, "", |ui| theme::checkbox(ui, clean, t("Retirer les minutages")));
             if !message.is_empty() { ui.label(message.as_str()); }
         }, |ui| {
@@ -525,7 +546,7 @@ impl App {
                 Ok((dest, ignored)) => {
                     open(&dest);
                     let mut m = tf("Document créé : {0}", &[&dest.display()]);
-                    if ignored { m = format!("{m} {}", t("Le PDF n'a pas pu suivre le modèle : il faut Word ou LibreOffice.")); }
+                    if ignored { m = format!("{m} {}", t("Le PDF n'a pas pu suivre la mise en page : il faut Word ou LibreOffice.")); }
                     done = Some(m);
                 }
                 Err(e) => *message = tf("Conversion impossible : {0}", &[&e]),

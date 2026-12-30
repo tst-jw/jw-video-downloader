@@ -68,7 +68,7 @@ Rien n'est renommé ni déplacé sans votre accord.
 | 🎙️ **Sous-titres automatiques** | Pour une vidéo sans sous-titres, ou n'importe quel fichier de votre disque (Outils › Transcription d'une vidéo…) : [Whisper](https://github.com/openai/whisper) (OpenAI, via [whisper.cpp](https://github.com/ggml-org/whisper.cpp)) tourne sur votre PC, rien n'est envoyé sur internet. Trois modèles au choix, et une puissance réglable pour les petits PC. |
 | 🎵 **Son des vidéos** | Gardez la vidéo, la vidéo et le son, ou le son seul, en MP3 ou M4A. |
 | 🎶 **Audios de jw.org** | La musique et les autres audios, dans une branche « Audio » de l'arbre. |
-| 📝 **Modèles de transcription** | Vos scripts Word avec un modèle prêt ou le vôtre. |
+| 📝 **Mise en page des transcriptions** | Vos scripts Word avec une mise en page prête ou la vôtre. |
 | 🆕 **Nouveautés** | Affiche les vidéos et les audios parus ou mises à jour sur le dernier jour, 7, 15 ou 30 jours. |
 | 🔗 **Liens et recherche** | Collez un lien jw.org (vidéo, catégorie, article) ou cherchez dans tout le catalogue. |
 | 📄 **Exports PDF et Excel** | Une liste de vos vidéos, dans l'ordre de jw.org. |

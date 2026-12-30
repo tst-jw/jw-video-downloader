@@ -95,7 +95,7 @@ pub struct Panels {
     pub(crate) submenu: u32,
     pub(crate) about: bool,
     /// Suppression groupée : (vidéos, 0 tout / 1 vidéos / 2 sous-titres)
-    pub(crate) many: Option<(Vec<PathBuf>, u8)>,
+    pub(crate) many: Option<(Vec<PathBuf>, u8, bool, bool)>,
     pub(crate) update: Option<update::Release>,
     /// (amélioration plutôt que bug, message)
     pub(crate) feedback: Option<(bool, String)>,

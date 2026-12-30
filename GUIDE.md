@@ -363,16 +363,16 @@ Les sous-titres peuvent être téléchargés dans un fichier séparé.
 - Clic droit : **Ouvrir les sous-titres** les ouvre dans l'éditeur de votre choix. Il se règle dans **Paramètres › Sous-titres**.
 - Clic droit : **Convertir les sous-titres…**, ou **Outils › Convertir des sous-titres…** (**Ctrl+T**).
 - **Choisissez un fichier** .srt ou .vtt, puis Word ou PDF. Le document est créé à côté du fichier.
-- **Choisissez le modèle de mise en page** : **Actuel**, **Livret** (repères de la vidéo dans la marge), **Bandeau** (titre sur fond foncé) ou **Mon modèle**. Le choix est retenu.
+- **Choisissez la mise en page** : **Actuelle**, **Livret** (repères de la vidéo dans la marge), **Bandeau** (titre sur fond foncé) ou **Personnalisée**. Le choix est retenu.
 - **Cochez « Retirer les minutages »** si vous voulez seulement le texte.
 
-### Votre propre modèle Word
+### Votre propre mise en page Word
 
-- Choisissez **Mon modèle**, puis **Créer un modèle à modifier** : un fichier Word est créé avec des codes. Mettez-le en forme à votre goût (polices, couleurs, marges, en-tête, pied de page) et enregistrez-le.
+- Choisissez **Personnalisée**, puis **Créer une mise en page à modifier** : un fichier Word est créé avec des codes. Mettez-le en forme à votre goût (polices, couleurs, marges, en-tête, pied de page) et enregistrez-le.
 - Vous pouvez aussi prendre un de vos documents (.docx ou .dotx) avec **Choisir…** et y écrire les codes vous-même.
 - Les codes : **{TITRE}**, **{DUREE}**, **{REFERENCE}**, **{DATE}** (publication), **{CATEGORIE}**, **{SOUSCATEGORIE}**, **{LIEN}** (cliquable s'il est seul sur sa ligne), **{COPYRIGHT}** et **{TEXTE}**.
 - **{TEXTE}** est obligatoire : son paragraphe, avec sa mise en forme, est repris pour chaque paragraphe de la transcription.
-- En **PDF**, le modèle demande Microsoft Word, ou LibreOffice sur Mac et Linux. Sinon, le PDF garde la présentation habituelle et l'application vous le dit.
+- En **PDF**, la mise en page demande Microsoft Word, ou LibreOffice sur Mac et Linux. Sinon, le PDF garde la présentation habituelle et l'application vous le dit.
 
 ## 🎙 | Sous-titres automatiques
 
@@ -443,11 +443,11 @@ Une fenêtre vous demande comment faire.
 Deux cadres expliquent les deux choix ; les boutons sont en bas.
 
 - **Mettre à la corbeille** (bouton bleu foncé) : le fichier est récupérable. Si votre dossier est dans Box, Box la garde aussi dans sa corbeille.
-- **Supprimer définitivement** : bouton rouge. Le fichier est **irrécupérable**. Le son tiré d'une vidéo est supprimé avec elle.
+- **Supprimer définitivement** : bouton rouge. Le fichier est **irrécupérable**.
 
-Pour une seule vidéo avec sous-titres, choisissez : **vidéo et sous-titres**, ou **vidéo seule**.
+Pour une seule vidéo, deux cases, cochées au départ, vous laissent choisir : **Supprimer aussi le son** et **Supprimer aussi les sous-titres**. Un son décoché reste sur le disque. Les sous-titres créés avec Whisper sont signalés comme « générés ». S'il y a des documents Word ou PDF au même nom que la vidéo, une case **Supprimer aussi les documents Word et PDF** apparaît, **décochée** : vous avez pu les retravailler.
 
-Pour plusieurs vidéos, choisissez : **vidéos et sous-titres**, **vidéos seules** ou **sous-titres seuls**.
+Pour plusieurs fichiers, choisissez : **Fichiers et sous-titres**, **Fichiers seuls** ou **Sous-titres seuls**. La case **Supprimer aussi le son des vidéos** garde ou supprime les sons.
 
 Un fichier restauré depuis la corbeille est rangé dans « _Restaurés après suppression », dans le dossier de sa langue.
 

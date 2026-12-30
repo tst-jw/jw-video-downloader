@@ -128,14 +128,28 @@ fn to_bin(files: &[std::path::PathBuf], root: &Path) {
     for d in stage.iter().flat_map(|s| std::fs::read_dir(s).into_iter().flatten().flatten()) { let _ = std::fs::remove_dir(d.path()); }
 }
 
-/// Supprime les vidéos, leurs sous-titres, ou les deux : à la corbeille ou définitivement.
+/// Documents Word et PDF faits des sous-titres : à côté de la vidéo, sous son nom exact, ou suivi de « (2) », « (3) »…
+pub fn documents(video: &Path) -> Vec<PathBuf> {
+    let (Some(dir), Some(stem)) = (video.parent(), video.file_stem().map(|s| s.to_string_lossy().into_owned())) else { return Vec::new() };
+    let numbered = |name: &str| name.strip_prefix(&stem).is_some_and(|rest| rest.is_empty()
+        || rest.strip_prefix(" (").and_then(|r| r.strip_suffix(')')).is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())));
+    let mut found: Vec<PathBuf> = std::fs::read_dir(dir).into_iter().flatten().flatten().map(|e| e.path())
+        .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("docx") || x.eq_ignore_ascii_case("pdf"))
+            && p.file_stem().is_some_and(|s| numbered(&s.to_string_lossy())) && p.is_file())
+        .collect();
+    found.sort();
+    found
+}
+
+/// Supprime les vidéos, leur son, leurs sous-titres et leurs documents, au choix : à la corbeille ou définitivement.
 /// Rend le nombre de fichiers restés en place.
-pub fn delete(videos: &[std::path::PathBuf], video: bool, subtitles: bool, forever: bool, root: &str) -> usize {
+pub fn delete(videos: &[std::path::PathBuf], video: bool, audio: bool, subtitles: bool, docs: bool, forever: bool, root: &str) -> usize {
     let mut files = Vec::new();
     for p in videos {
-        // Le son suit sa vidéo.
-        if video { files.push(p.clone()); files.extend(sound::siblings(p).filter(|x| x != p)); }
+        if video { files.push(p.clone()); }
+        if audio { files.extend(sound::siblings(p).filter(|x| x != p)); }
         if subtitles { files.extend(["srt", "vtt"].iter().map(|x| p.with_extension(x))); }
+        if docs { files.extend(documents(p)); }
     }
     files.retain(|f| f.is_file());
     if forever { for f in &files { let _ = std::fs::remove_file(f); } } else { to_bin(&files, Path::new(root.trim())); }
@@ -152,4 +166,19 @@ pub fn aside(s: &Settings) -> Vec<(&'static str, Vec<PathBuf>)> {
             (name, dirs.iter().flat_map(|d| analyse::videos(d).0).map(|x| x.0).collect::<Vec<_>>())
         })
         .filter(|x| !x.1.is_empty()).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn documents_of_a_video_only() {
+        let dir = std::env::temp_dir().join(format!("jwvd-docs-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for name in ["Titre (1_F).mp4", "Titre (1_F).docx", "Titre (1_F) (2).pdf", "Titre (1_F) notes.docx", "Titre (1_F) (bis).pdf", "Titre.pdf", "Titre (1_F).srt"] {
+            std::fs::write(dir.join(name), "x").unwrap();
+        }
+        let found: Vec<String> = super::documents(&dir.join("Titre (1_F).mp4")).iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect();
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(found, ["Titre (1_F) (2).pdf", "Titre (1_F).docx"]);
+    }
 }

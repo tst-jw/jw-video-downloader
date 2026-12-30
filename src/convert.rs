@@ -211,8 +211,8 @@ fn template(s: &Settings) -> Result<Option<Cow<'static, [u8]>>, String> {
         "bandeau" => Some(modele::BANDEAU.into()),
         "perso" => {
             let file = Path::new(&s.modele_perso);
-            if !file.is_file() { return Err(t("Choisissez le fichier Word de votre modèle.").into()); }
-            if fs::metadata(file).map_err(|e| e.to_string())?.len() > 20_000_000 { return Err(t("Ce fichier n'est pas un modèle Word lisible.").into()); }
+            if !file.is_file() { return Err(t("Choisissez le fichier Word de votre mise en page.").into()); }
+            if fs::metadata(file).map_err(|e| e.to_string())?.len() > 20_000_000 { return Err(t("Ce fichier Word de mise en page est illisible.").into()); }
             Some(fs::read(file).map_err(|e| e.to_string())?.into())
         }
         _ => None,

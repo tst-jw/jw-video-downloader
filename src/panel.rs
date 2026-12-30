@@ -227,7 +227,7 @@ pub(crate) fn thumbnail(ui: &mut Ui, key: &str, png: Option<&'static [u8]>, name
     let note = egui::WidgetText::from(egui::RichText::new(under).size(11.5).color(soft))
         .into_galley(ui, Some(egui::TextWrapMode::Truncate), width - 8.0, egui::TextStyle::Body);
     ui.painter().galley(egui::pos2(rect.center().x - note.size().x / 2.0, rect.top() + height + 23.0), note, soft);
-    r.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(crate::i18n::t("Utiliser ce modèle")).clicked()
+    r.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(crate::i18n::t("Utiliser cette mise en page")).clicked()
 }
 
 /// Carte blanche, sur toute la largeur. Titre vide : aucun.

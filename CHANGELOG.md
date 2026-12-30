@@ -3,6 +3,9 @@
 ## 4.21.1
 - Colonne « Son » : un clic sur « Généré » ou « Téléchargé » ouvre le fichier son.
 - Paramètres : les réglages grisés restent lisibles (ils devenaient invisibles en thème clair).
+- Documents Word : « Modèle » s'appelle désormais « Mise en page » (Actuelle, Livret, Bandeau, Personnalisée).
+- Suppression : vous choisissez de supprimer aussi le son généré avec la vidéo, ou de le garder.
+- Suppression : les documents Word et PDF faits d'une vidéo peuvent être supprimés avec elle (case décochée au départ).
 
 ## 4.21.0
 - Son des vidéos : garder la vidéo, la vidéo et son son, ou le son seul, en MP3 (trois qualités) ou en M4A. Clic droit : « Télécharger le son seul ». Les MP3 créés portent le titre et l'image de la vidéo.

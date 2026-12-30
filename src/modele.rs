@@ -132,12 +132,12 @@ fn splice(xml: &str, a: usize, b: usize, group: &[(usize, usize)], parts: &[Stri
 
 /// Nouveau document à partir du modèle. Le modèle doit contenir {TEXTE}.
 pub fn fill(template: &[u8], fill: &Fill) -> Result<Vec<u8>, String> {
-    let bad = || t("Ce fichier n'est pas un modèle Word lisible.").to_string();
+    let bad = || t("Ce fichier Word de mise en page est illisible.").to_string();
     let files = unzip(template).ok_or_else(bad)?;
     let document = files.iter().find(|f| f.0 == "word/document.xml").ok_or_else(bad)?;
     let found = String::from_utf8_lossy(&document.1);
     if !texts(&found).iter().any(|g| g.iter().map(|&(a, b)| &found[a..b]).collect::<String>().contains("{TEXTE}")) {
-        return Err(t("Le modèle ne contient pas le code {TEXTE}.").into());
+        return Err(t("La mise en page ne contient pas le code {TEXTE}.").into());
     }
     let out: Vec<(&str, Vec<u8>)> = files.iter().map(|(name, data)| {
         let text_part = name == "word/document.xml" || name.starts_with("word/header") || name.starts_with("word/footer");
