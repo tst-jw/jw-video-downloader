@@ -1,0 +1,24 @@
+name: 💡 Proposer une idée
+description: Une amélioration ou une nouvelle fonction. (You can write in English.)
+title: "[Idée] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idee
+    attributes:
+      label: Votre idée
+      placeholder: Ce que vous aimeriez que l'application fasse…
+    validations:
+      required: true
+  - type: textarea
+    id: usage
+    attributes:
+      label: À quoi vous servirait-elle ?
+      description: Un exemple concret.
+      placeholder: Quand je…, je voudrais…
+  - type: dropdown
+    id: systeme
+    attributes:
+      label: Sur quel système ?
+      options: [Peu importe, Windows, macOS, Linux]
+      default: 0

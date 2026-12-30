@@ -1,0 +1,41 @@
+name: 🐞 Signaler un bug
+description: Quelque chose ne marche pas comme prévu. (You can write in English.)
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "Merci ! Ce signalement est **public** : n'y mettez ni nom, ni adresse e-mail, ni capture avec des informations personnelles."
+  - type: input
+    id: version
+    attributes:
+      label: Version de l'application
+      description: Visible dans « À propos ».
+      placeholder: "Exemple : 4.21.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: systeme
+    attributes:
+      label: Système
+      options: [Windows 11, Windows 10, macOS, Linux]
+    validations:
+      required: true
+  - type: textarea
+    id: probleme
+    attributes:
+      label: Que s'est-il passé ?
+      placeholder: Le téléchargement s'arrête à la moitié…
+    validations:
+      required: true
+  - type: textarea
+    id: etapes
+    attributes:
+      label: Comment le reproduire ?
+      description: Les clics, dans l'ordre.
+      placeholder: "1. …\n2. …\n3. …"
+  - type: textarea
+    id: journal
+    attributes:
+      label: Journal ou capture d'écran
+      description: Aide › Afficher le journal. Vous pouvez glisser une image ici.
