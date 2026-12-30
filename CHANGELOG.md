@@ -1,6 +1,9 @@
 # Historique
 
 ## 4.22.0
+- « Sous-titres seuls » : récupérer uniquement les sous-titres, avec le document Word et sa mise en page.
+- Nouvelle colonne « Lien » vers la page jw.org.
+- Excel : colonnes Orateur, Script et Lien jw.org, et « Exporter la sélection en Excel ».
 - « Audio » : la Bible, les livres et les revues lus en MP3.
 - Fichiers à part : vidéos et audios sont comptés séparément, avec une colonne « Type ». Les dossiers « _ » sont rangés dans « Vidéo » et « Audio ».
 - Les anciens audios de jw.org sont reconnus et peuvent être rangés dans « _Retirées de jw.org » ; en cas de doute, ils sont seulement montrés.
