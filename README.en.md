@@ -162,7 +162,7 @@ Unzip the file, drag **JW Video Downloader** into **Applications** and open it, 
 
 ## 💾 Keep every video offline
 
-You can download every jw.org video and keep them on a drive, in case the internet goes down at home or worldwide. It takes a lot of space: **a 500 GB drive is recommended** for one language.
+You can download every jw.org video and audio file and keep them on a drive, in case the internet goes down at home or worldwide. It takes a lot of space: **a 500 GB drive is recommended** for one language.
 
 | Quality | Without audio description | With audio description |
 |---|---:|---:|
@@ -174,7 +174,20 @@ You can download every jw.org video and keep them on a drive, in case the intern
 
 French videos, measured on 23 December 2026: 3,297 videos without audio description, 4,077 with. Not every video exists in 1080p; the next quality down is then counted.
 
-French jw.org audio takes about **9.3 GB** more (879 files), of which 3.9 GB is music (measured on 30 December 2026), not counting the recorded Bible, books and magazines, which are very large.
+### And the audio?
+
+| Audio | Files | Duration | Space |
+|---|---:|---:|---:|
+| 🎵 **Music** | 729 | 39 h | 4.2 GB |
+| 🎙️ **Other audio** (programmes, conventions, dramas) | 150 | 168 h | 5.8 GB |
+| 📖 **Bible** recordings | 1,189 | 98 h | 2.9 GB |
+| 📚 **Books** recordings (29 books) | 1,376 | 215 h | 5.9 GB |
+| 📰 **Magazines** recordings since 2011 (355 issues) | 2,870 | 465 h | 11.5 GB |
+| **All audio** | **6,314** | **985 h** | **30 GB** |
+
+French audio, measured on 30 December 2026.
+
+**To keep everything, videos in 720p and all the audio: about 330 GB** (402 GB with audio description). The 500 GB drive is still enough.
 
 ## 🎨 Comfort
 
