@@ -8,7 +8,7 @@ pub struct TreeData {
     media: HashMap<String, Media>,
     /// Sous-catégorie qui contient chaque vidéo.
     owner: HashMap<String, String>,
-    /// « Bible » et « Livres » dépliés : leurs branches finales.
+    /// « Bible », « Livres » et les années des revues dépliés : leurs branches finales.
     pub groups: HashMap<String, Vec<String>>,
 }
 
@@ -57,6 +57,14 @@ impl TreeData {
         }
         self.nodes.insert(node.into(), list.iter().map(|m| m.key.clone()).collect());
     }
+    /// Un groupe de publications dont toutes les branches sont lues se comporte comme une catégorie.
+    pub fn complete_groups(&mut self) {
+        for (node, subs) in &self.groups {
+            let Some(lists) = subs.iter().map(|k| self.nodes.get(k)).collect::<Option<Vec<_>>>() else { continue };
+            let keys = lists.into_iter().flatten().cloned().collect();
+            self.nodes.insert(node.clone(), keys);
+        }
+    }
     /// Clés de toutes les vidéos sous une catégorie ou une sous-catégorie.
     /// La vidéo et la sous-catégorie qui la contient.
     pub fn video(&self, key: &str) -> Option<(&Media, &str)> {
@@ -76,12 +84,7 @@ impl TreeData {
     /// Couleur de chaque catégorie, avec (vidéos présentes, vidéos en tout).
     pub fn states(&self, sizes: &HashMap<String, (u64, bool)>) -> HashMap<String, (State, usize, usize)> {
         let here: HashSet<&str> = sizes.iter().filter(|x| x.1.1).map(|x| x.0.as_str()).collect();
-        // Un groupe n'a sa couleur qu'une fois toutes ses branches lues.
-        let groups: Vec<(&String, Vec<String>)> = self.groups.iter().filter_map(|(node, subs)| {
-            let lists = subs.iter().map(|k| self.nodes.get(k)).collect::<Option<Vec<_>>>()?;
-            Some((node, lists.into_iter().flatten().cloned().collect()))
-        }).collect();
-        self.nodes.iter().chain(groups.iter().map(|(node, keys)| (*node, keys))).filter(|(_, keys)| !keys.is_empty()).map(|(node, keys)| {
+        self.nodes.iter().filter(|(_, keys)| !keys.is_empty()).map(|(node, keys)| {
             let n = keys.iter().filter(|k| here.contains(k.as_str())).count();
             let state = if n == 0 { State::None } else if n == keys.len() { State::All } else { State::Partial };
             (node.clone(), (state, n, keys.len()))

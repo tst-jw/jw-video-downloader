@@ -396,8 +396,8 @@ impl App {
                     let list = match r { Ok(l) => l, Err(e) => { self.status = tf("Impossible de joindre jw.org : {0}", &[&e]); vec![] } };
                     let leaves: Vec<String> = list.iter().filter(|s| publications::is_publication(&s.key) && s.kind != "container")
                         .map(|s| s.key.clone()).collect();
-                    // « Bible » ou « Livres » (pas les années d'une revue, trop longues à lire d'avance).
-                    if !leaves.is_empty() && !key.contains(':') { self.read_branch(&key, leaves); }
+                    // « Bible », « Livres » ou les numéros d'une année (pas toute une revue, trop longue à lire d'avance).
+                    if !leaves.is_empty() { self.read_branch(&key, leaves); }
                     let parent_checked = find(&mut self.roots, &key).map_or(false, |n| n.checked);
                     let nodes: Vec<Node> = list.into_iter().map(|s| Node {
                         key: s.key, name: s.name, container: s.kind == "container",
@@ -415,7 +415,7 @@ impl App {
                         self.media_cache.insert(key.clone(), m.clone());
                         // Une publication n'est lue qu'à l'ouverture : sa couleur vient alors.
                         let publication = publications::is_publication(&key);
-                        if publication { self.tree.add(&key, &m); self.name_book(&key, &m); }
+                        if publication { self.tree.add(&key, &m); self.name_book(&key, &m); self.tree.complete_groups(); }
                         if key == self.current { self.show(m); } else if publication { self.refresh(); }
                     }
                     Err(e) => self.status = tf("Erreur de chargement : {0}", &[&e]),
@@ -434,11 +434,13 @@ impl App {
                         self.name_book(&key, &m);
                         self.media_cache.insert(key, m);
                     }
+                    self.tree.complete_groups();
                     self.refresh();
                 },
                 Msg::Tree(lang, mut t) => if lang == self.s.langue {
                     t.groups = std::mem::take(&mut self.tree.groups);
                     for (key, m) in &self.media_cache { if publications::is_publication(key) { t.add(key, m); } }
+                    t.complete_groups();
                     self.tree = t;
                     self.refresh();
                 },

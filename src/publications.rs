@@ -53,12 +53,33 @@ pub fn subcategories(lang: &str, key: &str) -> Result<Vec<SubCat>, String> {
         return Ok(options(&latest, "pubFilter").into_iter().filter(|o| last.contains_key(&o.0))
             .map(|(code, name)| node(format!("{MAGAZINES}:{code}"), name, true)).collect());
     }
-    let code = key.rsplit(':').next().unwrap_or("");
-    let max = last.get(code).copied().unwrap_or(0);
-    Ok((FIRST_YEAR..=max).rev().map(|y| node(format!("{MAGAZINES}:{code}:{y}"), y.to_string(), false)).collect())
+    let parts: Vec<&str> = key.split(':').collect();
+    match parts.as_slice() {
+        [_, code, year] => issue_nodes(lang, code, year),
+        _ => {
+            let code = parts.last().copied().unwrap_or("");
+            let max = last.get(code).copied().unwrap_or(0);
+            Ok((FIRST_YEAR..=max).rev().map(|y| node(format!("{MAGAZINES}:{code}:{y}"), y.to_string(), true)).collect())
+        }
+    }
 }
 
-/// Les enregistrements d'une branche finale (un livre de la Bible, un livre, une année d'une revue).
+/// Les numéros d'une année, dans l'ordre de parution, nommés comme sur jw.org (« Septembre 2026 », « N° 2 2016 »).
+fn issue_nodes(lang: &str, code: &str, year: &str) -> Result<Vec<SubCat>, String> {
+    let page = library(lang, MAGAZINES_DOC)?;
+    let url = format!("{}?pubFilter={code}&yearFilter={year}", canonical(&page)?);
+    let mut issues: Vec<String> = audio_links(&api::fetch(&url)?).into_iter()
+        .filter(|(c, issue)| c == code && issue.starts_with(year)).map(|x| x.1).collect();
+    issues.sort();
+    issues.dedup();
+    let names = parallel(&issues, |issue| read(lang, &format!("pub={code}&issue={issue}")).map(|x| x.2))?;
+    Ok(issues.iter().zip(names).map(|(issue, name)| {
+        let name = if name.is_empty() { issue.clone() } else { name };
+        node(format!("{MAGAZINES}:{code}:{year}:{issue}"), name, false)
+    }).collect())
+}
+
+/// Les enregistrements d'une branche finale (un livre de la Bible, un livre, un numéro d'une revue).
 pub fn media(lang: &str, key: &str) -> Result<Vec<Media>, String> {
     let parts: Vec<&str> = key.split(':').collect();
     match parts.as_slice() {
@@ -67,15 +88,7 @@ pub fn media(lang: &str, key: &str) -> Result<Vec<Media>, String> {
             Ok(bible(lang)?.into_iter().find(|b| b.0 == num).map(|b| b.2).unwrap_or_default())
         }
         [BOOKS, code] => publication(lang, code, ""),
-        [MAGAZINES, code, year] => {
-            let page = library(lang, MAGAZINES_DOC)?;
-            let url = format!("{}?pubFilter={code}&yearFilter={year}", canonical(&page)?);
-            let mut issues: Vec<String> = audio_links(&api::fetch(&url)?).into_iter()
-                .filter(|(c, issue)| c == code && issue.starts_with(year)).map(|x| x.1).collect();
-            issues.sort();
-            issues.dedup();
-            Ok(parallel(&issues, |issue| publication(lang, code, issue))?.into_iter().flatten().collect())
-        }
+        [MAGAZINES, code, _, issue] => publication(lang, code, issue),
         _ => Ok(Vec::new()),
     }
 }
@@ -112,6 +125,7 @@ fn parallel<T: Sync, R: Send>(items: &[T], read: impl Fn(&T) -> Result<R, String
 #[derive(Deserialize)]
 struct Answer {
     #[serde(default, rename = "pubName")] name: String,
+    #[serde(default, rename = "formattedDate")] date: String,
     #[serde(default)] files: BTreeMap<String, BTreeMap<String, Vec<Track>>>,
 }
 
@@ -134,8 +148,8 @@ struct Link {
     #[serde(default)] checksum: String,
 }
 
-/// (nom de la publication, enregistrements) ; rien si jw.org n'en a pas.
-fn read(lang: &str, query: &str) -> Result<(String, Vec<Track>), String> {
+/// (nom de la publication, enregistrements, date du numéro) ; rien si jw.org n'en a pas.
+fn read(lang: &str, query: &str) -> Result<(String, Vec<Track>, String), String> {
     let url = format!("{}?output=json&alllangs=0&fileformat=MP3&langwritten={lang}&txtCMSLang={lang}&{query}", api::PUB_MEDIA);
     let text = match api::fetch(&url) {
         Ok(t) => t,
@@ -147,7 +161,7 @@ fn read(lang: &str, query: &str) -> Result<(String, Vec<Track>), String> {
     let mut tracks: Vec<Track> = answer.files.into_values().flat_map(|formats| formats.into_values().flatten())
         .filter(|x| x.mimetype == "audio/mpeg").collect();
     tracks.sort_by_key(|x| (x.booknum, x.track));
-    Ok((plain(&answer.name), tracks))
+    Ok((plain(&answer.name), tracks, plain(&answer.date.replace("<sup>o</sup>", "°"))))
 }
 
 /// `place` : [dossier, sous-dossier] où ces fichiers sont rangés.
@@ -167,13 +181,26 @@ fn to_media(x: Track, place: &[String], published: &str) -> Media {
     m
 }
 
+/// Le dossier d'un numéro : « 2026-09, Septembre 2026 ». Le début garde les numéros dans l'ordre
+/// (avec le jour pour ceux qui paraissaient deux fois par mois).
+fn issue_folder(issue: &str, name: &str) -> String {
+    let mut code = [issue.get(..4), issue.get(4..6), issue.get(6..8)].into_iter().flatten().collect::<Vec<_>>().join("-");
+    if !name.is_empty() { code = format!("{code}, {name}"); }
+    code
+}
+
 /// Un livre (`issue` vide) ou un numéro d'une revue.
 fn publication(lang: &str, code: &str, issue: &str) -> Result<Vec<Media>, String> {
     let query = if issue.is_empty() { format!("pub={code}") } else { format!("pub={code}&issue={issue}") };
-    let (name, tracks) = read(lang, &query)?;
+    let (name, mut tracks, date) = read(lang, &query)?;
+    // Les articles d'une revue sont numérotés, pour rester dans l'ordre une fois dans un dossier.
+    if !issue.is_empty() {
+        for x in &mut tracks { if x.track > 0 { x.title = format!("{:02}. {}", x.track, x.title); } }
+    }
     let (mut place, mut published) = (vec![name], String::new());
     if let (Some(year), Some(month)) = (issue.get(..4), issue.get(4..6)) {
         place.push(year.into());
+        place.push(issue_folder(issue, &date));
         published = format!("{year}-{month}-{}", issue.get(6..8).unwrap_or("01"));
     }
     Ok(tracks.into_iter().map(|x| to_media(x, &place, &published)).collect())
@@ -408,6 +435,12 @@ pub fn add_present(c: &mut Catalog, s: &Settings) -> Result<(), String> {
 mod tests {
     use super::*;
     #[test]
+    fn issue_folders() {
+        assert_eq!(issue_folder("202609", "Septembre 2026"), "2026-09, Septembre 2026");
+        assert_eq!(issue_folder("20121115", "15 novembre 2012"), "2012-11-15, 15 novembre 2012");
+        assert_eq!(issue_folder("201604", ""), "2016-04");
+    }
+    #[test]
     fn codes() {
         let got = |c: &str| from_code(c, "F").map(|x| format!("{}/{}", x.0, x.1));
         assert_eq!(got("nwt_01_ge_f_01").as_deref(), Some("nwt/"));
@@ -481,7 +514,8 @@ mod tests {
         println!("{:?}", m.iter().map(|x| &x.name).collect::<Vec<_>>());
         let w = subcategories("F", "$revues:w").unwrap();
         assert!(w.len() > 10);
-        let year = media("F", "$revues:w:2025").unwrap();
+        let issues = subcategories("F", "$revues:w:2025").unwrap();
+        let year = media("F", &issues[0].key).unwrap();
         println!("{} {:?} {:?}", year.len(), year[0].place, year[0].title);
         assert!(year.len() > 50);
         // Toutes les publications lues ont une page sur jw.org.

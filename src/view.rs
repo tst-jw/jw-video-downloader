@@ -519,7 +519,7 @@ impl App {
                     // « Lien » ne se trie pas.
                     if i == 1 { header.col(|ui| { theme::header_cell(ui); ui.label(theme::bold(ui, t(name))); }); continue; }
                     // Tout l'en-tête de la colonne trie.
-                    if header_cell(&mut header, if i == 1 { presence } else { name }, NUMBERS.contains(&i), sorted) { clicked = Some(i); }
+                    if header_cell(&mut header, if i == 2 { presence } else { name }, NUMBERS.contains(&i), sorted) { clicked = Some(i); }
                 }
             })
             .body(|body| {

@@ -74,21 +74,24 @@ pub fn target(m: &Media, f: &VFile, path: &[String], s: &Settings) -> PathBuf {
 /// Nom du fichier sur jw.org : « jwb-142_F_04_r720P.mp4 ».
 fn original(f: &VFile) -> &str { f.url.split(['?', '#']).next().unwrap_or("").rsplit('/').next().unwrap_or("") }
 
-/// Sous-dossier selon le rangement choisi ; `path` = [Catégorie, Sous-catégorie].
+/// Sous-dossier selon le rangement choisi ; `path` = [Catégorie, Sous-catégorie], et pour un numéro
+/// d'une revue [Revue, Année, Numéro] : le numéro a son dossier dans celui de l'année.
 pub fn target_dir(path: &[String], s: &Settings, published: &str) -> PathBuf {
+    let (path, issue) = match path { [a, b, c] if !published.is_empty() => (vec![a.clone(), b.clone()], Some(c)), _ => (path.to_vec(), None) };
+    let path = path.as_slice();
     let mode = s.rangement.as_str();
     let segs: Vec<String> = match mode {
         "racine" => vec![],
         "categorie" => path.first().cloned().into_iter().collect(),
-        "imbrique" => path.to_vec(),
+        "imbrique" => path.iter().chain(issue).cloned().collect(),
         "modele" if !path.is_empty() => {
             let cat = path.first().cloned().unwrap_or_default();
             let sub = path.get(1).cloned().unwrap_or_default();
             let year: String = published.chars().take(4).collect();
             s.modele_dossier.split(['\\', '/']).map(|x| x.replace("{Catégorie}", &cat).replace("{Sous-catégorie}", &sub)
-                .replace("{Année}", &year).replace("{Langue}", &s.langue).replace("{Chemin}", &path.join(", "))).collect()
+                .replace("{Année}", &year).replace("{Langue}", &s.langue).replace("{Chemin}", &path.join(", "))).chain(issue.cloned()).collect()
         }
-        _ => vec![path.join(", ")],
+        _ => std::iter::once(path.join(", ")).chain(issue.cloned()).collect(),
     };
     segs.iter().map(|x| safe_name(x, &s.regles)).filter(|x| !x.is_empty()).collect()
 }
@@ -102,6 +105,18 @@ mod tests {
         assert_eq!(safe_name("Courage ! Leçon 1 : Dieu", &r), "Courage Leçon 1, Dieu");
         assert_eq!(safe_name("Évolution ou conception ? La peau", &r), "Évolution ou conception, La peau");
         assert_eq!(safe_name("Qui est Dieu ?", &r), "Qui est Dieu");
+    }
+    #[test]
+    fn issue_dirs() {
+        let path = ["Revue".to_string(), "2026".to_string(), "2026-09, Septembre 2026".to_string()];
+        let mut s = Settings::default();
+        let dir = |s: &Settings| target_dir(&path, s, "2026-09-01").iter().map(|x| x.to_string_lossy().into_owned()).collect::<Vec<_>>();
+        s.rangement = String::new();
+        assert_eq!(dir(&s), ["Revue, 2026", "2026-09, Septembre 2026"]);
+        s.rangement = "imbrique".into();
+        assert_eq!(dir(&s), ["Revue", "2026", "2026-09, Septembre 2026"]);
+        s.rangement = "racine".into();
+        assert!(dir(&s).is_empty());
     }
     #[test]
     fn targets() {
