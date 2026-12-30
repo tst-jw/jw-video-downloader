@@ -211,7 +211,7 @@ Sous **Audio**, trois branches proposent les publications enregistrées en MP3 :
 - **Livres** : les livres qui ont un enregistrement dans la langue choisie.
 - **Revues** : La Tour de Garde et Réveillez-vous !, année par année (depuis 2011).
 
-Elles sont lues sur jw.org seulement quand vous les ouvrez : la première ouverture de **Livres** ou de **Revues** demande quelques secondes, et une branche n'a sa couleur qu'après avoir été ouverte. La recherche dans tout le catalogue et « Tout déplier » ne les lisent pas ; **Nouveautés** annonce les parutions récentes. **Tout cocher** ne les prend qu'avec le réglage ci-dessus, et c'est alors très volumineux.
+Elles sont lues sur jw.org seulement quand vous les ouvrez : la première ouverture de **Livres** ou de **Revues** demande quelques secondes. En dépliant **Bible**, les couleurs de tous ses livres apparaissent aussitôt ; en dépliant **Livres**, elles arrivent peu à peu. Pour une revue, une année prend sa couleur quand vous cliquez dessus. La recherche dans tout le catalogue et « Tout déplier » ne les lisent pas ; **Nouveautés** annonce les parutions récentes. **Tout cocher** ne les prend qu'avec le réglage ci-dessus, et c'est alors très volumineux.
 
 Les fichiers vont dans **Audio**, sous le nom du livre (pour la Bible : « Bible » et le livre ; pour une revue : son nom et l'année), selon le rangement choisi. Leur nom garde toujours le nom d'origine entre parenthèses : c'est lui qui permet à l'analyse, au contrôle et à l'export de les reconnaître.
 

@@ -69,6 +69,8 @@ enum Msg {
     Download(download::Event),
     Status(String),
     Tree(String, treestate::TreeData),
+    /// Langue, et branches de publications lues en arrière-plan : (clé, enregistrements).
+    Branch(String, Vec<(String, Vec<Media>)>),
     Planned(Vec<download::Job>),
     Failed(String),
     /// Fichier exporté : le bilan.
@@ -237,6 +239,13 @@ impl App {
         thread::spawn(move || { let r = api::subcategories(&lang, &k, ad); let _ = tx.send(Msg::Children(k, r)); c.request_repaint(); });
     }
 
+    /// Publications : lit en arrière-plan les branches d'un groupe qui vient d'être déplié.
+    fn read_branch(&mut self, group: &str, leaves: Vec<String>) {
+        self.tree.groups.insert(group.into(), leaves.clone());
+        let (tx, c, lang) = (self.tx.clone(), self.ctx.clone(), self.s.langue.clone());
+        thread::spawn(move || publications::read_branch(&lang, &leaves, |lists| { let _ = tx.send(Msg::Branch(lang.clone(), lists)); c.request_repaint(); }));
+    }
+
     /// Lit en arrière-plan ce qu'il faut pour colorer l'arbre.
     fn load_tree(&mut self) {
         let (tx, c, s) = (self.tx.clone(), self.ctx.clone(), self.s.clone());
@@ -378,6 +387,10 @@ impl App {
                 },
                 Msg::Children(key, r) => {
                     let list = match r { Ok(l) => l, Err(e) => { self.status = tf("Impossible de joindre jw.org : {0}", &[&e]); vec![] } };
+                    let leaves: Vec<String> = list.iter().filter(|s| publications::is_publication(&s.key) && s.kind != "container")
+                        .map(|s| s.key.clone()).collect();
+                    // « Bible » ou « Livres » (pas les années d'une revue, trop longues à lire d'avance).
+                    if !leaves.is_empty() && !key.contains(':') { self.read_branch(&key, leaves); }
                     let parent_checked = find(&mut self.roots, &key).map_or(false, |n| n.checked);
                     let nodes: Vec<Node> = list.into_iter().map(|s| Node {
                         key: s.key, name: s.name, container: s.kind == "container",
@@ -408,7 +421,15 @@ impl App {
                     }
                     self.status = t;
                 }
+                Msg::Branch(lang, lists) => if lang == self.s.langue {
+                    for (key, m) in lists {
+                        self.tree.add(&key, &m);
+                        self.media_cache.insert(key, m);
+                    }
+                    self.refresh();
+                },
                 Msg::Tree(lang, mut t) => if lang == self.s.langue {
+                    t.groups = std::mem::take(&mut self.tree.groups);
                     for (key, m) in &self.media_cache { if publications::is_publication(key) { t.add(key, m); } }
                     self.tree = t;
                     self.refresh();

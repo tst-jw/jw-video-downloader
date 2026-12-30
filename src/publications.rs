@@ -74,6 +74,21 @@ pub fn media(lang: &str, key: &str) -> Result<Vec<Media>, String> {
     }
 }
 
+/// Lit les branches finales d'une branche dépliée (les livres de la Bible, les livres), par paquets :
+/// l'arbre prend ses couleurs sans attendre un clic. Ce qui est illisible sera relu au clic.
+pub fn read_branch(lang: &str, keys: &[String], send: impl Fn(Vec<(String, Vec<Media>)>)) {
+    if keys.first().is_some_and(|k| k.starts_with(BIBLE)) {
+        // Toute la Bible tient dans un seul appel.
+        let Ok(books) = bible(lang) else { return };
+        send(books.into_iter().map(|(num, _, list)| (format!("{BIBLE}:{num}"), list)).filter(|x| keys.contains(&x.0)).collect());
+        return;
+    }
+    for group in keys.chunks(8) {
+        let Ok(lists) = parallel(group, |k| Ok(media(lang, k).ok())) else { continue };
+        send(group.iter().cloned().zip(lists).filter_map(|(k, list)| Some((k, list?))).collect());
+    }
+}
+
 /// Plusieurs lectures à la fois ; la première erreur est rendue.
 fn parallel<T: Sync, R: Send>(items: &[T], read: impl Fn(&T) -> Result<R, String> + Sync) -> Result<Vec<R>, String> {
     let mut out = Vec::new();
