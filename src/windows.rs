@@ -212,8 +212,11 @@ impl App {
                     ("Selawik", t("Police d'écriture de Microsoft (licence OFL)."), "https://github.com/microsoft/Selawik")] {
                     ui.horizontal(|ui| {
                         panel::cell(ui, 70.0, |ui| { ui.add(egui::Label::new(theme::bold(ui, name))); });
-                        ui.add(egui::Label::new(value).wrap());
-                        if theme::small_button(ui, true, Icon::Ext, t("Site")).on_hover_text(url).clicked() { crate::win::open_url(url); }
+                        // Le bouton d'abord, à droite : le texte se replie dans la place qui reste.
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if theme::small_button(ui, true, Icon::Ext, t("Site")).on_hover_text(url).clicked() { crate::win::open_url(url); }
+                            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| ui.add(egui::Label::new(value).wrap()));
+                        });
                     });
                 }
                 if theme::small_button(ui, true, Icon::Doc, t("Textes des licences")).on_hover_text(t("Ouvrir le texte complet des licences (LGPL, MIT, OFL).")).clicked() {
