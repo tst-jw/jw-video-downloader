@@ -1,6 +1,9 @@
 # Historique
 
 ## 4.22.0
+- « Audio » : la Bible, les livres et les revues lus en MP3.
+- Fichiers à part : vidéos et audios sont comptés séparément, avec une colonne « Type ». Les dossiers « _ » sont rangés dans « Vidéo » et « Audio ».
+- Les anciens audios de jw.org sont reconnus et peuvent être rangés dans « _Retirées de jw.org » ; en cas de doute, ils sont seulement montrés.
 - Bouton « Créer un raccourci sur le Bureau » (Paramètres › Général), qui montre aussi où est le programme.
 - Colonne « Son » : un clic sur « Généré » ou « Téléchargé » ouvre le fichier son.
 - Paramètres : les réglages grisés restent lisibles (ils devenaient invisibles en thème clair).
