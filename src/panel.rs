@@ -191,6 +191,45 @@ fn card_frame(ui: &Ui) -> egui::Frame {
         .shadow(egui::Shadow { offset: egui::vec2(0.0, 1.0), blur: 4.0, spread: 0.0, color: if dark { Color32::from_black_alpha(70) } else { Color32::from_rgba_unmultiplied(31, 58, 95, 34) } })
 }
 
+/// Vignette à choisir : aperçu d'une page (ou dossier), nom et précision.
+pub(crate) fn thumbnail(ui: &mut Ui, key: &str, png: Option<&'static [u8]>, name: &str, under: &str, on: bool) -> bool {
+    let width = ui.available_width();
+    let height = 150.0;
+    let (rect, r) = ui.allocate_exact_size(egui::vec2(width, height + 44.0), Sense::click());
+    r.widget_info(|| egui::WidgetInfo::selected(egui::WidgetType::RadioButton, true, on, name));
+    let v = ui.visuals();
+    let (fill, border) = if on { (v.selection.bg_fill, Stroke::new(2.0_f32, v.selection.stroke.color)) }
+        else { (if r.hovered() || r.has_focus() { v.widgets.hovered.bg_fill } else { v.panel_fill }, v.widgets.noninteractive.bg_stroke) };
+    let (ink, soft) = (v.text_color(), v.weak_text_color());
+    ui.painter().rect(rect.shrink(1.0), 8.0, fill, border);
+    let area = Rect::from_min_size(rect.min + egui::vec2(6.0, 6.0), egui::vec2(width - 12.0, height - 6.0));
+    let id = egui::Id::new(("thumbnail", key));
+    let texture = ui.ctx().data(|d| d.get_temp::<egui::TextureHandle>(id)).or_else(|| {
+        let i = image::load_from_memory(png?).ok()?.into_rgba8();
+        let size = [i.width() as usize, i.height() as usize];
+        let t = ui.ctx().load_texture(key, egui::ColorImage::from_rgba_unmultiplied(size, &i), egui::TextureOptions::LINEAR);
+        ui.ctx().data_mut(|d| d.insert_temp(id, t.clone()));
+        Some(t)
+    });
+    match texture {
+        Some(texture) => {
+            let size = texture.size_vec2();
+            let size = size * (area.width() / size.x).min(area.height() / size.y);
+            let page = Rect::from_center_size(area.center(), size);
+            egui::Image::new(&texture).paint_at(ui, page);
+            ui.painter().rect_stroke(page, 0.0, Stroke::new(1.0_f32, Color32::from_gray(200)));
+        }
+        None => disc(ui, area.center(), 22.0, Icon::Folder),
+    }
+    let title = bold(ui, name).color(ink);
+    let title = egui::WidgetText::from(title).into_galley(ui, Some(egui::TextWrapMode::Truncate), width - 8.0, egui::TextStyle::Body);
+    ui.painter().galley(egui::pos2(rect.center().x - title.size().x / 2.0, rect.top() + height + 4.0), title, ink);
+    let note = egui::WidgetText::from(egui::RichText::new(under).size(11.5).color(soft))
+        .into_galley(ui, Some(egui::TextWrapMode::Truncate), width - 8.0, egui::TextStyle::Body);
+    ui.painter().galley(egui::pos2(rect.center().x - note.size().x / 2.0, rect.top() + height + 23.0), note, soft);
+    r.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(crate::i18n::t("Utiliser ce modèle")).clicked()
+}
+
 /// Carte blanche, sur toute la largeur. Titre vide : aucun.
 pub(crate) fn card<R>(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui) -> R) -> R { card_with(ui, title, "", add) }
 

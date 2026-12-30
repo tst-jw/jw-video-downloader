@@ -211,6 +211,16 @@ pub fn category_path(lang: &str, key: &str) -> Option<Vec<String>> {
     Some(r.category.parent.filter(|p| !is_level(&p.key)).map(|p| p.name).into_iter().chain([r.category.name]).filter(|n| !n.is_empty()).collect())
 }
 
+/// (catégorie mère, catégorie) d'une clé, pour les codes d'un modèle de transcription.
+pub fn category_names(lang: &str, key: &str) -> Option<(String, String)> {
+    #[derive(Deserialize)] struct P { #[serde(default)] name: String }
+    #[derive(Deserialize)] struct C { #[serde(default)] name: String, #[serde(rename = "parentCategory")] parent: Option<P> }
+    #[derive(Deserialize)] struct R { category: C }
+    if key.is_empty() { return None; }
+    let r: R = parse(&fetch(&format!("{API}/categories/{lang}/{key}?detailed=0&clientType=www&mediaLimit=0")).ok()?).ok()?;
+    Some(match r.category.parent { Some(p) => (p.name, r.category.name), None => (r.category.name, String::new()) })
+}
+
 /// Vide le cache de 24 h (pour voir les nouveautés).
 pub fn clear_cache() { let _ = fs::remove_dir_all(cache_dir()); }
 

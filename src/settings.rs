@@ -72,6 +72,10 @@ pub struct Settings {
     pub inclure_audio: bool,
     /// Le déplacement des vidéos vers le dossier « Vidéo » a été proposé.
     pub dossiers_vus: bool,
+    /// Mise en page des transcriptions : actuel / livret / bandeau / perso.
+    pub modele: String,
+    /// Fichier Word de « Mon modèle ».
+    pub modele_perso: String,
     /// Dernière version dont les nouveautés ont été montrées ; vide : réglages d'avant la 4.19.0.
     pub version_vue: String,
     /// Dossier racine pas encore choisi : rien n'est enregistré avant (la question revient au prochain lancement).
@@ -134,6 +138,8 @@ impl Default for Settings {
             qualite_mp3: 128,
             inclure_audio: false,
             dossiers_vus: false,
+            modele: "actuel".into(),
+            modele_perso: String::new(),
             version_vue: String::new(),
             noms_langues: BTreeMap::new(),
             pending: false,

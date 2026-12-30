@@ -19,6 +19,8 @@ symphonia = { version = "0.5", default-features = false, features = ["aac", "iso
 mp3lame-encoder = "0.3"
 # Les captures du Guide (déjà utilisé par eframe).
 image = { version = "0.25", default-features = false, features = ["png"] }
+# Lecture d'un modèle Word importé (déjà présent via eframe).
+miniz_oxide = "0.8"
 
 [profile.release]
 opt-level = "z"

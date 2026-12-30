@@ -19,6 +19,7 @@ mod journals;
 mod keys;
 mod m4a;
 mod md5;
+mod modele;
 mod meta;
 mod names;
 mod panel;

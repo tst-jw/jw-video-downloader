@@ -1896,6 +1896,7 @@ dependencies = [
  "egui_extras",
  "image",
  "libc",
+ "miniz_oxide 0.8.9",
  "mp3lame-encoder",
  "rfd",
  "serde",
