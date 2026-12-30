@@ -1,0 +1,12 @@
+*.a
+*.so
+*.apk
+*.ipa
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+xcuserdata/
+DerivedData/
+target/
+.DS_Store

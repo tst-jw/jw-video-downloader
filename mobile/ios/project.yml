@@ -1,0 +1,74 @@
+name: JWVideoDownloader
+options:
+  deploymentTarget:
+    iOS: "16.0"
+    macOS: "13.0"
+targets:
+  JWVideoDownloader-iOS:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: LICENSE
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.jwvd.portability.dev.ios
+        PRODUCT_NAME: JW Video Downloader
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: JW Video Downloader DEV
+        MARKETING_VERSION: 4.20.0
+        CURRENT_PROJECT_VERSION: 4
+        SWIFT_VERSION: 5.0
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/WhisperNative.h
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        "HEADER_SEARCH_PATHS[sdk=iphoneos*]": "$(SRCROOT)/ThirdParty/Whisper/include"
+        "OTHER_LDFLAGS[sdk=iphoneos*]": "$(inherited) -l c++ $(SRCROOT)/ThirdParty/Whisper/lib/libwhisper.a $(SRCROOT)/ThirdParty/Whisper/lib/libggml.a $(SRCROOT)/ThirdParty/Whisper/lib/libggml-cpu.a $(SRCROOT)/ThirdParty/Whisper/lib/libggml-base.a"
+
+  JWVideoDownloader-macOS:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources
+      - path: LICENSE
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.jwvd.portability.dev.mac
+        PRODUCT_NAME: JW Video Downloader
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: JW Video Downloader DEV
+        MARKETING_VERSION: 4.20.0
+        CURRENT_PROJECT_VERSION: 4
+        SWIFT_VERSION: 5.0
+  JWVideoDownloader-iOSUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UIQA
+    dependencies:
+      - target: JWVideoDownloader-iOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.jwvd.portability.dev.ios.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: JWVideoDownloader-iOS
+        SWIFT_VERSION: 5.0
+schemes:
+  JWVideoDownloader-iOS:
+    build:
+      targets:
+        JWVideoDownloader-iOS: all
+        JWVideoDownloader-iOSUITests: [test]
+    test:
+      targets:
+        - JWVideoDownloader-iOSUITests
+    run:
+      config: Debug
+  JWVideoDownloader-macOS:
+    build:
+      targets:
+        JWVideoDownloader-macOS: all
+    run:
+      config: Debug
