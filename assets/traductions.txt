@@ -882,3 +882,8 @@ Supprimer aussi les sous-titres générés¦Also delete the generated subtitles�
 Supprimer aussi les documents Word et PDF ({0})¦Also delete the Word and PDF documents ({0})¦Eliminar también los documentos Word y PDF ({0})¦Excluir também os documentos Word e PDF ({0})¦Auch die Word- und PDF-Dokumente löschen ({0})¦Elimina anche i documenti Word e PDF ({0})¦Ook de Word- en pdf-documenten verwijderen ({0})
 {0} document(s)¦{0} document(s)¦{0} documento(s)¦{0} documento(s)¦{0} Dokument(e)¦{0} documento/i¦{0} document(en)
 Présent¦Downloaded¦Descargado¦Baixado¦Vorhanden¦Presente¦Aanwezig
+1 vidéo¦1 video¦1 video¦1 vídeo¦1 Video¦1 video¦1 video
+{0} vidéos¦{0} videos¦{0} videos¦{0} vídeos¦{0} Videos¦{0} video¦{0} video's
+1 audio¦1 audio¦1 audio¦1 áudio¦1 Audio¦1 audio¦1 audio
+{0} audios¦{0} audios¦{0} audios¦{0} áudios¦{0} Audios¦{0} audio¦{0} audio's
+Son non reconnu comme venant de jw.org : il reste à sa place.¦Audio not recognised as coming from jw.org: it stays where it is.¦Audio no reconocido como de jw.org: se queda donde está.¦Áudio não reconhecido como do jw.org: fica onde está.¦Audio nicht als von jw.org erkannt: Es bleibt, wo es ist.¦Audio non riconosciuto come di jw.org: resta dov’è.¦Audio niet herkend als van jw.org: het blijft waar het staat.

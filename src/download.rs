@@ -148,7 +148,7 @@ pub fn modified(file: &Path) -> Option<String> {
 fn set_aside(root: &Path, target: &Path, file: &Path, rules: &std::collections::BTreeMap<String, bool>) -> Result<(), String> {
     let mut parts = target.strip_prefix(root).unwrap_or(target).components();
     let base = match (parts.next(), parts.next()) { (Some(lang), Some(_)) => root.join(lang), _ => root.to_path_buf() };
-    let dir = base.join(crate::analyse::REPLACED);
+    let dir = base.join(crate::analyse::kind_in(&base, file)).join(crate::analyse::REPLACED);
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     // Nommée d'après le titre inscrit dans les propriétés de la vidéo ; à défaut, d'après son nom actuel.
     let stem = crate::meta::title(file).map(|t| crate::names::safe_name(&t, rules)).filter(|t| !t.is_empty())

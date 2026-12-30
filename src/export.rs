@@ -60,7 +60,7 @@ pub fn from_folder(s: &Settings, c: &Catalog, cancel: &AtomicBool, status: &dyn 
     // Ici les dossiers « _Retirées » et « _Non reconnues » comptent aussi.
     let mut videos = analyse::videos(&root).0;
     videos.extend(analyse::audio_files(&root, c));
-    for dir in analyse::lang_dirs(&root, analyse::RETIRED).into_iter().chain([root.join("_Non reconnues")]) { videos.extend(analyse::videos(&dir).0); }
+    for dir in analyse::lang_dirs(&root, analyse::RETIRED).into_iter().chain(analyse::lang_dirs(&root, analyse::UNKNOWN)) { videos.extend(analyse::videos(&dir).0); }
 
     let mut order: HashMap<&str, (usize, usize)> = HashMap::new();
     for (g, (_, keys)) in c.groups.iter().enumerate() {
